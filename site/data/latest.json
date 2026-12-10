@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10T21:09:05.263Z",
+ "generatedAt": "2026-12-10T21:36:26.522Z",
  "dataDay": "2026-12-09",
  "windowDays": 30,
  "bands": {
@@ -25,6 +25,10 @@
     "usd": 0.1792243486908586,
     "days": 1
    },
+   "latest": {
+    "day": "2026-12-09",
+    "usd": 0.022340359758533608
+   },
    "transfers": 21224
   },
   {
@@ -42,7 +46,69 @@
     "usd": 0.2440943400419469,
     "days": 1
    },
+   "latest": {
+    "day": "2026-12-09",
+    "usd": 0.03246362603544602
+   },
    "transfers": 7804
+  },
+  {
+   "id": "usdt-bnb",
+   "chain": "BNB Chain",
+   "coin": "USDT",
+   "lastDay": null,
+   "cost": {
+    "notMeasured": "No day read yet in the last 30 days."
+   },
+   "high": {
+    "notMeasured": "No day read yet in the last 30 days."
+   },
+   "latest": {
+    "notMeasured": "No day read yet in the last 30 days."
+   },
+   "transfers": null
+  },
+  {
+   "id": "usdc-arbitrum",
+   "chain": "Arbitrum",
+   "coin": "USDC",
+   "lastDay": "2026-12-09",
+   "cost": {
+    "usd": 0.0014324691748813356,
+    "band": "good",
+    "label": "Good",
+    "days": 1
+   },
+   "high": {
+    "usd": 0.0025464679011909506,
+    "days": 1
+   },
+   "latest": {
+    "day": "2026-12-09",
+    "usd": 0.0014324691748813356
+   },
+   "transfers": 2323
+  },
+  {
+   "id": "usdc-base",
+   "chain": "Base",
+   "coin": "USDC",
+   "lastDay": "2026-12-09",
+   "cost": {
+    "usd": 0.0003917767040607188,
+    "band": "good",
+    "label": "Good",
+    "days": 1
+   },
+   "high": {
+    "usd": 0.0010414607528607257,
+    "days": 1
+   },
+   "latest": {
+    "day": "2026-12-09",
+    "usd": 0.0003917767040607188
+   },
+   "transfers": 12663
   }
  ]
 }
