@@ -1,0 +1,64 @@
+// Publisher (pure). Turns the history into the page's data file (site/data/latest.json).
+//
+//   buildPageData({ rails: [{ id, chain, coin }], history: rows, now }) →
+//     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, transfers }] }
+//   lastDay = the rail's latest day read; transfers = its count on dataDay, or null
+//   cost = { usd, band, label, days } or { notMeasured: reason }
+//   high = { usd, days }              or { notMeasured: reason }
+//   A rail's cost and high fee are the median of its daily figures over the last WINDOW_DAYS days
+//   up to the latest day in the history, with the number of days used. Every row is checked
+//   first: one broken row stops the publish, so a broken source cannot publish nonsense.
+//   The output holds totals only.
+
+import { quantile } from "./fees.mjs";
+
+export const WINDOW_DAYS = 30;
+export const COST_LINES = { good: 0.01, weak: 1 }; // under $0.01 good, over $1 weak
+export const BAND_LABELS = { good: "Good", middle: "Middle", weak: "Weak" };
+
+export const costBand = (usd) => (usd < COST_LINES.good ? "good" : usd <= COST_LINES.weak ? "middle" : "weak");
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const shift = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const money = (x) => x === null || (Number.isFinite(x) && x > 0);
+
+function check(r, i) {
+  const fail = (why) => { throw new Error(`history row ${i + 1} (${r?.day} ${r?.rail}): ${why}`); };
+  if (!DAY.test(r?.day ?? "") || Number.isNaN(Date.parse(r.day))) fail("bad day");
+  if (typeof r.rail !== "string" || !r.rail) fail("no rail");
+  if (!Number.isInteger(r.transfers) || r.transfers < 0) fail("bad transfer count");
+  if (!money(r.median) || !money(r.high)) fail("cost or high fee is not a number above 0");
+  if ((r.median === null) !== (r.high === null)) fail("cost and high fee must both be there or both be missing");
+  if (r.median !== null && r.high < r.median) fail("high fee under the cost");
+}
+
+export function buildPageData({ rails, history, now }) {
+  history.forEach(check);
+  const dataDay = history.reduce((m, r) => (m === null || r.day > m ? r.day : m), null);
+  const from = dataDay && shift(dataDay, -(WINDOW_DAYS - 1));
+  return {
+    generatedAt: new Date(now).toISOString(),
+    dataDay,
+    windowDays: WINDOW_DAYS,
+    bands: { cost: { good: "under $0.01", middle: "$0.01 to $1", weak: "over $1" } },
+    rails: rails.map(({ id, chain, coin }) => {
+      const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
+      const measured = rows.filter((r) => r.median !== null);
+      const latest = rows.at(-1);
+      let cost, high;
+      if (measured.length) {
+        const usd = quantile(measured.map((r) => r.median), 0.5);
+        cost = { usd, band: costBand(usd), label: BAND_LABELS[costBand(usd)], days: measured.length };
+        high = { usd: quantile(measured.map((r) => r.high), 0.5), days: measured.length };
+      } else {
+        const why = rows.length
+          ? "Too few plain transfers in the samples to give a cost."
+          : `No day read yet in the last ${WINDOW_DAYS} days.`;
+        cost = { notMeasured: why };
+        high = { notMeasured: why };
+      }
+      // the count is for the data day only; a rail not read that day has no count
+      return { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, transfers: latest?.day === dataDay ? latest.transfers : null };
+    }),
+  };
+}

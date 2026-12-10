@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { costBand, BAND_LABELS, buildPageData, WINDOW_DAYS } from "./publish.mjs";
+import { serializeHistory, mergeDay } from "./history.mjs";
+
+const RAILS = [{ id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-ethereum", chain: "Ethereum", coin: "USDC" }];
+const NOW = Date.parse("2026-12-10T03:30:00Z");
+const row = (day, rail, median, high = median * 3, transfers = 400) => ({ day, rail, median, high, transfers });
+const shift = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
+
+test("the cost band is right at and around $0.01 and $1", () => {
+  assert.equal(costBand(0), "good");
+  assert.equal(costBand(0.00999), "good");
+  assert.equal(costBand(0.01), "middle");
+  assert.equal(costBand(0.5), "middle");
+  assert.equal(costBand(1), "middle");
+  assert.equal(costBand(1.0001), "weak");
+  assert.deepEqual(BAND_LABELS, { good: "Good", middle: "Middle", weak: "Weak" });
+});
+
+test("cost and high fee are the median of the daily figures, with the number of days used", () => {
+  const history = [row("2026-12-07", "usdc-ethereum", 0.01, 0.05), row("2026-12-08", "usdc-ethereum", 0.02, 0.06), row("2026-12-09", "usdc-ethereum", 0.04, 0.09)];
+  const d = buildPageData({ rails: RAILS, history, now: NOW });
+  const usdc = d.rails.find((r) => r.id === "usdc-ethereum");
+  assert.deepEqual(usdc.cost, { usd: 0.02, band: "middle", label: "Middle", days: 3 });
+  assert.deepEqual(usdc.high, { usd: 0.06, days: 3 });
+  assert.equal(usdc.transfers, 400, "transfers measured on the latest day");
+  assert.equal(d.dataDay, "2026-12-09");
+  assert.equal(d.generatedAt, "2026-12-10T03:30:00.000Z");
+  assert.deepEqual(d.bands.cost, { good: "under $0.01", middle: "$0.01 to $1", weak: "over $1" });
+});
+
+test("only the last 30 days count", () => {
+  const history = Array.from({ length: 40 }, (_, i) => row(shift("2026-12-09", -i), "usdt-ethereum", i < WINDOW_DAYS ? 0.03 : 5));
+  const d = buildPageData({ rails: RAILS, history, now: NOW });
+  const usdt = d.rails.find((r) => r.id === "usdt-ethereum");
+  assert.equal(usdt.cost.usd, 0.03);
+  assert.equal(usdt.cost.days, 30);
+});
+
+test("a rail with no measured day shows Not measured with a reason, never zero or blank", () => {
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-09", "usdt-ethereum", 0.03)], now: NOW });
+  const usdc = d.rails.find((r) => r.id === "usdc-ethereum");
+  assert.equal(usdc.cost.usd, undefined);
+  assert.match(usdc.cost.notMeasured, /^\S.{10,}$/);
+  assert.match(usdc.high.notMeasured, /^\S.{10,}$/);
+  assert.equal(usdc.transfers, null);
+});
+
+test("days with too few transfers give Not measured with that reason", () => {
+  const d = buildPageData({ rails: RAILS, history: [{ day: "2026-12-09", rail: "usdt-ethereum", median: null, high: null, transfers: 4 }], now: NOW });
+  const usdt = d.rails.find((r) => r.id === "usdt-ethereum");
+  assert.match(usdt.cost.notMeasured, /too few/i);
+  assert.equal(usdt.transfers, 4);
+});
+
+test("data is checked before it is written: a broken row stops the publish", () => {
+  for (const bad of [row("2026-12-09", "usdt-ethereum", -1), row("2026-12-09", "usdt-ethereum", NaN), row("2026-12-09", "usdt-ethereum", 0.05, 0.01), row("2026-12-09", "usdt-ethereum", 0, 0), row("9 Dec", "usdt-ethereum", 0.03), { ...row("2026-12-09", "usdt-ethereum", 0.03), transfers: -2 }])
+    assert.throws(() => buildPageData({ rails: RAILS, history: [bad], now: NOW }), /history/, JSON.stringify(bad));
+});
+
+test("published data holds totals only: no addresses, no transaction hashes, no score", () => {
+  // even if a reader one day leaks extra fields into its rows, they never reach the page or the history
+  const leak = { to: "0xdac17f958d2ee523a2206206994597c13d831ec7", hash: "0x" + "ab".repeat(32), from: "0x" + "cd".repeat(20) };
+  const history = [{ ...row("2026-12-09", "usdt-ethereum", 0.03), ...leak }, { ...row("2026-12-09", "usdc-ethereum", 0.016), ...leak }];
+  const d = buildPageData({ rails: RAILS, history, now: NOW });
+  const text = JSON.stringify(d) + serializeHistory(mergeDay([], history));
+  assert.doesNotMatch(text, /0x[0-9a-fA-F]{40}/);
+  assert.doesNotMatch(text, /score/i);
+  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["chain", "coin", "cost", "high", "id", "lastDay", "transfers"]);
+});
+
+test("a rail not read on the latest day keeps its figures but has no count for that day", () => {
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-08", "usdt-ethereum", 0.03), row("2026-12-09", "usdc-ethereum", 0.016)], now: NOW });
+  const usdt = d.rails.find((r) => r.id === "usdt-ethereum");
+  assert.equal(usdt.lastDay, "2026-12-08");
+  assert.equal(usdt.transfers, null);
+  assert.equal(usdt.cost.usd, 0.03);
+});

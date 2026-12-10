@@ -1,0 +1,54 @@
+name: daily-rails
+
+# Once a day: read the previous full UTC day, add it to the history and publish the page data.
+# The deploy workflow then puts the page live (pushes made with GITHUB_TOKEN never start other
+# workflows, so deploy-pages runs off this workflow's completion instead).
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "UTC day to read (YYYY-MM-DD). Empty: the previous full day."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Run tests
+        run: npm test
+
+      - name: Read the day and build the page data
+        env:
+          DAY_INPUT: ${{ inputs.day }}
+        run: node build/daily.mjs $DAY_INPUT
+
+      - name: Commit data if changed
+        # also after a failed chain: the other chains' rows and the page data are kept
+        if: always()
+        run: |
+          git config user.name "rails-monitor-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A history site/data
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "data: daily rails update ($(date -u +%FT%TZ))"
+            git pull --rebase origin main && git push   # code may have been pushed while the job ran
+          fi

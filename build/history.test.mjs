@@ -1,0 +1,35 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseHistory, mergeDay, serializeHistory } from "./history.mjs";
+
+const row = (day, rail, median, high = median * 2, transfers = 100) => ({ day, rail, median, high, transfers });
+
+test("writing the same day twice leaves the history unchanged", () => {
+  const day = [row("2026-12-08", "usdt-ethereum", 0.03), row("2026-12-08", "usdc-ethereum", 0.016)];
+  const once = serializeHistory(mergeDay([], day));
+  const twice = serializeHistory(mergeDay(parseHistory(once), day));
+  assert.equal(twice, once);
+});
+
+test("a day read again replaces that day's rows only; other days stay as they were", () => {
+  const h = mergeDay([], [row("2026-12-07", "usdt-ethereum", 0.04), row("2026-12-08", "usdt-ethereum", 0.03)]);
+  const next = mergeDay(h, [row("2026-12-08", "usdt-ethereum", 0.05)]);
+  assert.deepEqual(next.map((r) => [r.day, r.median]), [["2026-12-07", 0.04], ["2026-12-08", 0.05]]);
+});
+
+test("rows are kept in day then rail order, one JSON line each, whatever order they come in", () => {
+  const h = mergeDay([], [row("2026-12-08", "usdt-ethereum", 0.03), row("2026-12-07", "usdc-ethereum", 0.01), row("2026-12-08", "usdc-ethereum", 0.02)]);
+  const text = serializeHistory(h);
+  assert.deepEqual(text.trim().split("\n").map((l) => { const r = JSON.parse(l); return `${r.day} ${r.rail}`; }), ["2026-12-07 usdc-ethereum", "2026-12-08 usdc-ethereum", "2026-12-08 usdt-ethereum"]);
+  assert.ok(text.endsWith("\n"));
+});
+
+test("an empty file is an empty history; a broken line is an error", () => {
+  assert.deepEqual(parseHistory(""), []);
+  assert.throws(() => parseHistory('{"day":"2026-12-08"\n'), /line 1/);
+});
+
+test("a day with too few transfers is kept with no cost, so the day still counts as read", () => {
+  const h = mergeDay([], [{ day: "2026-12-08", rail: "usdt-ethereum", median: null, high: null, transfers: 3 }]);
+  assert.equal(parseHistory(serializeHistory(h))[0].median, null);
+});

@@ -1,0 +1,41 @@
+name: deploy-pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch: {}
+  # The daily job pushes data with GITHUB_TOKEN, and GitHub never lets those pushes start
+  # other workflows, so the deploy runs off the daily run instead. It runs after a failed
+  # daily run too: the job still commits the chains that did read.
+  workflow_run:
+    workflows: ["daily-rails"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main # a workflow_run event would otherwise check out the commit the daily run started from
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Stablecoin Rails Monitor</title>
+  <meta name="description" content="The largest USDT and USDC rails side by side, with fees measured from real transfers once a day.">
+  <meta name="theme-color" content="#0c110e">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Shared site style, one source of truth on the main site. -->
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-nav="/tools/">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- chrome.js puts the site's shared header and footer in place of these two, at load. -->
+  <header class="site-header" data-shared-chrome>
+    <div class="site-nav-row">
+      <a class="site-logo" href="/">HOME</a>
+      <nav class="site-nav" aria-label="Main"><a href="/tools/" aria-current="page">Tools</a></nav>
+    </div>
+  </header>
+
+  <main id="main" class="tool-main">
+    <div class="tool-hero">
+      <div class="tool-hero-copy">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">HOME</a><span aria-hidden="true">/</span><a href="/tools/">BUILD LOG</a><span aria-hidden="true">/</span><span aria-current="page">STABLECOIN RAILS MONITOR</span></nav>
+        <div class="tool-kicker"><span>T / 05</span><span class="badge badge-muted">Preview</span></div>
+        <h1>Stablecoin Rails Monitor</h1>
+        <p class="tool-question">“Which chain should we send stablecoin payouts on?”</p>
+        <p class="tool-sub sub">The largest USDT and USDC rails side by side, with fees <strong>measured from real transfers</strong> once a day.</p>
+        <div class="tool-links">
+          <a class="btn btn-sm" href="https://github.com/CryptoGeadas/stablecoin-rails-monitor" rel="noopener" target="_blank">Source ↗</a>
+        </div>
+      </div>
+      <!-- Filled by app.js from data/latest.json; the dashes show until it loads. -->
+      <aside class="sum-panel" id="panel" aria-label="The data">
+        <div class="sum-h"><span>The data</span><span class="age" data-age>Loading</span></div>
+        <div class="sum-grid" data-stats>
+          <div><b>—</b><span>rails measured</span></div>
+          <div><b>—</b><span>days in the median</span></div>
+          <div><b>—</b><span>transfers measured on the last day</span></div>
+          <div><b>—</b><span>read at 03:17 UTC</span></div>
+        </div>
+        <div class="sum-f">A rail is one coin on one chain. Every number comes from real transfers and blocks.</div>
+      </aside>
+    </div>
+
+    <section class="sec" aria-labelledby="rails-h">
+      <h2 id="rails-h">Rails</h2>
+      <p class="lede">Cost per transfer is the median fee of one plain transfer to a wallet that already holds the coin, in US dollars. It is the median of the daily figures over the last 30 days, or of the days read so far.</p>
+      <div id="rails" class="rails-wrap" aria-live="polite" aria-busy="true">
+        <p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the rails</p>
+      </div>
+    </section>
+
+    <div class="tool-legend">
+      <p><strong>Cost bands.</strong> Good: under $0.01. Middle: $0.01 to $1. Weak: over $1. There is no overall score: which rail is best depends on your case.</p>
+      <p><strong>How it is measured.</strong> Each day, 24 samples of 5 minutes spread over the day. Only successful plain transfers count: a direct transfer of the coin from one wallet to another, not part of a swap or another contract call. The fee is the gas used times the gas price, in US dollars at the day's price. The high fee is the 90th percentile: 1 in 10 transfers pays more.</p>
+      <p><strong>Sources.</strong> Blocks and transfers from the SQD Portal, coin prices from DefiLlama. Both are free and need no key. <a href="./data/latest.json">Raw data</a>.</p>
+    </div>
+
+    <nav class="tool-nav" aria-label="Other tools">
+      <a href="/tools/">← All tools</a>
+      <span><a href="/defi-yield-scanner/">DeFi Yield Scanner →</a><a href="/tokenized-rwa-tracker/">Tokenized RWA Tracker →</a></span>
+    </nav>
+  </main>
+
+  <footer class="site-footer" data-shared-chrome>
+    <div class="site-footer-bottom">
+      <span class="data-line"><span class="dot" data-tool-dot>●</span> <span data-tool-dataline>Sources: SQD Portal, DefiLlama · Not financial advice</span></span>
+    </div>
+  </footer>
+
+  <script type="module" src="chrome.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
