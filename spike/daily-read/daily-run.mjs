@@ -1,9 +1,9 @@
 // Temporary timing spike for issue #3: the full daily read (fees, outages, CCTP), all parts in parallel,
-// sharing one Portal limit (one request every 520 ms = at most 19.2 requests per 10 s).
+// sharing one Portal limit (one request every 530 ms = at most 19 requests in any 10 s window).
 // Usage: node daily-run.mjs <YYYY-MM-DD>. Prints totals only and writes totals.json. Part logs stay on the runner.
 import http from "node:http"; import { spawn } from "node:child_process"; import { mkdirSync, openSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 const DAY = process.argv[2], NEXT = new Date(Date.parse(DAY) + 86400000).toISOString().slice(0, 10), OUT = `daily-${DAY}/`, t0 = Date.now();
-const GAP_MS = 520;
+const GAP_MS = 530;
 mkdirSync(OUT, { recursive: true });
 let slot = 0; const grants = [];
 const srv = http.createServer((q, r) => { const at = Math.max(Date.now(), slot); slot = at + GAP_MS; grants.push(at); setTimeout(() => r.end("ok"), at - Date.now()); });
