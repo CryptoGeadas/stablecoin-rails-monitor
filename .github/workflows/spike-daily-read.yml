@@ -1,0 +1,32 @@
+# Temporary (issue #3): times the full daily read in an Action. Publishes nothing; removed when #3 closes.
+name: spike-daily-read
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Day to read (UTC, YYYY-MM-DD)"
+        required: true
+        default: "2026-12-09"
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the daily read
+        working-directory: spike/daily-read
+        env:
+          DAY_INPUT: ${{ inputs.day }}
+        run: node daily-run.mjs "$DAY_INPUT"
+      - name: Upload totals
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: totals-${{ inputs.day }}-${{ github.run_id }}
+          path: spike/daily-read/totals.json
+          if-no-files-found: warn
