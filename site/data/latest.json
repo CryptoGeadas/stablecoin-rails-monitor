@@ -1,0 +1,48 @@
+{
+ "generatedAt": "2026-12-10T21:09:05.263Z",
+ "dataDay": "2026-12-09",
+ "windowDays": 30,
+ "bands": {
+  "cost": {
+   "good": "under $0.01",
+   "middle": "$0.01 to $1",
+   "weak": "over $1"
+  }
+ },
+ "rails": [
+  {
+   "id": "usdt-ethereum",
+   "chain": "Ethereum",
+   "coin": "USDT",
+   "lastDay": "2026-12-09",
+   "cost": {
+    "usd": 0.022340359758533608,
+    "band": "middle",
+    "label": "Middle",
+    "days": 1
+   },
+   "high": {
+    "usd": 0.1792243486908586,
+    "days": 1
+   },
+   "transfers": 21224
+  },
+  {
+   "id": "usdc-ethereum",
+   "chain": "Ethereum",
+   "coin": "USDC",
+   "lastDay": "2026-12-09",
+   "cost": {
+    "usd": 0.03246362603544602,
+    "band": "middle",
+    "label": "Middle",
+    "days": 1
+   },
+   "high": {
+    "usd": 0.2440943400419469,
+    "days": 1
+   },
+   "transfers": 7804
+  }
+ ]
+}
