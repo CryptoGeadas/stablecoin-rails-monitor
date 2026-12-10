@@ -11,8 +11,14 @@ if (process.env.STATS_FILE) process.on("exit", () => _w(process.env.STATS_FILE, 
 let nextSlot = 0;
 async function portalSlot(url) { if (!url.startsWith("https://portal.sqd.dev")) return; if (process.env.SLOT_PORT) { await (await fetch(`http://127.0.0.1:${process.env.SLOT_PORT}`)).text(); return; } const at = Math.max(Date.now(), nextSlot); nextSlot = at + 550; await sleep(Math.max(0, at - Date.now())); }
 
+// Portal answers 529 (overloaded) often, sometimes for minutes: try it up to 20 times, waiting
+// max(Retry-After, 2 s x try), never more than 60 s. Other hosts keep the caller's tries.
+const PORTAL_TRIES = 20, MAX_WAIT_MS = 60000;
 export async function get(url, opts = {}, tries = 12) {
   let last;
+  const portal = url.startsWith("https://portal.sqd.dev");
+  if (portal) tries = PORTAL_TRIES;
+  const wait = (ms) => sleep(portal ? Math.min(MAX_WAIT_MS, ms) : ms);
   for (let i = 0; i < tries; i++) {
     try {
       await portalSlot(url);
@@ -22,11 +28,11 @@ export async function get(url, opts = {}, tries = 12) {
         last = r.status; stats.retries++; if (isPortal) stats.portalRetries++;
         const ra = Number(r.headers.get("retry-after")) || 0;
         await r.text().catch(() => {});
-        await sleep(Math.max(ra * 1000, 2000 * (i + 1)));
+        await wait(Math.max(ra * 1000, 2000 * (i + 1)));
         continue;
       }
       return r;
-    } catch (e) { last = e.message; stats.retries++; if (url.startsWith("https://portal.sqd.dev")) stats.portalRetries++; await sleep(2000 * (i + 1)); }
+    } catch (e) { last = e.message; stats.retries++; if (portal) stats.portalRetries++; await wait(2000 * (i + 1)); }
   }
   throw new Error(`failed after ${tries}: ${last} ${url.slice(0, 90)}`);
 }
