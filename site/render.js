@@ -34,6 +34,8 @@ function costCell(cost) {
   return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span><small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
 }
 const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
+// fee plus the rent for the receiver's new token account; no band (the bands are for the cost)
+const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b>`);
 const transfersCell = (n, dataDay) => (n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
 
 // The table's measure columns: header, words for screen readers, and the value sorted on
@@ -41,6 +43,7 @@ const transfersCell = (n, dataDay) => (n === null ? notMeasured(dataDay ? `Not r
 export const SORTS = {
   cost: { name: "cost per transfer", value: (r) => (r.cost.notMeasured ? null : r.cost.usd) },
   high: { name: "high fee", value: (r) => (r.high.notMeasured ? null : r.high.usd) },
+  newWallet: { name: "cost to a new wallet", value: (r) => (!r.newWallet || r.newWallet.notMeasured ? null : r.newWallet.usd) },
   transfers: { name: "transfers measured", value: (r) => r.transfers },
 };
 export const DEFAULT_VIEW = { sort: "cost", dir: 1, coin: "all", open: null };
@@ -71,14 +74,15 @@ function detail(r, data, open) {
   const day = r.latest?.day ?? r.lastDay;
   const latestName = day ? `Median on ${longDay(day)}` : "Latest daily median";
   const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
-  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="4"><dl>
+  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="5"><dl>
           <dt>High fee, 1 in 10 pays more</dt><dd>${detailValue(r.high)}</dd>
+          <dt>Cost to a new wallet</dt><dd>${detailValue(r.newWallet ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
         </dl></td></tr>`;
 }
 
-// view = { sort: "cost" | "high" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }
+// view = { sort: "cost" | "high" | "newWallet" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }
 export function railsTable(data, view = {}) {
   const v = { ...DEFAULT_VIEW, ...view };
   const head = (key, label, note = "", cls = "") => {
@@ -86,13 +90,14 @@ export function railsTable(data, view = {}) {
     return `<th scope="col"${cls ? ` class="${cls}"` : ""}${on ? ` aria-sort="${v.dir === -1 ? "descending" : "ascending"}"` : ""}><button type="button" class="th-sort${on ? " on" : ""}" data-sort="${key}">${label}<span class="arr" aria-hidden="true">${arrow}</span>${note ? `<span class="th-note">${note}</span>` : ""}</button></th>`;
   };
   const list = viewRails(data, v);
-  const empty = `<tr><td colspan="4" class="empty">No ${esc(v.coin)} rail is in the data.</td></tr>`;
+  const empty = `<tr><td colspan="5" class="empty">No ${esc(v.coin)} rail is in the data.</td></tr>`;
   const rows = list.map((r) => {
     const open = v.open === r.id;
     return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
         <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span><span class="chev" aria-hidden="true">›</span></button></th>
         <td>${costCell(r.cost)}</td>
         <td class="q hs">${highCell(r.high)}</td>
+        <td class="q hs">${newWalletCell(r.newWallet)}</td>
         <td class="q r hs">${transfersCell(r.transfers, data.dataDay)}</td>
       </tr>
       ${detail(r, data, open)}`;
@@ -103,6 +108,7 @@ export function railsTable(data, view = {}) {
         <th scope="col">Rail</th>
         ${head("cost", "Cost per transfer")}
         ${head("high", "High fee", "1 in 10 pays more", "hs")}
+        ${head("newWallet", "Cost to a new wallet", "a wallet without the coin yet", "hs")}
         ${head("transfers", "Transfers measured", "last day", "hs r")}
       </tr></thead>
       <tbody>${list.length ? rows : empty}</tbody>

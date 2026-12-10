@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { feeStats, quantile, MIN_TRANSFERS } from "./fees.mjs";
+import { feeStats, newWalletStats, quantile, MIN_TRANSFERS } from "./fees.mjs";
 
 const plain = (usd) => ({ usd, newWallet: false });
 
@@ -39,4 +39,15 @@ test("quantile is the nearest rank and does not change its input", () => {
   assert.equal(quantile([7], 0.9), 7);
   assert.equal(quantile([], 0.5), null);
   assert.deepEqual(a, [3, 1, 2, 4]);
+});
+
+test("the new-wallet cost is the median of transfers to new wallets, with their count", () => {
+  const list = [...Array.from({ length: 30 }, () => plain(0.001)), ...[0.1, 0.2, 0.3].flatMap((x) => Array.from({ length: 10 }, () => ({ usd: x, newWallet: true })))];
+  assert.deepEqual(newWalletStats(list), { newWallet: 0.2, newTransfers: 30 });
+});
+
+test("with too few transfers to new wallets there is no new-wallet cost, only the count", () => {
+  const list = Array.from({ length: MIN_TRANSFERS - 1 }, () => ({ usd: 0.2, newWallet: true }));
+  assert.deepEqual(newWalletStats(list), { newWallet: null, newTransfers: MIN_TRANSFERS - 1 });
+  assert.throws(() => newWalletStats([...list, { usd: 0, newWallet: true }]), /fee/);
 });

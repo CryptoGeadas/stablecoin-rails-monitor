@@ -133,3 +133,26 @@ test("blockAt returns the first block at or after a time", async () => {
   const bad = fake([{ json: { nope: 1 } }]);
   await assert.rejects(bad.portal.blockAt("ethereum-mainnet", 1), PortalError);
 });
+
+test("on a chain that skips slots, a range may end a few missing slots early, but no more", async () => {
+  // Solana: slots 196..200 were skipped, so the Portal has nothing after 195
+  let { portal } = fake([{ blocks: [block(100), block(195)] }, { raw: "" }]);
+  assert.deepEqual((await portal.stream("solana-mainnet", Q, 100, 200, { maxMissingTail: 10 })).map((b) => b.header.number), [100, 195]);
+  ({ portal } = fake([{ blocks: [block(100), block(195)] }, { status: 204 }]));
+  assert.equal((await portal.stream("solana-mainnet", Q, 100, 200, { maxMissingTail: 10 })).length, 2);
+  // a longer gap is a broken read, not skipped slots
+  ({ portal } = fake([{ blocks: [block(100), block(150)] }, { raw: "" }]));
+  await assert.rejects(portal.stream("solana-mainnet", Q, 100, 200, { maxMissingTail: 10 }), /stopped at block 150/);
+  // nothing at all is never a complete range
+  ({ portal } = fake([{ raw: "" }]));
+  await assert.rejects(portal.stream("solana-mainnet", Q, 195, 200, { maxMissingTail: 10 }), PortalError);
+});
+
+test("the missing tail limit is exact, and without it every chain stays strict", async () => {
+  let { portal } = fake([{ blocks: [block(100), block(190)] }, { raw: "" }]);
+  assert.equal((await portal.stream("solana-mainnet", Q, 100, 200, { maxMissingTail: 10 })).length, 2, "10 missing: allowed");
+  ({ portal } = fake([{ blocks: [block(100), block(189)] }, { raw: "" }]));
+  await assert.rejects(portal.stream("solana-mainnet", Q, 100, 200, { maxMissingTail: 10 }), /stopped at block 189/, "11 missing: refused");
+  ({ portal } = fake([{ blocks: [block(100), block(199)] }, { raw: "" }]));
+  await assert.rejects(portal.stream("ethereum-mainnet", Q, 100, 200), /stopped at block 199/, "default: 1 missing is refused");
+});

@@ -87,3 +87,9 @@ test("a day that has not ended yet is refused", async (t) => {
   await assert.rejects(runDaily({ day: "2026-12-10", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn }), /not ended/);
   await assert.rejects(runDaily({ day: "10 Dec", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn }), /not a day/);
 });
+
+test("a chain that measures new wallets also gets the new-wallet cost and count in its rows", async () => {
+  const sol = { ...reader("Solana", ["usdc-solana"], { "usdc-solana": [...transfers(0.0005), ...Array.from({ length: 25 }, () => ({ usd: 0.15, newWallet: true }))] }), measuresNewWallet: true };
+  const r = await runDay({ day: "2026-12-09", readers: [sol], log: quiet });
+  assert.deepEqual(r.rows, [{ day: "2026-12-09", rail: "usdc-solana", median: 0.0005, high: 0.0005, transfers: 40, newWallet: 0.15, newTransfers: 25 }]);
+});

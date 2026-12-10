@@ -1,7 +1,10 @@
 // SQD Portal client (portal.sqd.dev, free and public, no key).
 //
 //   const portal = createPortal({ fetchImpl?, sleep?, now?, maxRetries? = 12, minGapMs? = 550 })
-//   portal.stream(dataset, query, fromBlock, toBlock) → every block of the range the Portal sends, in order
+//   portal.stream(dataset, query, fromBlock, toBlock, { maxMissingTail? = 0 }) → every block of the range
+//     the Portal sends, in order. maxMissingTail is for chains that skip slots (Solana): the range
+//     may then end up to that many blocks before toBlock, after at least one block, when the Portal
+//     has nothing more (those slots were skipped). Every other early stop is still an error.
 //   portal.blockAt(dataset, unixSeconds) → the first block at or after that time
 //
 // Rules:
@@ -56,7 +59,7 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
     }
   }
 
-  async function stream(dataset, query, fromBlock, toBlock) {
+  async function stream(dataset, query, fromBlock, toBlock, { maxMissingTail = 0 } = {}) {
     const out = [];
     let from = fromBlock;
     while (from <= toBlock) {
@@ -66,11 +69,12 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
         body: JSON.stringify({ ...query, fromBlock: from, toBlock }),
       });
       const stopped = () => new PortalError(res.status, "stopped_early", `${dataset} stopped at block ${from - 1}, before ${toBlock}`);
-      if (res.status === 204) throw stopped();
+      const skippedTail = () => out.length > 0 && from > fromBlock && toBlock - (from - 1) <= maxMissingTail;
+      if (res.status === 204) { if (skippedTail()) break; throw stopped(); }
       let text;
       try { text = await res.text(); } catch (e) { throw new PortalError(0, "network_error", `${dataset} ${from}-${toBlock}: the answer was cut off (${e.message})`); }
       const rows = text.split("\n").filter(Boolean);
-      if (!rows.length) throw stopped();
+      if (!rows.length) { if (skippedTail()) break; throw stopped(); }
       let prev = from - 1;
       for (const row of rows) {
         let b;

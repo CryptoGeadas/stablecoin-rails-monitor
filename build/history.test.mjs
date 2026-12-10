@@ -33,3 +33,12 @@ test("a day with too few transfers is kept with no cost, so the day still counts
   const h = mergeDay([], [{ day: "2026-12-08", rail: "usdt-ethereum", median: null, high: null, transfers: 3 }]);
   assert.equal(parseHistory(serializeHistory(h))[0].median, null);
 });
+
+test("the new-wallet cost and count are kept; rows without them keep them empty", () => {
+  const h = mergeDay([], [{ ...row("2026-12-08", "usdc-solana", 0.0005), newWallet: 0.15, newTransfers: 25 }, row("2026-12-08", "usdt-ethereum", 0.03)]);
+  const back = parseHistory(serializeHistory(h));
+  assert.equal(back[0].newWallet, 0.15);
+  assert.equal(back[0].newTransfers, 25);
+  assert.equal(back[1].newWallet, null);
+  assert.equal(back[1].newTransfers, null);
+});

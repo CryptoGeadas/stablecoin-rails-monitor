@@ -2,6 +2,7 @@
 // Adding a chain = adding its reader here; nothing else in the build knows the source.
 import { makeEvmReader } from "./readers/evm.mjs";
 import { makeArbitrumL1Gas } from "./readers/arbitrum-l1.mjs";
+import { makeSolanaReader } from "./readers/solana.mjs";
 
 export const READERS = [
   makeEvmReader({
@@ -34,7 +35,14 @@ export const READERS = [
     l1Fee: true, // the fee includes the L1 fee
     rails: [{ id: "usdc-base", coin: "USDC", token: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" }],
   }),
+  makeSolanaReader({
+    rails: [
+      { id: "usdt-solana", coin: "USDT", mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB" },
+      { id: "usdc-solana", coin: "USDC", mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" },
+    ],
+  }),
 ];
 
-// [{ id, chain, coin }] in page order
-export const RAILS = READERS.flatMap((r) => r.rails.map(({ id, coin }) => ({ id, chain: r.chain, coin })));
+// [{ id, chain, coin, measuresNewWallet? }] in page order; measuresNewWallet only on chains whose
+// reader measures the cost to a new wallet with a proven method
+export const RAILS = READERS.flatMap((r) => r.rails.map(({ id, coin }) => ({ id, chain: r.chain, coin, ...(r.measuresNewWallet ? { measuresNewWallet: true } : {}) })));

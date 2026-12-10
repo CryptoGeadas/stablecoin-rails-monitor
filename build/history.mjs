@@ -6,12 +6,14 @@
 //     sorted by day, then rail
 //   readHistory(path) / writeHistory(path, rows): the same, on a file (a missing file is empty)
 //
-// Row: { day: "YYYY-MM-DD", rail, median, high, transfers }  (median/high null: too few transfers)
+// Row: { day: "YYYY-MM-DD", rail, median, high, transfers, newWallet, newTransfers }
+//   median/high null: too few transfers. newWallet/newTransfers null: the chain does not measure
+//   new wallets (newTransfers null) or had too few transfers to new wallets (newTransfers a count).
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
-const KEYS = ["day", "rail", "median", "high", "transfers"];
+const KEYS = ["day", "rail", "median", "high", "transfers", "newWallet", "newTransfers"];
 const key = (r) => `${r.day} ${r.rail}`;
 
 export function parseHistory(text) {

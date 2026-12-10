@@ -1,17 +1,19 @@
 // Publisher (pure). Turns the history into the page's data file (site/data/latest.json).
 //
-//   buildPageData({ rails: [{ id, chain, coin }], history: rows, now }) →
-//     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, latest, transfers }] }
+//   buildPageData({ rails: [{ id, chain, coin, measuresNewWallet? }], history: rows, now }) →
+//     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, newWallet, latest, transfers }] }
 //   lastDay = the rail's latest day read; transfers = its count on dataDay, or null
 //   latest = { day, usd }: the median of the rail's latest day read, or { day?, notMeasured: reason }
 //   cost = { usd, band, label, days } or { notMeasured: reason }
 //   high = { usd, days }              or { notMeasured: reason }
+//   newWallet = { usd, days }         or { notMeasured: reason }: the cost to a wallet that does not
+//     hold the coin yet. Only for rails whose reader measuresNewWallet (a proven method).
 //   A rail's cost and high fee are the median of its daily figures over the last WINDOW_DAYS days
 //   up to the latest day in the history, with the number of days used. Every row is checked
 //   first: one broken row stops the publish, so a broken source cannot publish nonsense.
 //   The output holds totals only.
 
-import { quantile } from "./fees.mjs";
+import { quantile, MIN_TRANSFERS } from "./fees.mjs";
 
 export const WINDOW_DAYS = 30;
 export const COST_LINES = { good: 0.01, weak: 1 }; // under $0.01 good, over $1 weak
@@ -31,6 +33,21 @@ function check(r, i) {
   if (!money(r.median) || !money(r.high)) fail("cost or high fee is not a number above 0");
   if ((r.median === null) !== (r.high === null)) fail("cost and high fee must both be there or both be missing");
   if (r.median !== null && r.high < r.median) fail("high fee under the cost");
+  if (r.newWallet !== undefined && !money(r.newWallet)) fail("new-wallet cost is not a number above 0");
+  if (r.newTransfers != null && (!Number.isInteger(r.newTransfers) || r.newTransfers < 0)) fail("bad new-wallet transfer count");
+  if (r.newWallet != null && !(r.newTransfers >= MIN_TRANSFERS)) fail(`a new-wallet cost needs at least ${MIN_TRANSFERS} new-wallet transfers`);
+  if (r.newWallet == null && r.newTransfers >= MIN_TRANSFERS) fail("enough new-wallet transfers but no new-wallet cost");
+}
+
+export const NEW_WALLET_NOT_PROVEN = "The method for new wallets on this chain is not proven yet.";
+
+function newWalletCost(measuresNewWallet, rows) {
+  if (!measuresNewWallet) return { notMeasured: NEW_WALLET_NOT_PROVEN };
+  const measured = rows.filter((r) => r.newWallet != null);
+  if (measured.length) return { usd: quantile(measured.map((r) => r.newWallet), 0.5), days: measured.length };
+  if (!rows.length) return { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
+  if (rows.some((r) => r.newTransfers != null)) return { notMeasured: "Too few transfers to new wallets in the samples to give a cost." };
+  return { notMeasured: "New wallets were not measured on the days read." };
 }
 
 export function buildPageData({ rails, history, now }) {
@@ -42,7 +59,7 @@ export function buildPageData({ rails, history, now }) {
     dataDay,
     windowDays: WINDOW_DAYS,
     bands: { cost: { good: "under $0.01", middle: "$0.01 to $1", weak: "over $1" } },
-    rails: rails.map(({ id, chain, coin }) => {
+    rails: rails.map(({ id, chain, coin, measuresNewWallet }) => {
       const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
       const measured = rows.filter((r) => r.median !== null);
       const latest = rows.at(-1);
@@ -64,7 +81,7 @@ export function buildPageData({ rails, history, now }) {
           ? { day: latest.day, notMeasured: "Too few plain transfers in the samples on its last day." }
           : { day: latest.day, usd: latest.median };
       // the count is for the data day only; a rail not read that day has no count
-      return { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
+      return { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
     }),
   };
 }

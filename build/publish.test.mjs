@@ -67,7 +67,7 @@ test("published data holds totals only: no addresses, no transaction hashes, no 
   const text = JSON.stringify(d) + serializeHistory(mergeDay([], history));
   assert.doesNotMatch(text, /0x[0-9a-fA-F]{40}/);
   assert.doesNotMatch(text, /score/i);
-  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["chain", "coin", "cost", "high", "id", "lastDay", "latest", "transfers"]);
+  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["chain", "coin", "cost", "high", "id", "lastDay", "latest", "newWallet", "transfers"]);
 });
 
 test("a rail not read on the latest day keeps its figures but has no count for that day", () => {
@@ -91,4 +91,33 @@ test("a last day with too few transfers, or no day at all, gives a latest value 
   assert.match(usdt.latest.notMeasured, /too few/i);
   assert.equal(usdt.latest.usd, undefined);
   assert.match(d.rails.find((r) => r.id === "usdc-ethereum").latest.notMeasured, /^\S.{10,}$/);
+});
+
+const SOL_RAILS = [{ id: "usdc-solana", chain: "Solana", coin: "USDC", measuresNewWallet: true }, { id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }];
+const solRow = (day, newWallet, newTransfers = 60) => ({ ...row(day, "usdc-solana", 0.0005), newWallet, newTransfers });
+
+test("the new-wallet cost is the median of the daily figures, with the number of days used", () => {
+  const history = [solRow("2026-12-07", 0.12), solRow("2026-12-08", 0.15), solRow("2026-12-09", 0.2), row("2026-12-09", "usdt-ethereum", 0.03)];
+  const d = buildPageData({ rails: SOL_RAILS, history, now: NOW });
+  assert.deepEqual(d.rails[0].newWallet, { usd: 0.15, days: 3 });
+});
+
+test("a chain whose new-wallet method is not proven shows Not measured with that reason, even with figures", () => {
+  const d = buildPageData({ rails: SOL_RAILS, history: [row("2026-12-09", "usdt-ethereum", 0.03)], now: NOW });
+  assert.match(d.rails[1].newWallet.notMeasured, /not proven/i);
+});
+
+test("days with too few new-wallet transfers, or no day read, give Not measured with the reason", () => {
+  let d = buildPageData({ rails: SOL_RAILS, history: [solRow("2026-12-09", null, 3)], now: NOW });
+  assert.match(d.rails[0].newWallet.notMeasured, /too few/i);
+  d = buildPageData({ rails: SOL_RAILS, history: [row("2026-12-09", "usdt-ethereum", 0.03)], now: NOW });
+  assert.match(d.rails[0].newWallet.notMeasured, /no day read/i);
+  // days read before new wallets were measured on this chain are not "too few"
+  d = buildPageData({ rails: SOL_RAILS, history: [row("2026-12-09", "usdc-solana", 0.0005)], now: NOW });
+  assert.match(d.rails[0].newWallet.notMeasured, /not measured on the days read/i);
+});
+
+test("a broken new-wallet figure stops the publish", () => {
+  for (const bad of [solRow("2026-12-09", 0), solRow("2026-12-09", -1), solRow("2026-12-09", NaN), solRow("2026-12-09", 0.1, -1), solRow("2026-12-09", 0.1, 1.5), solRow("2026-12-09", 0.1, null), solRow("2026-12-09", 0.1, 3), solRow("2026-12-09", null, 60)])
+    assert.throws(() => buildPageData({ rails: SOL_RAILS, history: [bad], now: NOW }), /history/, JSON.stringify(bad));
 });
