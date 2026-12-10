@@ -67,7 +67,7 @@ test("published data holds totals only: no addresses, no transaction hashes, no 
   const text = JSON.stringify(d) + serializeHistory(mergeDay([], history));
   assert.doesNotMatch(text, /0x[0-9a-fA-F]{40}/);
   assert.doesNotMatch(text, /score/i);
-  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["chain", "coin", "cost", "high", "id", "lastDay", "transfers"]);
+  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["chain", "coin", "cost", "high", "id", "lastDay", "latest", "transfers"]);
 });
 
 test("a rail not read on the latest day keeps its figures but has no count for that day", () => {
@@ -76,4 +76,19 @@ test("a rail not read on the latest day keeps its figures but has no count for t
   assert.equal(usdt.lastDay, "2026-12-08");
   assert.equal(usdt.transfers, null);
   assert.equal(usdt.cost.usd, 0.03);
+});
+
+test("the latest daily value is the median of the rail's last day read, with that day", () => {
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-07", "usdt-ethereum", 0.05), row("2026-12-08", "usdt-ethereum", 0.03), row("2026-12-09", "usdc-ethereum", 0.016)], now: NOW });
+  assert.deepEqual(d.rails.find((r) => r.id === "usdt-ethereum").latest, { day: "2026-12-08", usd: 0.03 });
+  assert.deepEqual(d.rails.find((r) => r.id === "usdc-ethereum").latest, { day: "2026-12-09", usd: 0.016 });
+});
+
+test("a last day with too few transfers, or no day at all, gives a latest value of Not measured with a reason", () => {
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-08", "usdt-ethereum", 0.03), { day: "2026-12-09", rail: "usdt-ethereum", median: null, high: null, transfers: 3 }], now: NOW });
+  const usdt = d.rails.find((r) => r.id === "usdt-ethereum");
+  assert.equal(usdt.latest.day, "2026-12-09");
+  assert.match(usdt.latest.notMeasured, /too few/i);
+  assert.equal(usdt.latest.usd, undefined);
+  assert.match(d.rails.find((r) => r.id === "usdc-ethereum").latest.notMeasured, /^\S.{10,}$/);
 });

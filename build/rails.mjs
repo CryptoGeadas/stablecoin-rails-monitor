@@ -1,6 +1,7 @@
 // The rails the page shows and the reader behind each chain.
 // Adding a chain = adding its reader here; nothing else in the build knows the source.
 import { makeEvmReader } from "./readers/evm.mjs";
+import { makeArbitrumL1Gas } from "./readers/arbitrum-l1.mjs";
 
 export const READERS = [
   makeEvmReader({
@@ -11,6 +12,27 @@ export const READERS = [
       { id: "usdt-ethereum", coin: "USDT", token: "0xdac17f958d2ee523a2206206994597c13d831ec7" },
       { id: "usdc-ethereum", coin: "USDC", token: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" },
     ],
+  }),
+  makeEvmReader({
+    chain: "BNB Chain",
+    dataset: "binance-mainnet",
+    gasCoin: "coingecko:binancecoin",
+    sponsored: true, // about 6% of transfers have a gas price of 0, paid by a sponsor: left out
+    rails: [{ id: "usdt-bnb", coin: "USDT", token: "0x55d398326f99059ff775485246999027b3197955" }],
+  }),
+  makeEvmReader({
+    chain: "Arbitrum",
+    dataset: "arbitrum-one",
+    gasCoin: "coingecko:ethereum",
+    l1Gas: makeArbitrumL1Gas(), // the gas used holds an L1 part, read from public Arbitrum nodes
+    rails: [{ id: "usdc-arbitrum", coin: "USDC", token: "0xaf88d065e77c8cc2239327c5edb3a432268e5831" }],
+  }),
+  makeEvmReader({
+    chain: "Base",
+    dataset: "base-mainnet",
+    gasCoin: "coingecko:ethereum",
+    l1Fee: true, // the fee includes the L1 fee
+    rails: [{ id: "usdc-base", coin: "USDC", token: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" }],
   }),
 ];
 

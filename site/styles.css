@@ -9,8 +9,37 @@
 .bd { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .bd::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--b); flex: none; }
 
+/* coin filter */
+.bar-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); overflow: hidden; }
+.seg button { min-height: 40px; padding: 8px 16px; background: none; border: 0; color: var(--muted); cursor: pointer; font: 14px var(--font-body); }
+.seg button + button { border-left: 1px solid var(--border-strong); }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg button:focus-visible { outline-offset: -3px; }
+
 /* rails table */
 .rails-wrap { margin-top: 18px; }
+.th-sort { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.th-sort .th-note { flex-basis: 100%; }
+.rails th.r .th-sort { justify-content: flex-end; }
+.th-sort:hover, .th-sort.on { color: var(--fg); }
+.th-sort .arr { color: var(--faint); font-size: 12px; }
+.th-sort.on .arr { color: var(--accent); }
+.rail-open { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.chev { color: var(--muted); font-size: 18px; line-height: 1; transition: transform 0.15s; }
+.rails tbody tr[data-rail] { cursor: pointer; }
+tr.open { background: var(--panel); }
+tr.open .chev { transform: rotate(90deg); color: var(--accent); }
+tr.open > th, tr.open > td { border-bottom-color: transparent; }
+.rails tr.detail { background: var(--panel); }
+.rails tr.detail td { padding: 4px 12px 22px; border-bottom: 1px solid var(--border-strong); }
+.detail dl { display: grid; grid-template-columns: minmax(0, max-content) auto; gap: 8px 32px; margin: 0; font-size: 14px; max-width: 520px; }
+.detail dt { color: var(--muted); }
+.rails td.empty { color: var(--muted); }
+.detail dd { margin: 0; text-align: right; font-weight: 500; }
+.detail dd .nm-cell { text-align: left; }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 .rails { width: 100%; border-collapse: collapse; font-size: 15px; }
 .rails th, .rails td { padding: 14px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; font-weight: 400; }
 .rails thead th { padding-block: 12px; color: var(--muted); font-size: 13px; border-color: var(--border-strong); vertical-align: bottom; }
@@ -45,6 +74,8 @@
   .rails th, .rails td { padding: 12px 6px; }
   .rails th:first-child, .rails td:first-child { padding-left: 0; }
   .rails .hs { display: none; }
+  .rails tr.detail td { padding-inline: 0; }
+  .detail dl { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
   .rn b { display: block; }
   .coin { display: inline-block; margin: 4px 0 0; }
   .ce b { width: 100%; }

@@ -1,8 +1,9 @@
 // Publisher (pure). Turns the history into the page's data file (site/data/latest.json).
 //
 //   buildPageData({ rails: [{ id, chain, coin }], history: rows, now }) →
-//     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, transfers }] }
+//     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, latest, transfers }] }
 //   lastDay = the rail's latest day read; transfers = its count on dataDay, or null
+//   latest = { day, usd }: the median of the rail's latest day read, or { day?, notMeasured: reason }
 //   cost = { usd, band, label, days } or { notMeasured: reason }
 //   high = { usd, days }              or { notMeasured: reason }
 //   A rail's cost and high fee are the median of its daily figures over the last WINDOW_DAYS days
@@ -57,8 +58,13 @@ export function buildPageData({ rails, history, now }) {
         cost = { notMeasured: why };
         high = { notMeasured: why };
       }
+      const latestValue = !latest
+        ? { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` }
+        : latest.median === null
+          ? { day: latest.day, notMeasured: "Too few plain transfers in the samples on its last day." }
+          : { day: latest.day, usd: latest.median };
       // the count is for the data day only; a rail not read that day has no count
-      return { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, transfers: latest?.day === dataDay ? latest.transfers : null };
+      return { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
     }),
   };
 }

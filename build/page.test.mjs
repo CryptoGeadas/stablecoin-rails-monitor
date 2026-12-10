@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { railsTable, dataDate, bandChip, usd, panelStats } from "../site/render.js";
+import { railsTable, dataDate, bandChip, usd, panelStats, viewSay, SORTS } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
 const RAILS = [{ id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-ethereum", chain: "Ethereum", coin: "USDC" }];
 const NOW = Date.parse("2026-12-10T04:00:00Z");
 const data = (history) => buildPageData({ rails: RAILS, history, now: NOW });
+// the table row of one rail (its main row, not the detail row under it)
+const railRow = (html, id) => html.match(new RegExp(`<tr data-rail="${id}"[\\s\\S]*?</tr>`))[0];
 
 test("a band has a text label as well as a colour", () => {
   assert.equal(bandChip("good", "Good"), '<span class="bd good">Good</span>');
@@ -19,7 +21,7 @@ test("a band has a text label as well as a colour", () => {
 
 test("a missing value shows Not measured with a reason, never zero or blank", () => {
   const html = railsTable(data([{ day: "2026-12-09", rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 }]));
-  const usdc = html.split("<tr>").find((r) => r.includes(">USDC<"));
+  const usdc = railRow(html, "usdc-ethereum");
   assert.equal((usdc.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 3, "cost, high fee and transfers");
   assert.doesNotMatch(usdc, /\$0(\.0+)?</);
   assert.doesNotMatch(usdc, /<td[^>]*>\s*<\/td>/, "no empty cell");
@@ -32,6 +34,7 @@ test("the rails are a real table with column headers and one row header per rail
   assert.match(html, /^<table/);
   assert.equal((html.match(/<th scope="col"/g) || []).length, 4);
   assert.equal((html.match(/<th scope="row"/g) || []).length, 2);
+  assert.equal((html.match(/<tr data-rail=/g) || []).length, 2);
 });
 
 test("there is no overall score", () => {
@@ -70,7 +73,7 @@ test("with no data yet the date says so and is not marked late", () => {
 
 test("days with too few transfers show Not measured with that reason, and the count", () => {
   const html = railsTable(data([{ day: "2026-12-09", rail: "usdt-ethereum", median: null, high: null, transfers: 4 }]));
-  const usdt = html.split("<tr>").find((r) => r.includes(">USDT<"));
+  const usdt = railRow(html, "usdt-ethereum");
   assert.equal((usdt.match(/<b>Not measured<\/b><small>Too few plain transfers/g) || []).length, 2);
   assert.match(usdt, />4<\/td>/);
 });
@@ -117,4 +120,116 @@ test("the daily job is scheduled at 03:17 UTC and can be started by hand", async
   const deploy = await readFile(new URL(".github/workflows/deploy-pages.yml", ROOT), "utf8");
   assert.match(deploy, /workflows: \["daily-rails"\]/, "the deploy runs after the daily job");
   assert.match(yml, /^name: daily-rails$/m);
+});
+
+// ---- sorting, coin filter and row detail (issue #5) ----
+const FIVE = [
+  { id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-ethereum", chain: "Ethereum", coin: "USDC" },
+  { id: "usdt-bnb", chain: "BNB Chain", coin: "USDT" }, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC" }, { id: "usdc-base", chain: "Base", coin: "USDC" },
+];
+const five = buildPageData({ rails: FIVE, now: NOW, history: [
+  { day: "2026-12-09", rail: "usdt-ethereum", median: 0.022, high: 0.18, transfers: 21000 },
+  { day: "2026-12-09", rail: "usdc-ethereum", median: 0.032, high: 0.24, transfers: 7800 },
+  { day: "2026-12-09", rail: "usdt-bnb", median: 0.00078, high: 0.0017, transfers: 138000 },
+  { day: "2026-12-09", rail: "usdc-arbitrum", median: 0.0013, high: 0.002, transfers: 2100 },
+  // Base not measured: too few transfers
+  { day: "2026-12-09", rail: "usdc-base", median: null, high: null, transfers: 5 },
+] });
+const order = (html) => [...html.matchAll(/<tr data-rail="([^"]+)"/g)].map((m) => m[1]);
+
+test("every measure column sorts both ways, and a rail that is not measured stays last", () => {
+  assert.deepEqual(Object.keys(SORTS), ["cost", "high", "transfers"]);
+  assert.deepEqual(order(railsTable(five, { sort: "cost", dir: 1 })), ["usdt-bnb", "usdc-arbitrum", "usdt-ethereum", "usdc-ethereum", "usdc-base"]);
+  assert.deepEqual(order(railsTable(five, { sort: "cost", dir: -1 })), ["usdc-ethereum", "usdt-ethereum", "usdc-arbitrum", "usdt-bnb", "usdc-base"]);
+  assert.deepEqual(order(railsTable(five, { sort: "high", dir: 1 })), ["usdt-bnb", "usdc-arbitrum", "usdt-ethereum", "usdc-ethereum", "usdc-base"]);
+  assert.deepEqual(order(railsTable(five, { sort: "high", dir: -1 })), ["usdc-ethereum", "usdt-ethereum", "usdc-arbitrum", "usdt-bnb", "usdc-base"]);
+  assert.deepEqual(order(railsTable(five, { sort: "transfers", dir: -1 })), ["usdt-bnb", "usdt-ethereum", "usdc-ethereum", "usdc-arbitrum", "usdc-base"]);
+  assert.deepEqual(order(railsTable(five, { sort: "transfers", dir: 1 })), ["usdc-base", "usdc-arbitrum", "usdc-ethereum", "usdt-ethereum", "usdt-bnb"], "a count of 5 is a number, so it sorts");
+});
+
+test("the table starts sorted by cost per transfer, lowest first", () => {
+  assert.deepEqual(order(railsTable(five)), order(railsTable(five, { sort: "cost", dir: 1 })));
+});
+
+test("each measure header is a button, and only the sorted column carries aria-sort", () => {
+  const html = railsTable(five, { sort: "high", dir: -1 });
+  for (const k of ["cost", "high", "transfers"]) assert.match(html, new RegExp(`<button type="button" class="th-sort[^"]*" data-sort="${k}"`), k);
+  assert.equal((html.match(/aria-sort=/g) || []).length, 1);
+  assert.match(html, /<th scope="col"[^>]* aria-sort="descending"><button[^>]*data-sort="high"/);
+  assert.match(railsTable(five, { sort: "cost", dir: 1 }), /<th scope="col"[^>]* aria-sort="ascending"><button[^>]*data-sort="cost"/);
+});
+
+test("the sorted column and the filter are said in words for screen readers", () => {
+  assert.equal(viewSay(five, { sort: "cost", dir: 1, coin: "all" }), "Sorted by cost per transfer, lowest first. Showing all 5 rails.");
+  assert.equal(viewSay(five, { sort: "transfers", dir: -1, coin: "USDC" }), "Sorted by transfers measured, highest first. Showing the 3 USDC rails.");
+  assert.equal(viewSay(five, { sort: "high", dir: 1, coin: "USDT" }), "Sorted by high fee, lowest first. Showing the 2 USDT rails.");
+});
+
+test("the coin filter shows all rails, only USDT or only USDC", () => {
+  assert.deepEqual(order(railsTable(five, { coin: "all" })).sort(), FIVE.map((r) => r.id).sort());
+  assert.deepEqual(order(railsTable(five, { coin: "USDT" })).sort(), ["usdt-bnb", "usdt-ethereum"]);
+  assert.deepEqual(order(railsTable(five, { coin: "USDC" })).sort(), ["usdc-arbitrum", "usdc-base", "usdc-ethereum"]);
+});
+
+test("a row opens to show the high fee, the latest daily value and the number of transfers measured", () => {
+  const closed = railsTable(five);
+  assert.match(closed, /<button type="button" class="rail-open" data-open="usdt-bnb" aria-expanded="false" aria-controls="detail-usdt-bnb"/);
+  assert.match(closed, /<tr class="detail" id="detail-usdt-bnb" hidden>/);
+  const open = railsTable(five, { open: "usdt-bnb" });
+  assert.match(open, /data-open="usdt-bnb" aria-expanded="true"/);
+  const d = open.match(/<tr class="detail" id="detail-usdt-bnb">[\s\S]*?<\/tr>/)[0];
+  assert.match(d, /High fee[^<]*<\/dt><dd>\$0\.0017<\/dd>/);
+  assert.match(d, /Median on 9 Dec 2026<\/dt><dd>\$0\.0008<\/dd>/);
+  assert.match(d, /Transfers measured on 9 Dec 2026<\/dt><dd>138,000<\/dd>/);
+  // only one row is open at a time
+  assert.equal((open.match(/aria-expanded="true"/g) || []).length, 1);
+});
+
+test("in the detail, missing values say Not measured with a reason", () => {
+  const d = railsTable(five, { open: "usdc-base" }).match(/<tr class="detail" id="detail-usdc-base">[\s\S]*?<\/tr>/)[0];
+  assert.equal((d.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 2, "high fee and latest value");
+  assert.match(d, /Transfers measured on 9 Dec 2026<\/dt><dd>5<\/dd>/);
+  assert.doesNotMatch(d, /\$0(\.0+)?</);
+});
+
+test("at phone width only rail and cost stay in the row: the other columns carry the phone-hide class", () => {
+  const html = railsTable(five);
+  const head = html.match(/<thead>[\s\S]*?<\/thead>/)[0];
+  assert.match(head, /<th scope="col" class="hs[^"]*"[^>]*><button[^>]*data-sort="high"/);
+  assert.match(head, /<th scope="col" class="hs[^"]*"[^>]*><button[^>]*data-sort="transfers"/);
+  assert.doesNotMatch(head, /class="hs[^"]*"[^>]*><button[^>]*data-sort="cost"/);
+  const row = railRow(html, "usdt-bnb");
+  assert.equal((row.match(/<td class="[^"]*\bhs\b/g) || []).length, 2);
+});
+
+test("sorting by transfers keeps a rail not read on the last day last, both ways", () => {
+  const d = buildPageData({ rails: FIVE, now: NOW, history: [
+    { day: "2026-12-08", rail: "usdt-bnb", median: 0.0008, high: 0.0017, transfers: 138000 },
+    { day: "2026-12-09", rail: "usdt-ethereum", median: 0.022, high: 0.18, transfers: 21000 },
+    { day: "2026-12-09", rail: "usdc-base", median: 0.0004, high: 0.001, transfers: 12000 },
+  ] });
+  assert.equal(order(railsTable(d, { sort: "transfers", dir: 1 })).indexOf("usdt-bnb") > 1, true);
+  for (const dir of [1, -1]) {
+    const o = order(railsTable(d, { sort: "transfers", dir }));
+    assert.deepEqual(o.slice(0, 2), dir === 1 ? ["usdc-base", "usdt-ethereum"] : ["usdt-ethereum", "usdc-base"]);
+  }
+});
+
+test("a row hidden by the coin filter is not open, and one rail is said in the singular", () => {
+  const html = railsTable(five, { coin: "USDT", open: "usdc-base" });
+  assert.doesNotMatch(html, /aria-expanded="true"/);
+  const one = buildPageData({ rails: FIVE.slice(0, 2), now: NOW, history: [] });
+  assert.equal(viewSay(one, { coin: "USDT" }), "Sorted by cost per transfer, lowest first. Showing the 1 USDT rail.");
+});
+
+test("a coin with no rail shows a message, never an empty table", () => {
+  const usdtOnly = buildPageData({ rails: FIVE.filter((r) => r.coin === "USDT"), now: NOW, history: [] });
+  assert.match(railsTable(usdtOnly, { coin: "USDC" }), /No USDC rail is in the data\./);
+});
+
+test("a data file without the latest value says so in the detail, not a zero", () => {
+  const old = structuredClone(five);
+  delete old.rails[0].latest;
+  const d = railsTable(old, { open: old.rails[0].id }).match(/<tr class="detail" id="detail-[^"]+">[\s\S]*?<\/tr>/)[0];
+  assert.match(d, /Not measured<\/b><small>Not in this data file\./);
 });

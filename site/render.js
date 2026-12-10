@@ -36,22 +36,76 @@ function costCell(cost) {
 const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
 const transfersCell = (n, dataDay) => (n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
 
-export function railsTable(data) {
-  const rows = data.rails.map((r) => `<tr>
-        <th scope="row"><span class="rn"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span></th>
+// The table's measure columns: header, words for screen readers, and the value sorted on
+// (null = not measured, always last whichever way the column is sorted).
+export const SORTS = {
+  cost: { name: "cost per transfer", value: (r) => (r.cost.notMeasured ? null : r.cost.usd) },
+  high: { name: "high fee", value: (r) => (r.high.notMeasured ? null : r.high.usd) },
+  transfers: { name: "transfers measured", value: (r) => r.transfers },
+};
+export const DEFAULT_VIEW = { sort: "cost", dir: 1, coin: "all", open: null };
+const COINS = ["USDT", "USDC"];
+
+function viewRails(data, v) {
+  const sort = SORTS[v.sort] ?? SORTS.cost, dir = v.dir === -1 ? -1 : 1;
+  const page = new Map(data.rails.map((r, i) => [r.id, i]));
+  return data.rails
+    .filter((r) => !COINS.includes(v.coin) || r.coin === v.coin)
+    .sort((a, b) => {
+      const x = sort.value(a), y = sort.value(b);
+      if (x === null || y === null) return x === y ? page.get(a.id) - page.get(b.id) : x === null ? 1 : -1;
+      return (x - y) * dir || page.get(a.id) - page.get(b.id);
+    });
+}
+
+// What a screen reader hears after a sort or a filter.
+export function viewSay(data, view = {}) {
+  const v = { ...DEFAULT_VIEW, ...view };
+  const n = viewRails(data, v).length;
+  const showing = COINS.includes(v.coin) ? `the ${n} ${v.coin} rail${n === 1 ? "" : "s"}` : `all ${n} rail${n === 1 ? "" : "s"}`;
+  return `Sorted by ${(SORTS[v.sort] ?? SORTS.cost).name}, ${v.dir === -1 ? "highest" : "lowest"} first. Showing ${showing}.`;
+}
+
+const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd));
+function detail(r, data, open) {
+  const day = r.latest?.day ?? r.lastDay;
+  const latestName = day ? `Median on ${longDay(day)}` : "Latest daily median";
+  const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
+  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="4"><dl>
+          <dt>High fee, 1 in 10 pays more</dt><dd>${detailValue(r.high)}</dd>
+          <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
+          <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
+        </dl></td></tr>`;
+}
+
+// view = { sort: "cost" | "high" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }
+export function railsTable(data, view = {}) {
+  const v = { ...DEFAULT_VIEW, ...view };
+  const head = (key, label, note = "", cls = "") => {
+    const on = v.sort === key, arrow = on ? (v.dir === -1 ? "↓" : "↑") : "↕";
+    return `<th scope="col"${cls ? ` class="${cls}"` : ""}${on ? ` aria-sort="${v.dir === -1 ? "descending" : "ascending"}"` : ""}><button type="button" class="th-sort${on ? " on" : ""}" data-sort="${key}">${label}<span class="arr" aria-hidden="true">${arrow}</span>${note ? `<span class="th-note">${note}</span>` : ""}</button></th>`;
+  };
+  const list = viewRails(data, v);
+  const empty = `<tr><td colspan="4" class="empty">No ${esc(v.coin)} rail is in the data.</td></tr>`;
+  const rows = list.map((r) => {
+    const open = v.open === r.id;
+    return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
+        <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span><span class="chev" aria-hidden="true">›</span></button></th>
         <td>${costCell(r.cost)}</td>
-        <td class="q">${highCell(r.high)}</td>
+        <td class="q hs">${highCell(r.high)}</td>
         <td class="q r hs">${transfersCell(r.transfers, data.dataDay)}</td>
-      </tr>`).join("");
+      </tr>
+      ${detail(r, data, open)}`;
+  }).join("");
   return `<table class="rails">
-      <caption class="sr-only">Stablecoin rails with the cost of one transfer</caption>
+      <caption class="sr-only">Stablecoin rails with the cost of one transfer. Column headers sort the table; a rail's name opens its details.</caption>
       <thead><tr>
         <th scope="col">Rail</th>
-        <th scope="col">Cost per transfer</th>
-        <th scope="col">High fee <span class="th-note">1 in 10 pays more</span></th>
-        <th scope="col" class="r hs">Transfers measured <span class="th-note">last day</span></th>
+        ${head("cost", "Cost per transfer")}
+        ${head("high", "High fee", "1 in 10 pays more", "hs")}
+        ${head("transfers", "Transfers measured", "last day", "hs r")}
       </tr></thead>
-      <tbody>${rows}</tbody>
+      <tbody>${list.length ? rows : empty}</tbody>
     </table>`;
 }
 
