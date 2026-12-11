@@ -29,10 +29,33 @@ export const notMeasured = (reason) => `<span class="nm-cell"><b>Not measured</b
 // a band always carries its word, so it reads without colour
 export const bandChip = (band, label) => `<span class="bd ${esc(band)}">${esc(label)}</span>`;
 
-function costCell(cost) {
-  if (cost.notMeasured) return notMeasured(cost.notMeasured);
-  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span><small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
+// Tron's cost is the full (burn) price; most senders pay less with staked or rented energy.
+// The note sits in the cost cell so it shows with the row closed, on desktop and phone.
+// a share that is not 0 or 100 never shows as 0% or 100%
+const pct = (x) => (x > 0 && x < 0.005 ? "under 1%" : x < 1 && x >= 0.995 ? "over 99%" : `${Math.round(x * 100)}%`);
+function fullPriceNote(fp) {
+  const share = fp.notMeasured ? `staked or rented share Not measured: ${esc(fp.notMeasured)}` : `${pct(fp.stakedShare)} used staked or rented energy`;
+  return `<small class="fp"><b>Full price</b> · ${share}</small>`;
 }
+
+function costCell(r) {
+  const { cost } = r;
+  if (cost.notMeasured) return notMeasured(cost.notMeasured); // no figure, so no "Full price" next to it
+  const note = r.fullPrice ? fullPriceNote(r.fullPrice) : "";
+  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span>${note}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
+}
+
+// Lines for a rail's detail: what its figures mean and what is not measured.
+export function railNotes(r) {
+  if (!r.fullPrice) return [];
+  const share = r.fullPrice.notMeasured ? "The share of transfers that used staked or rented energy was not measured." : `${pct(r.fullPrice.stakedShare)} of transfers used staked or rented energy and paid less (median of ${r.fullPrice.days} day${r.fullPrice.days === 1 ? "" : "s"}).`;
+  return [
+    "Full price: the cost when the sender has no staked or rented energy and pays all of it in TRX (the burn price).",
+    share,
+    "The cost with staked or rented energy is not measured: it depends on what each sender paid for it.",
+  ];
+}
+const notes = (r) => { const n = railNotes(r); return n.length ? `<ul class="notes">${n.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
 const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
 // fee plus the rent for the receiver's new token account; no band (the bands are for the cost)
 const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b><small class="days">median of ${nw.days} day${nw.days === 1 ? "" : "s"}</small>`);
@@ -79,7 +102,7 @@ function detail(r, data, open) {
           <dt>Cost to a new wallet</dt><dd>${detailValue(r.newWallet ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
-        </dl></td></tr>`;
+        </dl>${notes(r)}</td></tr>`;
 }
 
 // view = { sort: "cost" | "high" | "newWallet" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }
@@ -95,7 +118,7 @@ export function railsTable(data, view = {}) {
     const open = v.open === r.id;
     return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
         <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span><span class="chev" aria-hidden="true">›</span></button></th>
-        <td>${costCell(r.cost)}</td>
+        <td>${costCell(r)}</td>
         <td class="q hs">${highCell(r.high)}</td>
         <td class="q hs">${newWalletCell(r.newWallet)}</td>
         <td class="q r hs">${transfersCell(r.transfers, data.dataDay)}</td>

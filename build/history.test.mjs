@@ -42,3 +42,10 @@ test("the new-wallet cost and count are kept; rows without them keep them empty"
   assert.equal(back[1].newWallet, null);
   assert.equal(back[1].newTransfers, null);
 });
+
+test("the staked or rented share is kept; rails without it keep null", () => {
+  const h = mergeDay([], [{ day: "2026-12-09", rail: "usdt-tron", median: 1.83, high: 1.83, transfers: 900, newWallet: 3.61, newTransfers: 200, stakedShare: 0.91 }, row("2026-12-09", "usdt-ethereum", 0.03)]);
+  const back = parseHistory(serializeHistory(h));
+  assert.equal(back.find((r) => r.rail === "usdt-tron").stakedShare, 0.91);
+  assert.equal(back.find((r) => r.rail === "usdt-ethereum").stakedShare, null);
+});

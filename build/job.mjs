@@ -1,13 +1,14 @@
 // The daily job's core: read one UTC day on every chain and turn it into history rows.
 //   previousDay(now) → "YYYY-MM-DD", the last full UTC day before now
 //   runDay({ day, readers, portal, priceOf, log }) → { rows, failed: [{ chain, reason }] }
-// A reader with measuresNewWallet also gives each row newWallet and newTransfers.
+// A reader with measuresNewWallet also gives each row newWallet and newTransfers; a reader with
+// burnPrice (Tron) gives stakedShare.
 // Each chain stands alone: a failed chain gives no rows (its last good days stay in the
 // history) and the others still run.
 
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { feeStats, newWalletStats } from "./fees.mjs";
+import { feeStats, newWalletStats, stakedShare } from "./fees.mjs";
 import { readHistory, writeHistory, mergeDay } from "./history.mjs";
 import { buildPageData } from "./publish.mjs";
 
@@ -21,10 +22,10 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
       const { fees } = await reader.readDay({ day, portal, priceOf });
       const chainRows = reader.rails.map(({ id }) => {
         if (!Array.isArray(fees?.[id])) throw new Error(`no transfers returned for ${id}`);
-        return { day, rail: id, ...feeStats(fees[id]), ...(reader.measuresNewWallet ? newWalletStats(fees[id]) : {}) };
+        return { day, rail: id, ...feeStats(fees[id]), ...(reader.measuresNewWallet ? newWalletStats(fees[id]) : {}), ...(reader.burnPrice ? { stakedShare: stakedShare(fees[id]) } : {}) };
       });
       rows.push(...chainRows);
-      log.log(`${reader.chain}: ${chainRows.map((r) => `${r.rail} median ${r.median} high ${r.high} (${r.transfers} transfers)${r.newTransfers === undefined ? "" : ` new wallet ${r.newWallet} (${r.newTransfers} transfers)`}`).join("; ")} · ${Math.round((Date.now() - t0) / 1000)} s`);
+      log.log(`${reader.chain}: ${chainRows.map((r) => `${r.rail} median ${r.median} high ${r.high} (${r.transfers} transfers)${r.newTransfers === undefined ? "" : ` new wallet ${r.newWallet} (${r.newTransfers} transfers)`}${r.stakedShare === undefined ? "" : ` staked or rented ${r.stakedShare}`}`).join("; ")} · ${Math.round((Date.now() - t0) / 1000)} s`);
     } catch (e) {
       failed.push({ chain: reader.chain, reason: e.message });
       log.error(`${reader.chain}: FAILED for ${day}: ${e.message}`);

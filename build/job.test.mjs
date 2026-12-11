@@ -93,3 +93,39 @@ test("a chain that measures new wallets also gets the new-wallet cost and count 
   const r = await runDay({ day: "2026-12-09", readers: [sol], log: quiet });
   assert.deepEqual(r.rows, [{ day: "2026-12-09", rail: "usdc-solana", median: 0.0005, high: 0.0005, transfers: 40, newWallet: 0.15, newTransfers: 25 }]);
 });
+
+// ---- Tron (issue #6) ----
+import { makeTronReader } from "./readers/tron.mjs";
+import { RAILS as LIVE_RAILS } from "./rails.mjs";
+
+test("a Tron day gives the burn-price cost, the new-wallet cost and the staked or rented share in its history row", async () => {
+  // per sample: 1 sender burned TRX at 100 sun per energy, 8 used staked energy, 1 paid a new wallet
+  const t = (total, burned) => ({ result: "SUCCESS", energyFee: burned ? String(total * 100) : null, energyUsage: burned ? null : String(total), energyUsageTotal: String(total), originEnergyUsage: null, netFee: burned ? "345000" : null });
+  const d0 = Date.parse("2026-12-09T00:00:00Z") / 1000;
+  const portal = {
+    blockAt: async (ds, sec) => 1000 + Math.floor((sec - d0) / 3),
+    stream: async (ds, q, from, to) => [{ header: { number: from }, transactions: [t(64_285, true), ...Array.from({ length: 8 }, () => t(64_285, false)), t(130_285, false)] }, { header: { number: to } }],
+  };
+  const tron = makeTronReader({ chain: "Tron", dataset: "tron-mainnet", gasCoin: "coingecko:tron", rails: [{ id: "usdt-tron", coin: "USDT", contract: "41a614f803b6fd780986a42c78ec9c7f77e6ded13c" }] });
+  const r = await runDay({ day: "2026-12-09", readers: [tron], portal, priceOf: async () => 0.25, log: quiet });
+  const [row] = r.rows;
+  assert.equal(row.rail, "usdt-tron");
+  assert.ok(Math.abs(row.median - 1.693375) < 1e-9);
+  assert.ok(Math.abs(row.newWallet - ((130_285 * 100 + 345_000) / 1e6) * 0.25) < 1e-9);
+  assert.equal(row.transfers, 216);
+  assert.equal(row.newTransfers, 24);
+  assert.equal(row.stakedShare, 0.9);
+});
+
+test("the rail list has USDT on Tron as a burn-price rail with a new-wallet cost", () => {
+  assert.deepEqual(LIVE_RAILS.find((r) => r.id === "usdt-tron"), { id: "usdt-tron", chain: "Tron", coin: "USDT", measuresNewWallet: true, burnPrice: true });
+  assert.deepEqual(LIVE_RAILS.filter((r) => r.burnPrice).map((r) => r.id), ["usdt-tron"]);
+});
+
+test("a burn-price reader whose transfers do not say whether they burned TRX fails its day; other chains still give rows", async () => {
+  const tronBad = { ...reader("Tron", ["usdt-tron"], { "usdt-tron": transfers(1.8) }), burnPrice: true };
+  const r = await runDay({ day: "2026-12-09", readers: [tronBad, reader("Ethereum", ["usdt-ethereum"], { "usdt-ethereum": transfers(0.03) })], log: quiet });
+  assert.deepEqual(r.rows.map((x) => x.rail), ["usdt-ethereum"]);
+  assert.equal(r.failed[0].chain, "Tron");
+  assert.match(r.failed[0].reason, /burned/);
+});

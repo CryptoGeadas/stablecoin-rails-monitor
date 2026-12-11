@@ -230,7 +230,8 @@ test("from the Portal to the page: both Solana rails show cost, band, high fee a
   // the real rail list: Solana measures new wallets, Ethereum does not yet
   const solRails = ALL.filter((r) => r.chain === "Solana");
   assert.deepEqual(solRails.map((r) => [r.id, r.measuresNewWallet]).sort(), [["usdc-solana", true], ["usdt-solana", true]]);
-  assert.ok(ALL.filter((r) => r.chain !== "Solana").every((r) => !r.measuresNewWallet), "EVM chains: not proven yet");
+  // Tron tells new wallets apart by their energy (issue #6)
+  assert.ok(ALL.filter((r) => !["Solana", "Tron"].includes(r.chain)).every((r) => !r.measuresNewWallet), "EVM chains: not proven yet");
   const reader = READERS.find((r) => r.chain === "Solana");
   // per sample: one existing-wallet and one new-wallet transfer per coin
   const portal = fakePortal(() => [

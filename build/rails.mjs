@@ -2,6 +2,7 @@
 // Adding a chain = adding its reader here; nothing else in the build knows the source.
 import { makeEvmReader } from "./readers/evm.mjs";
 import { makeArbitrumL1Gas } from "./readers/arbitrum-l1.mjs";
+import { makeTronReader } from "./readers/tron.mjs";
 import { makeSolanaReader } from "./readers/solana.mjs";
 
 export const READERS = [
@@ -35,6 +36,12 @@ export const READERS = [
     l1Fee: true, // the fee includes the L1 fee
     rails: [{ id: "usdc-base", coin: "USDC", token: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" }],
   }),
+  makeTronReader({
+    chain: "Tron",
+    dataset: "tron-mainnet",
+    gasCoin: "coingecko:tron",
+    rails: [{ id: "usdt-tron", coin: "USDT", contract: "41a614f803b6fd780986a42c78ec9c7f77e6ded13c" }],
+  }),
   makeSolanaReader({
     rails: [
       { id: "usdt-solana", coin: "USDT", mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB" },
@@ -43,6 +50,7 @@ export const READERS = [
   }),
 ];
 
-// [{ id, chain, coin, measuresNewWallet? }] in page order; measuresNewWallet only on chains whose
-// reader measures the cost to a new wallet with a proven method
-export const RAILS = READERS.flatMap((r) => r.rails.map(({ id, coin }) => ({ id, chain: r.chain, coin, ...(r.measuresNewWallet ? { measuresNewWallet: true } : {}) })));
+// [{ id, chain, coin, measuresNewWallet?, burnPrice? }] in page order; measuresNewWallet only on
+// chains whose reader measures the cost to a new wallet with a proven method; burnPrice on Tron,
+// whose cost is the full price, paid with no staked or rented energy
+export const RAILS = READERS.flatMap((r) => r.rails.map(({ id, coin }) => ({ id, chain: r.chain, coin, ...(r.measuresNewWallet ? { measuresNewWallet: true } : {}), ...(r.burnPrice ? { burnPrice: true } : {}) })));

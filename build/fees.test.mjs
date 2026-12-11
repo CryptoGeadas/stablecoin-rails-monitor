@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { feeStats, newWalletStats, quantile, MIN_TRANSFERS } from "./fees.mjs";
+import { feeStats, newWalletStats, stakedShare, quantile, MIN_TRANSFERS } from "./fees.mjs";
 
 const plain = (usd) => ({ usd, newWallet: false });
 
@@ -50,4 +50,20 @@ test("with too few transfers to new wallets there is no new-wallet cost, only th
   const list = Array.from({ length: MIN_TRANSFERS - 1 }, () => ({ usd: 0.2, newWallet: true }));
   assert.deepEqual(newWalletStats(list), { newWallet: null, newTransfers: MIN_TRANSFERS - 1 });
   assert.throws(() => newWalletStats([...list, { usd: 0, newWallet: true }]), /fee/);
+});
+
+// ---- staked or rented share (issue #6, Tron) ----
+test("the staked or rented share is measured over all transfers, new wallets included", () => {
+  // 9 of 100 senders burned TRX: 91% used staked or rented energy
+  const list = Array.from({ length: 100 }, (_, i) => ({ usd: 1.7, newWallet: i % 5 === 0, burned: i < 9 }));
+  assert.equal(stakedShare(list), 0.91);
+});
+
+test("a staked or rented share of 0 is a real 0; with too few transfers there is no share", () => {
+  assert.equal(stakedShare(Array.from({ length: 30 }, () => ({ usd: 1.7, newWallet: false, burned: true }))), 0);
+  assert.equal(stakedShare(Array.from({ length: MIN_TRANSFERS - 1 }, () => ({ usd: 1.7, newWallet: false, burned: false }))), null);
+});
+
+test("a transfer that does not say whether its sender burned TRX is an error, not a guess", () => {
+  assert.throws(() => stakedShare([...Array.from({ length: 30 }, () => ({ usd: 1.7, newWallet: false, burned: true })), plain(1.7)]), /burned/);
 });

@@ -9,11 +9,13 @@
 // Row: { day: "YYYY-MM-DD", rail, median, high, transfers, newWallet, newTransfers }
 //   median/high null: too few transfers. newWallet/newTransfers null: the chain does not measure
 //   new wallets (newTransfers null) or had too few transfers to new wallets (newTransfers a count).
+//   stakedShare (burn-price rails, Tron): share of transfers that used staked or rented energy;
+//   null elsewhere, or with too few transfers.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
-const KEYS = ["day", "rail", "median", "high", "transfers", "newWallet", "newTransfers"];
+const KEYS = ["day", "rail", "median", "high", "transfers", "newWallet", "newTransfers", "stakedShare"];
 const key = (r) => `${r.day} ${r.rail}`;
 
 export function parseHistory(text) {

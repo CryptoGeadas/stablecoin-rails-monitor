@@ -1,13 +1,16 @@
 // Publisher (pure). Turns the history into the page's data file (site/data/latest.json).
 //
-//   buildPageData({ rails: [{ id, chain, coin, measuresNewWallet? }], history: rows, now }) →
-//     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, newWallet, latest, transfers }] }
+//   buildPageData({ rails: [{ id, chain, coin, measuresNewWallet?, burnPrice? }], history: rows, now }) →
+//     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, newWallet, latest, transfers, fullPrice? }] }
 //   lastDay = the rail's latest day read; transfers = its count on dataDay, or null
 //   latest = { day, usd }: the median of the rail's latest day read, or { day?, notMeasured: reason }
 //   cost = { usd, band, label, days } or { notMeasured: reason }
 //   high = { usd, days }              or { notMeasured: reason }
 //   newWallet = { usd, days }         or { notMeasured: reason }: the cost to a wallet that does not
 //     hold the coin yet. Only for rails whose reader measuresNewWallet (a proven method).
+//   fullPrice (burnPrice rails only, Tron) = { stakedShare, days } or { notMeasured: reason }: the
+//     cost is the full price, paid with no staked or rented energy; stakedShare = the share of
+//     transfers that used staked or rented energy instead (median of the daily shares)
 //   A rail's cost and high fee are the median of its daily figures over the last WINDOW_DAYS days
 //   up to the latest day in the history, with the number of days used. Every row is checked
 //   first: one broken row stops the publish, so a broken source cannot publish nonsense.
@@ -37,6 +40,21 @@ function check(r, i) {
   if (r.newTransfers != null && (!Number.isInteger(r.newTransfers) || r.newTransfers < 0)) fail("bad new-wallet transfer count");
   if (r.newWallet != null && !(r.newTransfers >= MIN_TRANSFERS)) fail(`a new-wallet cost needs at least ${MIN_TRANSFERS} new-wallet transfers`);
   if (r.newWallet == null && r.newTransfers >= MIN_TRANSFERS) fail("enough new-wallet transfers but no new-wallet cost");
+  if (r.stakedShare != null && !(typeof r.stakedShare === "number" && r.stakedShare >= 0 && r.stakedShare <= 1)) fail("staked or rented share is not between 0 and 1");
+}
+
+// burn-price rails (Tron) measure the share on every day with enough transfers; others never
+function checkShare(r, i, burnRails) {
+  const fail = (why) => { throw new Error(`history row ${i + 1} (${r.day} ${r.rail}): ${why}`); };
+  if (burnRails.has(r.rail) && r.stakedShare == null && r.transfers >= MIN_TRANSFERS) fail("enough transfers but no staked or rented share");
+  if (r.stakedShare != null && !burnRails.has(r.rail)) fail("a staked or rented share on a rail that does not use the burn price");
+}
+
+function fullPrice(rows) {
+  const measured = rows.filter((r) => r.stakedShare != null);
+  if (measured.length) return { stakedShare: quantile(measured.map((r) => r.stakedShare), 0.5), days: measured.length };
+  if (!rows.length) return { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
+  return { notMeasured: "The share of transfers that used staked or rented energy was not measured on the days read." };
 }
 
 export const NEW_WALLET_NOT_PROVEN = "The method for new wallets on this chain is not proven yet.";
@@ -52,6 +70,8 @@ function newWalletCost(measuresNewWallet, rows) {
 
 export function buildPageData({ rails, history, now }) {
   history.forEach(check);
+  const burnRails = new Set(rails.filter((r) => r.burnPrice).map((r) => r.id));
+  history.forEach((r, i) => checkShare(r, i, burnRails));
   const dataDay = history.reduce((m, r) => (m === null || r.day > m ? r.day : m), null);
   const from = dataDay && shift(dataDay, -(WINDOW_DAYS - 1));
   return {
@@ -59,7 +79,7 @@ export function buildPageData({ rails, history, now }) {
     dataDay,
     windowDays: WINDOW_DAYS,
     bands: { cost: { good: "under $0.01", middle: "$0.01 to $1", weak: "over $1" } },
-    rails: rails.map(({ id, chain, coin, measuresNewWallet }) => {
+    rails: rails.map(({ id, chain, coin, measuresNewWallet, burnPrice }) => {
       const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
       const measured = rows.filter((r) => r.median !== null);
       const latest = rows.at(-1);
@@ -81,7 +101,9 @@ export function buildPageData({ rails, history, now }) {
           ? { day: latest.day, notMeasured: "Too few plain transfers in the samples on its last day." }
           : { day: latest.day, usd: latest.median };
       // the count is for the data day only; a rail not read that day has no count
-      return { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
+      const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
+      if (burnPrice) out.fullPrice = fullPrice(rows);
+      return out;
     }),
   };
 }

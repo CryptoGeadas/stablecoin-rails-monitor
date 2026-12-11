@@ -121,3 +121,44 @@ test("a broken new-wallet figure stops the publish", () => {
   for (const bad of [solRow("2026-12-09", 0), solRow("2026-12-09", -1), solRow("2026-12-09", NaN), solRow("2026-12-09", 0.1, -1), solRow("2026-12-09", 0.1, 1.5), solRow("2026-12-09", 0.1, null), solRow("2026-12-09", 0.1, 3), solRow("2026-12-09", null, 60)])
     assert.throws(() => buildPageData({ rails: SOL_RAILS, history: [bad], now: NOW }), /history/, JSON.stringify(bad));
 });
+
+// ---- Tron: full price and the staked or rented share (issue #6) ----
+const TRON = [...RAILS, { id: "usdt-tron", chain: "Tron", coin: "USDT", measuresNewWallet: true, burnPrice: true }];
+// a day without a share is a day with too few transfers
+const tron = (day, median, newWallet, stakedShare) => ({ ...(stakedShare === null ? row(day, "usdt-tron", null, null, 4) : row(day, "usdt-tron", median, median)), newWallet, newTransfers: newWallet === null ? 5 : 300, stakedShare });
+const tronOf = (history) => buildPageData({ rails: TRON, history, now: NOW }).rails.find((r) => r.id === "usdt-tron");
+
+test("a burn-price rail publishes that its cost is the full price, with the staked or rented share of its days", () => {
+  const t = tronOf([tron("2026-12-07", 1.8, 3.5, 0.89), tron("2026-12-08", 1.8, 3.5, 0.93), tron("2026-12-09", 1.83, 3.61, 0.91)]);
+  assert.deepEqual(t.fullPrice, { stakedShare: 0.91, days: 3 });
+  assert.deepEqual(t.newWallet, { usd: 3.5, days: 3 }, "the cost to a new wallet stays apart from the cost");
+  assert.equal(t.cost.usd, 1.8);
+  assert.equal(buildPageData({ rails: TRON, history: [tron("2026-12-09", 1.83, 3.61, 0.91)], now: NOW }).rails[0].fullPrice, undefined, "other rails have no full-price note");
+});
+
+test("a share of 0 is published as 0, and days without a share are left out of its median", () => {
+  assert.deepEqual(tronOf([tron("2026-12-09", 1.83, 3.61, 0)]).fullPrice, { stakedShare: 0, days: 1 });
+  assert.deepEqual(tronOf([tron("2026-12-07", 1.8, 3.4, 0.89), tron("2026-12-08", 1.8, 3.4, null), tron("2026-12-09", 1.83, 3.6, 0.93)]).fullPrice, { stakedShare: 0.89, days: 2 });
+});
+
+test("a burn-price rail with no measured share says Not measured with a reason, never 0%", () => {
+  assert.match(tronOf([tron("2026-12-09", 1.83, 3.61, null)]).fullPrice.notMeasured, /^\S.{10,}$/);
+  assert.match(tronOf([]).fullPrice.notMeasured, /No day read/);
+});
+
+test("a broken staked or rented share stops the publish", () => {
+  for (const bad of [1.2, -0.1, "91%", NaN])
+    assert.throws(() => buildPageData({ rails: TRON, history: [tron("2026-12-09", 1.83, 3.6, bad)], now: NOW }), /history/, String(bad));
+});
+
+test("a Tron row with enough transfers but no share, or a share on another rail, stops the publish", () => {
+  const { stakedShare, ...old } = tron("2026-12-09", 1.83, 3.61, 0.9);
+  assert.throws(() => buildPageData({ rails: TRON, history: [old], now: NOW }), /no staked or rented share/);
+  assert.throws(() => buildPageData({ rails: TRON, history: [{ ...row("2026-12-09", "usdt-ethereum", 0.03), stakedShare: 0.5 }], now: NOW }), /does not use the burn price/);
+  assert.match(tronOf([{ ...old, transfers: 4, median: null, high: null }]).fullPrice.notMeasured, /\S/, "a day with too few transfers has no share and says so");
+});
+
+test("a share from before the 30-day window is left out", () => {
+  const t = tronOf([tron(shift("2026-12-09", -WINDOW_DAYS), 1.8, 3.5, 0.5), tron("2026-12-09", 1.83, 3.61, 0.91)]);
+  assert.deepEqual(t.fullPrice, { stakedShare: 0.91, days: 1 });
+});

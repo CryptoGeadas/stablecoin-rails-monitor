@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { railsTable, dataDate, bandChip, usd, panelStats, viewSay, SORTS } from "../site/render.js";
+import { railsTable, dataDate, bandChip, usd, panelStats, viewSay, SORTS, railNotes } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
 const RAILS = [{ id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-ethereum", chain: "Ethereum", coin: "USDC" }];
@@ -257,4 +257,57 @@ test("the cost to a new wallet sorts both ways, with rails where it is not measu
   assert.deepEqual(order(railsTable(d, { sort: "newWallet", dir: 1 })).slice(0, 2), ["usdc-solana", "usdt-solana"]);
   assert.deepEqual(order(railsTable(d, { sort: "newWallet", dir: -1 })).slice(0, 2), ["usdt-solana", "usdc-solana"]);
   assert.match(viewSay(d, { sort: "newWallet" }), /Sorted by cost to a new wallet/);
+});
+
+// ---- Tron: full price (issue #6) ----
+const TRON_RAILS = [...RAILS, { id: "usdt-tron", chain: "Tron", coin: "USDT", measuresNewWallet: true, burnPrice: true }];
+const tronData = (stakedShare, median = 1.83) => buildPageData({ rails: TRON_RAILS, history: [{ day: "2026-12-09", rail: "usdt-tron", median, high: median, transfers: median === null ? 4 : 900, newWallet: 3.61, newTransfers: 200, stakedShare }], now: NOW });
+const tronCost = (html) => railRow(html, "usdt-tron").split("<td")[1];
+const tronDetail = (html) => html.match(/<tr class="detail" id="detail-usdt-tron"[\s\S]*?<\/tr>/)[0];
+
+test("the Tron cost shows Full price and the staked or rented share next to it, in the closed row", () => {
+  const cost = tronCost(railsTable(tronData(0.912)));
+  assert.match(cost, /\$1\.83<\/b><span class="bd weak">Weak<\/span>/);
+  assert.match(cost, /Full price/);
+  assert.match(cost, /91% used staked or rented energy/);
+  assert.doesNotMatch(railRow(railsTable(tronData(0.9)), "usdt-ethereum"), /Full price/, "only burn-price rails get the note");
+});
+
+test("a share of 0 shows 0%; a share not measured shows Not measured, never 0%", () => {
+  assert.match(tronCost(railsTable(tronData(0))), /0% used staked or rented energy/);
+  const d = tronData(0.9);
+  d.rails.find((r) => r.id === "usdt-tron").fullPrice = { notMeasured: "The share was not measured on the days read." };
+  const cost = tronCost(railsTable(d));
+  assert.match(cost, /Full price/);
+  assert.match(cost, /Not measured/);
+  assert.doesNotMatch(cost, /\b0%/);
+});
+
+test("the Tron detail, closed at first, says the cost with staked or rented energy is not measured", () => {
+  const html = railsTable(tronData(0.91));
+  const detail = tronDetail(html);
+  assert.match(detail, /hidden/);
+  assert.match(detail, /The cost with staked or rented energy is not measured/);
+  assert.match(detail, /91% of transfers used staked or rented energy/);
+  assert.equal((html.match(/class="notes"/g) || []).length, 1, "other rails have no notes");
+  assert.doesNotMatch(tronDetail(railsTable(tronData(0.91), { open: "usdt-tron" })), /hidden/);
+  assert.deepEqual(railNotes(tronData(0.91).rails[0]), []);
+});
+
+test("a Tron cost that is Not measured shows no Full price label next to it; the detail still explains", () => {
+  const html = railsTable(tronData(0.9, null));
+  assert.doesNotMatch(tronCost(html), /Full price/);
+  assert.match(tronDetail(html), /cost with staked or rented energy is not measured/);
+});
+
+test("a not-measured reason in the Tron note is escaped", () => {
+  const d = tronData(0.9);
+  d.rails.find((r) => r.id === "usdt-tron").fullPrice = { notMeasured: "a <b> reason" };
+  assert.match(tronCost(railsTable(d)), /a &lt;b&gt; reason/);
+});
+
+test("a share near 0 or 100 never shows as 0% or 100%, and the detail gives the days behind the share", () => {
+  assert.match(tronCost(railsTable(tronData(0.004))), /under 1% used staked or rented energy/);
+  assert.match(tronCost(railsTable(tronData(0.996))), /over 99% used staked or rented energy/);
+  assert.match(tronDetail(railsTable(tronData(0.91))), /\(median of 1 day\)/);
 });
