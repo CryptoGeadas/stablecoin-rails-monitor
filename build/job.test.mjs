@@ -257,3 +257,12 @@ test("a very large jump the owner accepted is written; without that it is refuse
   assert.deepEqual(yes.refused, []);
   assert.deepEqual(yes.rows.map((x) => [x.rail, x.median]), [["usdt-ethereum", 0.0003], ["usdc-ethereum", 0.02]]);
 });
+
+test("yesterday is never a gap: a run by hand for an older day, before today's slots, reports none", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-09", readers: [eth2(), tronOk()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  // 01:00 on the 11th: the 10th is not read yet because its slots have not run
+  const r = await runDaily({ day: "2026-12-09", readers: [eth2(), tronOk()], rails: RAILS3, ...f, now: Date.parse("2026-12-11T01:00:00Z"), log: quietWarn });
+  assert.equal(r.nothingToDo, true);
+  assert.deepEqual(r.gaps, []);
+});

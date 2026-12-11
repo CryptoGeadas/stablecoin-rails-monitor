@@ -50,9 +50,9 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 //     chain's other rails, and the other chains, are still written.
 //   • A chain that fails or is cut off gives no row: an incomplete day never enters the history,
 //     so it never reaches the figures or bands. The rail keeps its last good days.
-//   • gaps: the days in the last GAP_DAYS that a rail has no row for, after its first row (see
-//     historyGaps). They are reported, so a day that both slots missed stays in the alert issue
-//     until it is read by hand.
+//   • gaps: the days in the GAP_DAYS before yesterday that a rail has no row for, after its first
+//     row (see historyGaps). Yesterday is left out: its slots may not have run yet. They are
+//     reported, so a day that both slots missed stays in the alert issue until it is read by hand.
 //   • acceptJump: rail ids whose very large jump the owner has checked and accepts (a real change
 //     in fees); every other check still applies.
 //   • A day that has not ended yet is refused. A broken history stops the run before any read.
@@ -92,7 +92,7 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
   }));
   const order = readers.flatMap((r) => r.rails.map((x) => x.id));
   rows.sort((a, b) => order.indexOf(a.rail) - order.indexOf(b.rail));
-  return { day, nothingToDo: !todo.length, read: todo.map((r) => r.chain), rows, failed, refused, gaps: historyGaps(history, rails, previousDay(now)), data };
+  return { day, nothingToDo: !todo.length, read: todo.map((r) => r.chain), rows, failed, refused, gaps: historyGaps(history, rails, shiftDay(previousDay(now), -1)), data };
 }
 
 // The days from GAP_DAYS before `last` up to `last` on which a rail has no row, counted only from
