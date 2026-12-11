@@ -110,7 +110,13 @@ test("every page has noindex and its copy has no > < ~ symbols", async () => {
 test("no API key, token or secret is used anywhere in the build, the page or the workflows", async () => {
   const code = [...await filesUnder("build/", (n) => n.endsWith(".mjs") && !n.endsWith(".test.mjs")), ...await filesUnder("site/", (n) => /\.(js|html)$/.test(n)), join(fileURLToPath(ROOT), ".github", "workflows", "daily.yml"), join(fileURLToPath(ROOT), ".github", "workflows", "deploy-pages.yml")];
   assert.ok(code.length >= 12, `only ${code.length} files checked`);
-  for (const p of code) assert.doesNotMatch(await readFile(p, "utf8"), /api[_-]?key|authorization|bearer|secrets\./i, p);
+  // the one exception: the alert issue (issue #13) uses the GITHUB_TOKEN every Action already has
+  const builtIn = (p, text) => {
+    if (p.endsWith("alert.mjs")) { assert.match(text, /GITHUB_TOKEN: token/); return text.replace(/authorization: `Bearer \$\{token\}`/, ""); }
+    if (p.endsWith("daily.yml")) return text.replace(/\$\{\{ secrets\.GITHUB_TOKEN \}\}/g, "");
+    return text;
+  };
+  for (const p of code) assert.doesNotMatch(builtIn(p, await readFile(p, "utf8")), /api[_-]?key|authorization|bearer|secrets\./i, p);
 });
 
 test("the daily job is scheduled at 03:17 UTC and can be started by hand", async () => {
@@ -310,4 +316,48 @@ test("a share near 0 or 100 never shows as 0% or 100%, and the detail gives the 
   assert.match(tronCost(railsTable(tronData(0.004))), /under 1% used staked or rented energy/);
   assert.match(tronCost(railsTable(tronData(0.996))), /over 99% used staked or rented energy/);
   assert.match(tronDetail(railsTable(tronData(0.91))), /\(median of 1 day\)/);
+});
+
+// ---- old data after a failed update (issue #13) ----
+test("a rail whose last update failed shows Data from [date] in its row, never zero; up-to-date rails do not", () => {
+  const d = data([
+    { day: "2026-12-08", rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 },
+    { day: "2026-12-08", rail: "usdc-ethereum", median: 0.02, high: 0.05, transfers: 300 },
+    { day: "2026-12-09", rail: "usdc-ethereum", median: 0.02, high: 0.05, transfers: 300 },
+  ]);
+  const html = railsTable(d);
+  const old = railRow(html, "usdt-ethereum");
+  assert.match(old, /Data from 8 Dec 2026/);
+  assert.match(old, /\$0\.030</, "it keeps its last good figure");
+  assert.doesNotMatch(old, /\$0(\.0+)?</);
+  assert.doesNotMatch(railRow(html, "usdc-ethereum"), /Data from/);
+  // the note sits in the cost cell, which stays at phone width
+  assert.match(old.match(/<td>[\s\S]*?<\/td>/)[0], /Data from 8 Dec 2026/);
+  // a rail whose old days give no figure still says how old its data is
+  const nm = railsTable(data([
+    { day: "2026-12-08", rail: "usdt-ethereum", median: null, high: null, transfers: 3 },
+    { day: "2026-12-09", rail: "usdc-ethereum", median: 0.02, high: 0.05, transfers: 300 },
+  ]));
+  assert.match(railRow(nm, "usdt-ethereum"), /Not measured[\s\S]*Data from 8 Dec 2026/);
+});
+
+test("the daily job has a second slot at 11:17 UTC, never two runs at once, and opens the alert issue with the built-in token only", async () => {
+  const yml = await readFile(new URL(".github/workflows/daily.yml", ROOT), "utf8");
+  assert.match(yml, /cron: "17 11 \* \* \*"/);
+  assert.match(yml, /concurrency:\s*\n\s*group: daily\s*\n\s*cancel-in-progress: false/);
+  assert.match(yml, /permissions:\s*\n\s*contents: write\s*\n\s*issues: write\s*\n/);
+  assert.match(yml, /node build\/alert\.mjs/);
+  assert.match(yml, /ref: main/, "a queued run starts from the latest main, with what earlier runs committed");
+  assert.doesNotMatch(yml, /pull --rebase/, "the data commit never text-merges the history");
+});
+
+test("the data commit and the alert still run when a chain failed, and the alert hears how each step ended", async () => {
+  const yml = await readFile(new URL(".github/workflows/daily.yml", ROOT), "utf8");
+  const step = (name) => yml.slice(yml.indexOf(`- name: ${name}`)).split(/\n\s*- (?:name|uses):/)[0];
+  assert.match(step("Commit data if changed"), /if: always\(\) && steps\.tests\.outcome == 'success'/);
+  assert.match(step("Commit data if changed"), /node build\/check-data\.mjs/);
+  const alert = step('Report problems to the "Daily update problems" issue');
+  assert.match(alert, /if: always\(\)/);
+  for (const s of ["tests", "daily", "commit"]) assert.match(alert, new RegExp(`${s.toUpperCase()}_OUTCOME: \\$\\{\\{ steps\\.${s}\\.outcome \\}\\}`));
+  assert.match(step("Read the day and build the page data"), /timeout-minutes: 44/);
 });

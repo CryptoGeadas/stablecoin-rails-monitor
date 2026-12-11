@@ -1,21 +1,37 @@
 name: daily-rails
 
-# Once a day: read the previous full UTC day, add it to the history and publish the page data.
+# Read the previous full UTC day, add it to the history and publish the page data.
+# Two slots: 03:17 UTC, and 11:17 UTC for whatever the first left missing. GitHub sometimes
+# delays or skips a scheduled run, so neither slot depends on the other: each reads only the
+# chains with a rail still missing for the day, and does nothing when the day is complete.
 # The deploy workflow then puts the page live (pushes made with GITHUB_TOKEN never start other
 # workflows, so deploy-pages runs off this workflow's completion instead).
 on:
   schedule:
     - cron: "17 3 * * *"
+    - cron: "17 11 * * *"
   workflow_dispatch:
     inputs:
       day:
-        description: "UTC day to read (YYYY-MM-DD). Empty: the previous full day."
+        description: "UTC day to read (YYYY-MM-DD). Empty: the previous full day. Only missing rails are read."
+        required: false
+        default: ""
+      fail_chain:
+        description: "Fail this chain on purpose (for example Tron) to test the Daily update problems issue. Empty: none."
+        required: false
+        default: ""
+      accept_jump:
+        description: "Rail ids (comma-separated, for example usdc-base) whose very large fee jump you checked and accept. Empty: none."
         required: false
         default: ""
 
+# contents: commit the data; issues: keep the "Daily update problems" issue in sync.
+# The only token is the GITHUB_TOKEN every Action already has.
 permissions:
   contents: write
+  issues: write
 
+# Never two runs at once: a run started while another is going waits for it.
 concurrency:
   group: daily
   cancel-in-progress: false
@@ -23,32 +39,74 @@ concurrency:
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Reading stops at 40 minutes (READ_MINUTES): a chain still reading then fails on its own,
+    # the chains already read are saved, and the second slot reads what is left. The read step
+    # itself is stopped at 44 minutes (a request already running, or a price lookup, can go past
+    # the deadline a little), which still leaves the commit and the alert steps time to run.
+    # A normal day takes about 25 minutes.
+    timeout-minutes: 50
     steps:
+      # the latest main, not the commit the run was started from: a run that waited sees what
+      # the run before it committed
       - uses: actions/checkout@v7
+        with:
+          ref: main
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - name: Run tests
+        id: tests
         run: npm test
 
       - name: Read the day and build the page data
+        id: daily
+        timeout-minutes: 44
         env:
           DAY_INPUT: ${{ inputs.day }}
+          FAIL_CHAIN: ${{ inputs.fail_chain }}
+          ACCEPT_JUMP: ${{ inputs.accept_jump }}
+          READ_MINUTES: "40"
+          STATUS_PATH: ${{ runner.temp }}/status.json
         run: node build/daily.mjs $DAY_INPUT
 
       - name: Commit data if changed
+        id: commit
         # also after a failed chain: the other chains' rows and the page data are kept
-        if: always()
+        if: always() && steps.tests.outcome == 'success'
         run: |
           git config user.name "rails-monitor-bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A history site/data
-          if git diff --cached --quiet; then
-            echo "no change"
-          else
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          # the history this run started from (empty only if there was none yet) and the one it ended with
+          if git cat-file -e HEAD:history/rails.jsonl 2>/dev/null; then git show HEAD:history/rails.jsonl > "$RUNNER_TEMP/base.jsonl"; else : > "$RUNNER_TEMP/base.jsonl"; fi
+          cp history/rails.jsonl "$RUNNER_TEMP/ours.jsonl"
+          node build/check-data.mjs   # never commit a history or page data that does not pass the checks
+          git commit -m "data: daily rails update ($(date -u +%FT%TZ))"
+          # If main moved while the job ran, never text-merge the history: start again from the
+          # latest main and add this run's rows to it (build/merge-rows.mjs).
+          for try in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            if [ "$try" = 4 ]; then break; fi
+            echo "main moved while the job ran: adding this run's rows to the latest main (try $try)"
+            git fetch origin main
+            git reset --hard origin/main
+            node build/merge-rows.mjs "$RUNNER_TEMP/base.jsonl" "$RUNNER_TEMP/ours.jsonl"
+            git add -A history site/data
+            if git diff --cached --quiet; then echo "the latest main already has these rows"; exit 0; fi
             git commit -m "data: daily rails update ($(date -u +%FT%TZ))"
-            git pull --rebase origin main && git push   # code may have been pushed while the job ran
-          fi
+          done
+          echo "::error::the data could not be pushed after 4 tries"
+          exit 1
+
+      - name: Report problems to the "Daily update problems" issue
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATUS_PATH: ${{ runner.temp }}/status.json
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          DAILY_OUTCOME: ${{ steps.daily.outcome }}
+          COMMIT_OUTCOME: ${{ steps.commit.outcome }}
+        run: node build/alert.mjs

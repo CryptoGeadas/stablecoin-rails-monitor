@@ -56,6 +56,7 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 .rails .q { color: var(--fg-2); }
 .rails small.fp { color: var(--fg-2); }
 .fp b { font-weight: 500; color: var(--warn); }
+.rails small.old { color: var(--warn); font-weight: 500; }
 .nm-cell b { font-weight: 500; color: var(--fg-2); }
 .nm-cell small { max-width: 30ch; white-space: normal; }
 

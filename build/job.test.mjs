@@ -129,3 +129,131 @@ test("a burn-price reader whose transfers do not say whether they burned TRX fai
   assert.equal(r.failed[0].chain, "Tron");
   assert.match(r.failed[0].reason, /burned/);
 });
+
+// ---- Second slot, data checks, saving per chain (issue #13) ----
+import { saveRows } from "./job.mjs";
+
+const RAILS3 = [...RAILS, { id: "usdc-ethereum", chain: "Ethereum", coin: "USDC" }];
+const counted = (r) => { const out = { ...r, calls: 0 }; out.readDay = async (a) => { out.calls++; return r.readDay(a); }; return out; };
+const eth2 = () => counted(reader("Ethereum", ["usdt-ethereum", "usdc-ethereum"], { "usdt-ethereum": transfers(0.03), "usdc-ethereum": transfers(0.02) }));
+const tronOk = () => counted(reader("Tron", ["usdt-tron"], { "usdt-tron": transfers(1.8) }));
+
+test("the second slot does nothing when the day is complete: no read, no write", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-09", readers: [eth2(), tronOk()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  const h = await readFile(f.historyPath, "utf8"), l = await readFile(f.latestPath, "utf8");
+  const e = eth2(), tr = tronOk();
+  const r = await runDaily({ day: "2026-12-09", readers: [e, tr], rails: RAILS3, ...f, now: NOW + 8 * 3_600_000, log: quietWarn });
+  assert.equal(r.nothingToDo, true);
+  assert.deepEqual([e.calls, tr.calls], [0, 0]);
+  assert.equal(await readFile(f.historyPath, "utf8"), h);
+  assert.equal(await readFile(f.latestPath, "utf8"), l, "not even the generated time changes");
+});
+
+test("otherwise the second slot reads only the chains with a rail missing for the day", async (t) => {
+  const f = await files(t);
+  const first = await runDaily({ day: "2026-12-09", readers: [tronDown, eth2()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  assert.deepEqual(first.failed.map((x) => x.chain), ["Tron"]);
+  const e = eth2(), tr = tronOk();
+  const second = await runDaily({ day: "2026-12-09", readers: [e, tr], rails: RAILS3, ...f, now: NOW + 8 * 3_600_000, log: quietWarn });
+  assert.deepEqual([e.calls, tr.calls], [0, 1]);
+  assert.deepEqual(second.read, ["Tron"]);
+  const rows = (await readFile(f.historyPath, "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual(rows.map((x) => x.rail).sort(), ["usdc-ethereum", "usdt-ethereum", "usdt-tron"]);
+  const data = JSON.parse(await readFile(f.latestPath, "utf8"));
+  assert.equal(data.rails.find((x) => x.id === "usdt-tron").cost.usd, 1.8);
+});
+
+test("a chain is saved as soon as it is read, so a job cut off later keeps it", async (t) => {
+  const f = await files(t);
+  let release;
+  const slow = reader("Tron", ["usdt-tron"], () => new Promise((res) => { release = () => res({ fees: { "usdt-tron": transfers(1.8) } }); }));
+  const run = runDaily({ day: "2026-12-09", readers: [slow, eth2()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  for (let i = 0; i < 50 && !(await readFile(f.historyPath, "utf8").catch(() => "")).includes("usdt-ethereum"); i++) await new Promise((r) => setTimeout(r, 5));
+  const mid = await readFile(f.historyPath, "utf8");
+  assert.match(mid, /usdt-ethereum/);
+  assert.doesNotMatch(mid, /usdt-tron/);
+  assert.equal(JSON.parse(await readFile(f.latestPath, "utf8")).rails.find((x) => x.id === "usdt-ethereum").cost.usd, 0.03, "the page data too");
+  release();
+  await run;
+  assert.match(await readFile(f.historyPath, "utf8"), /usdt-tron/);
+});
+
+test("a row that fails the data checks is not written and is reported; the chain's other rails are", async (t) => {
+  const f = await files(t);
+  const half = reader("Ethereum", ["usdt-ethereum", "usdc-ethereum"], { "usdt-ethereum": transfers(0.03), "usdc-ethereum": [] });
+  const r = await runDaily({ day: "2026-12-09", readers: [half, tronOk()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  assert.deepEqual(r.refused.map((x) => x.rail), ["usdc-ethereum"]);
+  assert.match(r.refused[0].reason, /empty samples/);
+  const hist = await readFile(f.historyPath, "utf8");
+  assert.doesNotMatch(hist, /usdc-ethereum/);
+  assert.match(hist, /usdt-ethereum/);
+  assert.match(hist, /usdt-tron/);
+});
+
+test("an incomplete day is kept out of the figures and bands: the rail keeps its complete days", async (t) => {
+  const f = await files(t);
+  for (const day of ["2026-12-07", "2026-12-08"]) await runDaily({ day, readers: [eth2(), tronOk()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  // the read of the 9th stops part-way (the job's deadline, or the Portal not holding the whole day yet)
+  const cut = reader("Tron", ["usdt-tron"], () => { throw new Error("SQD Portal 0 out_of_time: the job's deadline was reached before this read finished"); });
+  const r = await runDaily({ day: "2026-12-09", readers: [cut, eth2()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  assert.match(r.failed[0].reason, /out_of_time/);
+  const tron = JSON.parse(await readFile(f.latestPath, "utf8")).rails.find((x) => x.id === "usdt-tron");
+  assert.equal(tron.lastDay, "2026-12-08");
+  assert.deepEqual(tron.cost, { usd: 1.8, band: "weak", label: "Weak", days: 2 });
+  assert.equal(tron.transfers, null, "no count for a day it was not read");
+});
+
+test("saving rows again on a history that moved keeps the other run's rows (a safe data commit)", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-09", readers: [eth2()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  // this run read Tron; meanwhile main got the Ethereum rows from another run
+  const mine = [{ day: "2026-12-09", rail: "usdt-tron", median: 1.8, high: 1.8, transfers: 40 }];
+  await saveRows({ rows: mine, rails: RAILS3, ...f, now: NOW });
+  const rails = (await readFile(f.historyPath, "utf8")).trim().split("\n").map((l) => JSON.parse(l).rail).sort();
+  assert.deepEqual(rails, ["usdc-ethereum", "usdt-ethereum", "usdt-tron"]);
+  assert.equal(JSON.parse(await readFile(f.latestPath, "utf8")).rails.find((x) => x.id === "usdt-tron").cost.usd, 1.8);
+});
+
+test("a chain whose save fails is reported, and every other chain is still saved", async (t) => {
+  const f = await files(t);
+  // the page's rail list says Tron uses the burn price, but this reader gives no staked share:
+  // the row passes the day checks and is refused by the publisher's check when it is saved
+  const rails = [...RAILS3.filter((r) => r.id !== "usdt-tron"), { id: "usdt-tron", chain: "Tron", coin: "USDT", burnPrice: true }];
+  let release;
+  const slowEth = reader("Ethereum", ["usdt-ethereum", "usdc-ethereum"], () => new Promise((res) => { release = () => res({ fees: { "usdt-ethereum": transfers(0.03), "usdc-ethereum": transfers(0.02) } }); }));
+  const run = runDaily({ day: "2026-12-09", readers: [tronOk(), slowEth], rails, ...f, now: NOW, log: quietWarn });
+  await new Promise((r) => setTimeout(r, 20));
+  release();
+  const r = await run;
+  assert.deepEqual(r.refused.map((x) => x.rail), ["usdt-tron"]);
+  assert.match(r.refused[0].reason, /not saved: .*staked or rented share/);
+  assert.deepEqual(r.rows.map((x) => x.rail), ["usdt-ethereum", "usdc-ethereum"]);
+  const hist = await readFile(f.historyPath, "utf8");
+  assert.match(hist, /usdc-ethereum/);
+  assert.doesNotMatch(hist, /usdt-tron/);
+});
+
+test("a recent day that both slots missed is reported as a gap until it is read; days before a rail's first row are not", async (t) => {
+  const f = await files(t);
+  const later = Date.parse("2026-12-12T03:17:00Z");
+  await runDaily({ day: "2026-12-08", readers: [eth2()], rails: RAILS3, ...f, now: later, log: quietWarn });
+  await runDaily({ day: "2026-12-10", readers: [eth2(), tronOk()], rails: RAILS3, ...f, now: later, log: quietWarn });
+  const r = await runDaily({ day: "2026-12-11", readers: [eth2(), tronOk()], rails: RAILS3, ...f, now: later, log: quietWarn });
+  assert.deepEqual(r.gaps, [{ day: "2026-12-09", rails: ["usdt-ethereum", "usdc-ethereum"] }], "Tron started on the 10th, so it has no gap");
+  const filled = await runDaily({ day: "2026-12-09", readers: [eth2(), tronOk()], rails: RAILS3, ...f, now: later, log: quietWarn });
+  assert.deepEqual(filled.read, ["Ethereum", "Tron"], "a run by hand reads the chains with a rail missing that day (Tron too: it has no row for the 9th)");
+  assert.deepEqual(filled.gaps, []);
+});
+
+test("a very large jump the owner accepted is written; without that it is refused", async (t) => {
+  const f = await files(t);
+  for (const day of ["2026-12-05", "2026-12-06", "2026-12-07"]) await runDaily({ day, readers: [eth2()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  const cheap = () => reader("Ethereum", ["usdt-ethereum", "usdc-ethereum"], { "usdt-ethereum": transfers(0.0003), "usdc-ethereum": transfers(0.02) });
+  const no = await runDaily({ day: "2026-12-08", readers: [cheap()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
+  assert.deepEqual(no.refused.map((x) => x.rail), ["usdt-ethereum"]);
+  assert.match(no.refused[0].reason, /very large jump/);
+  const yes = await runDaily({ day: "2026-12-08", readers: [cheap()], rails: RAILS3, ...f, now: NOW, log: quietWarn, acceptJump: ["usdt-ethereum"] });
+  assert.deepEqual(yes.refused, []);
+  assert.deepEqual(yes.rows.map((x) => [x.rail, x.median]), [["usdt-ethereum", 0.0003], ["usdc-ethereum", 0.02]]);
+});

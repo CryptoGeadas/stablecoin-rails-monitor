@@ -6,3 +6,5 @@ node_modules/
 .DS_Store
 *.log
 _site/
+# a write cut off part-way (build/history.mjs, build/job.mjs)
+*.tmp

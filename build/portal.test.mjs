@@ -97,12 +97,28 @@ test("gives up after the last retry with an error", async () => {
   assert.equal(calls.length, 4, "one try and three retries");
 });
 
-test("without a Retry-After the wait grows, and a very long Retry-After is capped at 2 minutes", async () => {
-  const { portal, calls } = fake([busy(), busy(), busy(600), { blocks: [block(100), block(200)] }]);
+test("waits the longer of the Retry-After and 2 s times the try, never more than 60 s", async () => {
+  const { portal, calls } = fake([busy(), busy(1), busy(5), busy(600), { blocks: [block(100), block(200)] }]);
   await portal.stream("ethereum-mainnet", Q, 100, 200);
   const gaps = calls.slice(1).map((c, i) => c.at - calls[i].at);
-  assert.ok(gaps[1] > gaps[0], `waits ${gaps}`);
-  assert.equal(gaps[2], 120_000);
+  assert.deepEqual(gaps, [2000, 4000, 6000, 60_000]);
+});
+
+test("stays patient on a busy day: 20 overloaded answers in a row are still retried", async () => {
+  const { portal, calls } = fake([...Array.from({ length: 20 }, () => busy(1)), { blocks: [block(100), block(200)] }]);
+  assert.equal((await portal.stream("ethereum-mainnet", Q, 100, 200)).length, 2);
+  assert.equal(calls.length, 21);
+  const { portal: p2 } = fake(Array.from({ length: 21 }, () => busy(1)));
+  await assert.rejects(p2.stream("ethereum-mainnet", Q, 100, 200), (e) => e instanceof PortalError && e.status === 529);
+});
+
+test("never waits past the job's deadline: it stops with an out-of-time error instead", async () => {
+  const { portal, calls } = fake([busy(30), busy(30), { blocks: [block(100), block(200)] }], { deadline: 40_000 });
+  await assert.rejects(portal.stream("ethereum-mainnet", Q, 100, 200), (e) => e instanceof PortalError && e.code === "out_of_time" && /deadline/.test(e.message));
+  assert.equal(calls.length, 2, "the second wait would end after the deadline, so no third request");
+  const { portal: late, calls: none } = fake([{ blocks: [block(100), block(200)] }], { deadline: -1 });
+  await assert.rejects(late.blockAt("ethereum-mainnet", 1), (e) => e.code === "out_of_time");
+  assert.equal(none.length, 0, "no request starts after the deadline");
 });
 
 test("a retry in the middle of a range asks again from where the read had got to", async () => {
@@ -155,4 +171,19 @@ test("the missing tail limit is exact, and without it every chain stays strict",
   await assert.rejects(portal.stream("solana-mainnet", Q, 100, 200, { maxMissingTail: 10 }), /stopped at block 189/, "11 missing: refused");
   ({ portal } = fake([{ blocks: [block(100), block(199)] }, { raw: "" }]));
   await assert.rejects(portal.stream("ethereum-mainnet", Q, 100, 200), /stopped at block 199/, "default: 1 missing is refused");
+});
+
+test("a dropped connection near the deadline also stops with out-of-time instead of waiting past it", async () => {
+  const { portal, calls } = fake([{ throws: "socket hang up" }, { blocks: [block(100), block(200)] }], { deadline: 1000 });
+  await assert.rejects(portal.stream("ethereum-mainnet", Q, 100, 200), (e) => e.code === "out_of_time");
+  assert.equal(calls.length, 1);
+});
+
+test("a request held back by the shared limit past the deadline is not sent", async () => {
+  // two parallel reads: the second waits 550 ms for its turn, which ends after the deadline
+  const { portal, calls } = fake([{ json: { block_number: 7 } }, { json: { block_number: 8 } }], { deadline: 300 });
+  const [a, b] = await Promise.allSettled([portal.blockAt("ethereum-mainnet", 1), portal.blockAt("ethereum-mainnet", 2)]);
+  assert.equal(a.value, 7);
+  assert.equal(b.reason.code, "out_of_time");
+  assert.equal(calls.length, 1);
 });

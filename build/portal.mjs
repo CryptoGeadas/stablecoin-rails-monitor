@@ -1,6 +1,6 @@
 // SQD Portal client (portal.sqd.dev, free and public, no key).
 //
-//   const portal = createPortal({ fetchImpl?, sleep?, now?, maxRetries? = 12, minGapMs? = 550 })
+//   const portal = createPortal({ fetchImpl?, sleep?, now?, maxRetries? = 20, minGapMs? = 550, deadline? })
 //   portal.stream(dataset, query, fromBlock, toBlock, { maxMissingTail? = 0 }) → every block of the range
 //     the Portal sends, in order. maxMissingTail is for chains that skip slots (Solana): the range
 //     may then end up to that many blocks before toBlock, after at least one block, when the Portal
@@ -13,13 +13,18 @@
 //     ends exactly on toBlock. Anything else (204, an empty answer, a cut-off line, blocks out
 //     of order) is an error, never a short result.
 //   • Overloaded and unavailable answers (429, 502, 503, 504, 529) and dropped connections are
-//     retried after the Retry-After the Portal asks for (else a growing wait), up to maxRetries.
+//     retried up to maxRetries times. Retry n waits the longer of the Retry-After the Portal asks
+//     for and 2 s x n, never more than 60 s. On a busy day the public Portal can refuse most
+//     requests for a while; this much patience got a clean run in the #3 timing test.
 //     Any other error stops at once.
+//   • deadline (ms, on the now() clock): the job's time limit. No request starts after it and no
+//     wait runs past it: the call stops with an "out_of_time" error instead, so the job can still
+//     save what the other chains read before its own time limit.
 //   • All calls of one client share one limit: one request every minGapMs, so under 20 in 10 s.
 
 const BASE = "https://portal.sqd.dev/datasets";
 const RETRY = new Set([429, 502, 503, 504, 529]);
-const MAX_WAIT_S = 120;
+const MAX_WAIT_MS = 60_000;
 const TIMEOUT_MS = 120_000;
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -31,7 +36,7 @@ export class PortalError extends Error {
   }
 }
 
-export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.now, maxRetries = 12, minGapMs = 550 } = {}) {
+export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.now, maxRetries = 20, minGapMs = 550, deadline = Infinity } = {}) {
   let nextSlot = 0;
   async function slot() {
     const at = Math.max(now(), nextSlot);
@@ -39,15 +44,24 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
     if (at > now()) await sleep(at - now());
   }
 
+  const outOfTime = (url) => new PortalError(0, "out_of_time", `the job's deadline was reached before this read finished (${url})`);
+  // waits ms, unless that would end after the deadline
+  async function wait(ms, url) {
+    if (now() + ms > deadline) throw outOfTime(url);
+    await sleep(ms);
+  }
+
   async function call(url, init = {}) {
     for (let tries = 0; ; tries++) {
+      if (now() > deadline) throw outOfTime(url);
       await slot();
+      if (now() > deadline) throw outOfTime(url); // the shared limit may have waited past it
       let res;
       try {
-        res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+        res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(Math.max(1, Math.min(TIMEOUT_MS, deadline - now()))) });
       } catch (e) {
         if (tries >= maxRetries) throw new PortalError(0, "network_error", `${e.message} (${url})`);
-        await sleep(2000 * (tries + 1));
+        await wait(2000 * (tries + 1), url);
         continue;
       }
       if (res.ok || res.status === 204) return res;
@@ -55,7 +69,7 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
       try { const j = await res.json(); code = j?.error?.code ?? code; message = j?.error?.message ?? ""; } catch { /* not the error envelope */ }
       if (!RETRY.has(res.status) || tries >= maxRetries) throw new PortalError(res.status, code, `${message || res.statusText || "no message"} (${url})`);
       const ra = Number(res.headers.get("retry-after"));
-      await sleep(Number.isFinite(ra) && ra > 0 ? 1000 * Math.min(ra, MAX_WAIT_S) : 2000 * (tries + 1));
+      await wait(Math.min(MAX_WAIT_MS, Math.max(Number.isFinite(ra) && ra > 0 ? 1000 * ra : 0, 2000 * (tries + 1))), url);
     }
   }
 

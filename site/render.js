@@ -38,11 +38,15 @@ function fullPriceNote(fp) {
   return `<small class="fp"><b>Full price</b> · ${share}</small>`;
 }
 
-function costCell(r) {
+// A rail whose last update failed keeps its last good figures and says how old they are. The
+// note sits in the cost cell, so it shows on a phone too.
+export const oldData = (r, dataDay) => (r.lastDay && dataDay && r.lastDay < dataDay ? `<small class="old">Data from ${longDay(r.lastDay)}</small>` : "");
+
+function costCell(r, dataDay) {
   const { cost } = r;
-  if (cost.notMeasured) return notMeasured(cost.notMeasured); // no figure, so no "Full price" next to it
+  if (cost.notMeasured) return notMeasured(cost.notMeasured) + oldData(r, dataDay); // no figure, so no "Full price" next to it
   const note = r.fullPrice ? fullPriceNote(r.fullPrice) : "";
-  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span>${note}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
+  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span>${note}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>${oldData(r, dataDay)}`;
 }
 
 // Lines for a rail's detail: what its figures mean and what is not measured.
@@ -118,7 +122,7 @@ export function railsTable(data, view = {}) {
     const open = v.open === r.id;
     return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
         <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span><span class="chev" aria-hidden="true">›</span></button></th>
-        <td>${costCell(r)}</td>
+        <td>${costCell(r, data.dataDay)}</td>
         <td class="q hs">${highCell(r.high)}</td>
         <td class="q hs">${newWalletCell(r.newWallet)}</td>
         <td class="q r hs">${transfersCell(r.transfers, data.dataDay)}</td>

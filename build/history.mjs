@@ -12,7 +12,7 @@
 //   stakedShare (burn-price rails, Tron): share of transfers that used staked or rented energy;
 //   null elsewhere, or with too few transfers.
 
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { dirname } from "node:path";
 
 const KEYS = ["day", "rail", "median", "high", "transfers", "newWallet", "newTransfers", "stakedShare"];
@@ -41,5 +41,14 @@ export async function readHistory(path) {
 
 export async function writeHistory(path, rows) {
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, serializeHistory(rows));
+  // a new file put in place in one step: a job stopped part-way never leaves a cut-off history
+  await writeFile(`${path}.tmp`, serializeHistory(rows));
+  await rename(`${path}.tmp`, path);
+}
+
+// The rows of `ours` that are not in `base` as they are (new, or changed): what a run added to
+// the history it started from. The data commit adds these again to a main branch that moved.
+export function addedRows(base, ours) {
+  const seen = new Set(serializeHistory(base).split("\n"));
+  return ours.filter((r) => !seen.has(serializeHistory([r]).trim()));
 }

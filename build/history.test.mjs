@@ -49,3 +49,15 @@ test("the staked or rented share is kept; rails without it keep null", () => {
   assert.equal(back.find((r) => r.rail === "usdt-tron").stakedShare, 0.91);
   assert.equal(back.find((r) => r.rail === "usdt-ethereum").stakedShare, null);
 });
+
+// ---- the safe data commit (issue #13) ----
+import { addedRows } from "./history.mjs";
+
+test("the rows a run added are the rows of its history that are new or changed since it started", () => {
+  const a = { day: "2026-12-09", rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 };
+  const b = { day: "2026-12-09", rail: "usdt-tron", median: 1.8, high: 1.8, transfers: 900 };
+  const a2 = { ...a, median: 0.031, high: 0.1 };
+  const base = serializeHistory([a]), ours = serializeHistory([a2, b]);
+  assert.deepEqual(addedRows(parseHistory(base), parseHistory(ours)).map((r) => [r.rail, r.median]), [["usdt-ethereum", 0.031], ["usdt-tron", 1.8]]);
+  assert.deepEqual(addedRows(parseHistory(ours), parseHistory(ours)), []);
+});
