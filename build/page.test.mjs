@@ -242,7 +242,7 @@ test("Solana rails show cost, band, high fee and the cost to a new wallet; unpro
   const sol = railRow(html, "usdc-solana");
   assert.match(sol, /\$0\.0005<\/b><span class="bd good">Good<\/span>/);
   assert.match(sol, /<b>\$0\.0065<\/b>/);
-  assert.match(sol, /<b>\$0\.124<\/b>/);
+  assert.match(sol, /<b>\$0\.124<\/b><small class="days">median of 1 day<\/small>/);
   assert.match(html, /Cost to a new wallet/);
   const eth = railRow(html, "usdt-ethereum");
   assert.match(eth, /<b>Not measured<\/b><small>The method for new wallets on this chain is not proven yet\.<\/small>/);

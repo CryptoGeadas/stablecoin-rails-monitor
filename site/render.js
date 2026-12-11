@@ -35,7 +35,7 @@ function costCell(cost) {
 }
 const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
 // fee plus the rent for the receiver's new token account; no band (the bands are for the cost)
-const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b>`);
+const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b><small class="days">median of ${nw.days} day${nw.days === 1 ? "" : "s"}</small>`);
 const transfersCell = (n, dataDay) => (n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
 
 // The table's measure columns: header, words for screen readers, and the value sorted on

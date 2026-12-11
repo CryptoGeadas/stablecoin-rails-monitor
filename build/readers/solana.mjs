@@ -68,13 +68,14 @@ const u32 = (b, at) => b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3]
 const u64 = (b, at) => { let v = 0n; for (let i = 7; i >= 0; i--) v = (v << 8n) | BigInt(b[at + i]); return v; };
 const firstByte = (data) => base58(data)[0];
 
-// lamports a System instruction moved into an account (createAccount or transfer), else 0
+// lamports a System instruction moved into an account (createAccount or transfer), 0 for allocate
+// and assign, null for any other kind (its rent cannot be read)
 function systemLamports(ins, where) {
   const b = base58(ins.data);
   if (b.length < 4) throw new Error(`Solana: a System instruction in ${where} has no instruction number`);
   const kind = u32(b, 0);
   if (kind === SYS_ASSIGN || kind === SYS_ALLOCATE) return 0n;
-  if (kind !== SYS_CREATE_ACCOUNT && kind !== SYS_TRANSFER) throw new Error(`Solana: System instruction ${kind} under an account creation in ${where}: its rent cannot be read`);
+  if (kind !== SYS_CREATE_ACCOUNT && kind !== SYS_TRANSFER) return null;
   if (b.length < 12) throw new Error(`Solana: a System instruction in ${where} has no amount`);
   return u64(b, 4);
 }
@@ -98,14 +99,22 @@ function readTransaction(t, all, byMint, where) {
   if (firstByte(transfer.data) !== TRANSFER_CHECKED || !byMint.has(transfer.accounts[1])) return null;
   const receiver = transfer.accounts[2];
 
-  // a receiving account created here: the ATA instruction for it called the System program
-  let rent = 0n, created = false;
-  for (const a of top) {
-    if (a.programId !== ATA || a.accounts[1] !== receiver) continue;
+  // a receiving account created here: the ATA instruction for it called the System program.
+  // Its rent = the SOL moved into it, inside that call or sent to it at the top level first.
+  const rentSteps = [], created = top.some((a) => {
+    if (a.programId !== ATA || a.accounts[1] !== receiver) return false;
     const inside = all.filter((i) => i.programId === SYSTEM && i.instructionAddress.length > 1 && i.instructionAddress[0] === a.instructionAddress[0]);
-    if (!inside.length) continue;
-    created = true;
-    for (const s of inside) rent += systemLamports(s, where);
+    rentSteps.push(...inside);
+    return inside.length > 0;
+  });
+  let rent = 0n;
+  if (created) {
+    rentSteps.push(...top.filter((i) => i.programId === SYSTEM && i.accounts[1] === receiver));
+    for (const s of rentSteps) {
+      const lamports = systemLamports(s, where);
+      if (lamports === null) return null; // an account made in a way whose rent cannot be read: left out
+      rent += lamports;
+    }
   }
   return { rail: byMint.get(transfer.accounts[1]), lamports: BigInt(t.fee) + rent, newWallet: created };
 }

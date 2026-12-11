@@ -140,6 +140,23 @@ test("an account created for someone other than the receiver does not make the t
   assert.equal(fees["usdc-solana"][0].newWallet, false);
 });
 
+test("an account created in a way whose rent cannot be read leaves that transfer out, not the day", async () => {
+  // createAccountWithSeed (3) under the ATA call: the rent is not read, so the transfer is not counted
+  const { fees } = await read([
+    tx([createAta(0), ix(SYSTEM, [0, 1], [PAYER, DST], enc([...u32(3), ...u64(RENT)])), transferChecked(1)]),
+    tx([transferChecked(0)], { fee: 9000 }),
+  ]);
+  assert.equal(fees["usdc-solana"].length, 24);
+  assert.ok(near(fees["usdc-solana"][0].usd, 0.0009));
+});
+
+test("rent sent to the receiver's new account at the top level, before the ATA call, is part of its cost", async () => {
+  // the sender funds the account address first, so the ATA program only allocates and assigns
+  const { fees } = await read([tx([ix(SYSTEM, [0], [PAYER, DST], sysTransfer(RENT)), createAta(1), ix(SYSTEM, [1, 0], [DST], allocate()), transferChecked(2)], { fee: 5000 })]);
+  assert.equal(fees["usdc-solana"][0].newWallet, true);
+  assert.ok(near(fees["usdc-solana"][0].usd, ((5000 + RENT) / 1e9) * SOL));
+});
+
 test("SOL sent at the top level is not rent and does not make a new wallet", async () => {
   const { fees } = await read([
     tx([createAta(0), ix(TOKEN, [0, 0]), ix(SYSTEM, [1], [PAYER, WALLET], sysTransfer(50_000_000)), transferChecked(2)], { fee: 5000 }),
@@ -177,8 +194,8 @@ test("a broken answer is an error, never a $0 or a skipped transfer", async () =
   await assert.rejects(read([tx([{ ...transferChecked(0), accounts: undefined }])]), /accounts/);
   await assert.rejects(read([tx([{ ...transferChecked(0), data: undefined }])]), /data/);
   await assert.rejects(read([tx([{ ...createAta(0), accounts: undefined }, transferChecked(1)])]), /accounts/);
-  // an account created in a way whose rent cannot be read (createAccountWithSeed = 3)
-  await assert.rejects(read([tx([createAta(0), ix(SYSTEM, [0, 1], [PAYER, DST], enc([...u32(3), ...u64(RENT)])), transferChecked(1)])]), /rent cannot be read/);
+  // a System instruction with no amount
+  await assert.rejects(read([tx([createAta(0), ix(SYSTEM, [0, 1], [PAYER, DST], enc([...u32(0)])), transferChecked(1)])]), /no amount/);
 });
 
 test("a failed Portal read fails the whole day for the chain", async () => {
