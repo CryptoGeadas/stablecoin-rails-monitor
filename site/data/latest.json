@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T19:49:43.775Z",
+ "generatedAt": "2026-12-11T21:24:06.240Z",
  "dataDay": "2026-12-10",
  "windowDays": 30,
  "bands": {
@@ -67,11 +67,11 @@
     "usd": 0.0007712826009937279,
     "band": "good",
     "label": "Good",
-    "days": 1
+    "days": 2
    },
    "high": {
     "usd": 0.001594203111974863,
-    "days": 1
+    "days": 2
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
@@ -168,15 +168,15 @@
     "usd": 0.0005997190720252489,
     "band": "good",
     "label": "Good",
-    "days": 1
+    "days": 2
    },
    "high": {
     "usd": 0.004581913682180104,
-    "days": 1
+    "days": 2
    },
    "newWallet": {
     "usd": 0.04593638190038197,
-    "days": 1
+    "days": 2
    },
    "latest": {
     "day": "2026-12-10",
@@ -193,15 +193,15 @@
     "usd": 0.0006057162627455013,
     "band": "good",
     "label": "Good",
-    "days": 1
+    "days": 2
    },
    "high": {
     "usd": 0.0047940343179554345,
-    "days": 1
+    "days": 2
    },
    "newWallet": {
     "usd": 0.04590171813801891,
-    "days": 1
+    "days": 2
    },
    "latest": {
     "day": "2026-12-10",
