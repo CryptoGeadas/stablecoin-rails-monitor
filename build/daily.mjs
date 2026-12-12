@@ -34,7 +34,8 @@ async function main() {
   const acceptJump = ACCEPT_JUMP.split(",").map((x) => x.trim()).filter(Boolean);
   const unknown = acceptJump.filter((id) => !RAILS.some((r) => r.id === id));
   if (unknown.length) throw new Error(`ACCEPT_JUMP: no rail named ${unknown.join(", ")}`);
-  const readers = READERS.map((r) => (r.chain === FAIL_CHAIN ? { ...r, readDay: async () => { throw new Error("failure forced by hand to test the alert issue (FAIL_CHAIN)"); } } : r));
+  const forced = async () => { throw new Error("failure forced by hand to test the alert issue (FAIL_CHAIN)"); };
+  const readers = READERS.map((r) => (r.chain === FAIL_CHAIN ? { ...r, readDay: forced, ...(r.readSpeed ? { readSpeed: forced } : {}) } : r));
   console.log(`Day ${day} · chains ${readers.map((r) => r.chain).join(", ")} · reading deadline ${minutes} min${FAIL_CHAIN ? ` · forced failure: ${FAIL_CHAIN}` : ""}${acceptJump.length ? ` · jump accepted: ${acceptJump.join(", ")}` : ""}`);
 
   const r = await runDaily({
@@ -44,10 +45,10 @@ async function main() {
   const took = Math.round((Date.now() - t0) / 1000);
   await report({ nothingToDo: r.nothingToDo, read: r.read, failed: r.failed, refused: r.refused, gaps: r.gaps });
   if (r.nothingToDo) console.log(`Nothing to do for ${day} (${took} s)`);
-  else console.log(`Read ${r.read.join(", ")}: wrote ${r.rows.length} rows for ${day} and the page data (data day ${r.data.dataDay}) in ${took} s`);
+  else console.log(`Read ${r.read.join(", ")}: wrote ${r.rows.length} rail rows and ${r.chainRows.length} chain rows for ${day} and the page data (data day ${r.data.dataDay}) in ${took} s`);
   for (const g of r.gaps) console.error(`::warning::${g.day}: still no data for ${g.rails.join(", ")}`);
   if (r.failed.length || r.refused.length) {
-    console.error(`::error::${day}: ${[...r.failed.map((f) => `${f.chain} not read (${f.reason})`), ...r.refused.map((x) => `${x.rail} not written (${x.reason})`)].join("; ")}`);
+    console.error(`::error::${day}: ${[...r.failed.map((f) => `${f.chain}${f.part ? ` ${f.part}` : ""} not read (${f.reason})`), ...r.refused.map((x) => `${x.rail} not written (${x.reason})`)].join("; ")}`);
     process.exitCode = 1;
   }
 }

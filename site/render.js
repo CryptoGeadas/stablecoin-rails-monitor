@@ -65,6 +65,47 @@ const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `
 const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b><small class="days">median of ${nw.days} day${nw.days === 1 ? "" : "s"}</small>`);
 const transfersCell = (n, dataDay) => (n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
 
+// ── speed and outages ──
+// minutes with one decimal; a figure that is not 0 never shows as 0.0, and one under the 60-minute
+// line never shows as 60.0
+export function minutesText(m) {
+  if (m === 0) return "0 min";
+  const t = m > 0 && m < 0.05 ? 0.1 : m < 60 && Math.round(m * 10) / 10 >= 60 ? 59.9 : Math.round(m * 10) / 10;
+  return `${t.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} min`;
+}
+export const secondsText = (s) => (s < 10 ? `${(Math.round(s * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} s` : `${Math.round(s)} s`);
+const plural = (n, w) => `${count(n)} ${w}${n === 1 ? "" : "s"}`;
+
+// time until final: from the chain's rules, with its band; never a measurement
+function finalCell(f) {
+  if (!f || f.notMeasured) return notMeasured(f?.notMeasured ?? "Not in this data file.");
+  return `<span class="ce"><b>${esc(f.text)}</b>${bandChip(f.band, f.label)}</span><small class="days">from chain rules</small>`;
+}
+
+// outages over 90 days: the band only with all 90 days read; until then minutes and days read
+function outageCell(o, outageDays = 90) {
+  if (!o || o.notMeasured) return notMeasured(o?.notMeasured ?? "Not in this data file.");
+  const w = o.days90;
+  if (!w.daysRead) return notMeasured("No day read yet.");
+  if (w.band) return `<span class="ce"><b>${minutesText(w.minutes)}</b>${bandChip(w.band, w.label)}</span><small class="days">${outageDays} days</small>`;
+  return `<b>${minutesText(w.minutes)}</b><small class="days">${w.daysRead} of ${outageDays} days read</small>`;
+}
+const outageLine = (w, days) => (!w.daysRead ? notMeasured(`No day read yet in the last ${days} days.`) : `${minutesText(w.minutes)} <small class="days">${plural(w.count, "outage")} · ${w.daysRead} of ${days} days read</small>`);
+
+const STRIP_WORDS = { clear: "no outage", outage: "outage", notRead: "not read" };
+function outageStrip(o) {
+  const read = o.strip.filter((d) => d.state !== "notRead").length, out = o.strip.filter((d) => d.state === "outage").length;
+  const cells = o.strip.map((d) => `<span class="sd ${d.state}" title="${esc(longDay(d.day))}: ${d.state === "outage" ? esc(minutesText(d.minutes)) + " without new blocks" : STRIP_WORDS[d.state]}"></span>`).join("");
+  return `<div class="strip-wrap"><p class="strip-h">Last ${o.strip.length} days</p>
+          <div class="strip" role="img" aria-label="Last ${o.strip.length} days: ${read} read, ${out} with an outage, ${o.strip.length - read} not read">${cells}</div>
+          <p class="strip-key"><span><i class="sd clear"></i>No outage</span><span><i class="sd outage"></i>Outage</span><span><i class="sd notRead"></i>Not read</span></p></div>`;
+}
+function outageList(o) {
+  if (!o.days90.daysRead) return "";
+  if (!o.list.length) return `<p class="out-none">No outage on the days read.</p>`;
+  return `<table class="out-list"><caption>Outages in the last ${o.strip.length} days</caption><thead><tr><th scope="col">Date</th><th scope="col">Start</th><th scope="col" class="r">Length</th></tr></thead><tbody>${o.list.map((x) => `<tr><td>${esc(longDay(x.day))}</td><td>${esc(x.start)}</td><td class="r">${esc(minutesText(x.minutes))}</td></tr>`).join("")}</tbody></table>`;
+}
+
 // The table's measure columns: header, words for screen readers, and the value sorted on
 // (null = not measured, always last whichever way the column is sorted).
 export const SORTS = {
@@ -72,6 +113,9 @@ export const SORTS = {
   high: { name: "high fee", value: (r) => (r.high.notMeasured ? null : r.high.usd) },
   newWallet: { name: "cost to a new wallet", value: (r) => (!r.newWallet || r.newWallet.notMeasured ? null : r.newWallet.usd) },
   transfers: { name: "transfers measured", value: (r) => r.transfers },
+  // "over 15 min" sorts after "15 min"
+  final: { name: "time until final", value: (r) => (!r.final || r.final.notMeasured ? null : r.final.seconds + (r.final.over ? 0.5 : 0)) },
+  outages: { name: "outage minutes", value: (r) => (!r.outages || r.outages.notMeasured || !r.outages.days90.daysRead ? null : r.outages.days90.minutes) },
 };
 export const DEFAULT_VIEW = { sort: "cost", dir: 1, coin: "all", open: null };
 const COINS = ["USDT", "USDC"];
@@ -96,20 +140,36 @@ export function viewSay(data, view = {}) {
   return `Sorted by ${(SORTS[v.sort] ?? SORTS.cost).name}, ${v.dir === -1 ? "highest" : "lowest"} first. Showing ${showing}.`;
 }
 
+const COLS = 7;
 const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd));
 function detail(r, data, open) {
   const day = r.latest?.day ?? r.lastDay;
   const latestName = day ? `Median on ${longDay(day)}` : "Latest daily median";
   const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
-  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="5"><dl>
+  const days = data.outageDays ?? 90, bt = r.blockTime;
+  const speed = [
+    `<dt>Time until final, from chain rules</dt><dd>${!r.final || r.final.notMeasured ? notMeasured(r.final?.notMeasured ?? "Not in this data file.") : esc(r.final.text)}</dd>`,
+    `<dt>Time between blocks, measured</dt><dd>${!bt || bt.notMeasured ? notMeasured(bt?.notMeasured ?? "Not in this data file.") : `${secondsText(bt.seconds)} <small class="days">median of ${plural(bt.days, "day")}</small>`}</dd>`,
+    ...(!r.outages || r.outages.notMeasured ? [`<dt>Outages</dt><dd>${notMeasured(r.outages?.notMeasured ?? "Not in this data file.")}</dd>`] : [
+      `<dt>Minutes without new blocks, ${data.windowDays} days</dt><dd>${outageLine(r.outages.days30, data.windowDays)}</dd>`,
+      `<dt>Minutes without new blocks, ${days} days</dt><dd>${outageLine(r.outages.days90, days)}</dd>`,
+    ]),
+  ].join("\n          ");
+  const finalNote = r.final && !r.final.notMeasured ? `<p class="final-note">${esc(r.final.rule)} <a href="${esc(r.final.source)}" rel="noopener" target="_blank">Source ↗</a></p>` : "";
+  const showsUp = !r.showsUp ? "" : bt && !bt.notMeasured
+    ? `<p class="final-note">A transfer shows up in a block in about ${esc(secondsText(bt.seconds))}, the measured time between blocks. It can still be reversed until it is final.</p>`
+    : `<p class="final-note">How soon a transfer shows up: ${notMeasured(bt?.notMeasured ?? "Not in this data file.")}</p>`;
+  const outages = r.outages && !r.outages.notMeasured ? outageStrip(r.outages) + outageList(r.outages) : "";
+  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}"><dl>
           <dt>High fee, 1 in 10 pays more</dt><dd>${detailValue(r.high)}</dd>
           <dt>Cost to a new wallet</dt><dd>${detailValue(r.newWallet ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
-        </dl>${notes(r)}</td></tr>`;
+          ${speed}
+        </dl>${finalNote}${showsUp}${outages}${notes(r)}</td></tr>`;
 }
 
-// view = { sort: "cost" | "high" | "newWallet" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }
+// view = { sort: "cost" | "high" | "newWallet" | "final" | "outages" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }
 export function railsTable(data, view = {}) {
   const v = { ...DEFAULT_VIEW, ...view };
   const head = (key, label, note = "", cls = "") => {
@@ -117,7 +177,7 @@ export function railsTable(data, view = {}) {
     return `<th scope="col"${cls ? ` class="${cls}"` : ""}${on ? ` aria-sort="${v.dir === -1 ? "descending" : "ascending"}"` : ""}><button type="button" class="th-sort${on ? " on" : ""}" data-sort="${key}">${label}<span class="arr" aria-hidden="true">${arrow}</span>${note ? `<span class="th-note">${note}</span>` : ""}</button></th>`;
   };
   const list = viewRails(data, v);
-  const empty = `<tr><td colspan="5" class="empty">No ${esc(v.coin)} rail is in the data.</td></tr>`;
+  const empty = `<tr><td colspan="${COLS}" class="empty">No ${esc(v.coin)} rail is in the data.</td></tr>`;
   const rows = list.map((r) => {
     const open = v.open === r.id;
     return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
@@ -125,17 +185,21 @@ export function railsTable(data, view = {}) {
         <td>${costCell(r, data.dataDay)}</td>
         <td class="q hs">${highCell(r.high)}</td>
         <td class="q hs">${newWalletCell(r.newWallet)}</td>
+        <td>${finalCell(r.final)}</td>
+        <td class="q hs">${outageCell(r.outages, data.outageDays)}</td>
         <td class="q r hs">${transfersCell(r.transfers, data.dataDay)}</td>
       </tr>
       ${detail(r, data, open)}`;
   }).join("");
   return `<table class="rails">
-      <caption class="sr-only">Stablecoin rails with the cost of one transfer. Column headers sort the table; a rail's name opens its details.</caption>
+      <caption class="sr-only">Stablecoin rails with the cost of one transfer, the time until a payment is final and the minutes without new blocks. Column headers sort the table; a rail's name opens its details.</caption>
       <thead><tr>
         <th scope="col">Rail</th>
         ${head("cost", "Cost per transfer")}
         ${head("high", "High fee", "1 in 10 pays more", "hs")}
         ${head("newWallet", "Cost to a new wallet", "a wallet without the coin yet", "hs")}
+        ${head("final", "Time until final", "until a payment can no longer be reversed")}
+        ${head("outages", "Outages", `minutes without new blocks, ${data.outageDays ?? 90} days`, "hs")}
         ${head("transfers", "Transfers measured", "last day", "hs r")}
       </tr></thead>
       <tbody>${list.length ? rows : empty}</tbody>

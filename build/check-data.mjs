@@ -4,13 +4,14 @@
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { readFile } from "node:fs/promises";
-import { readHistory } from "./history.mjs";
+import { readHistory, readChainHistory } from "./history.mjs";
 import { buildPageData } from "./publish.mjs";
 import { RAILS } from "./rails.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const history = await readHistory(join(ROOT, "history", "rails.jsonl")); // a cut-off line throws
-buildPageData({ rails: RAILS, history, now: Date.now() }); // every row is checked
+const chainHistory = await readChainHistory(join(ROOT, "history", "chains.jsonl"));
+buildPageData({ rails: RAILS, history, chainHistory, now: Date.now() }); // every row is checked
 const latest = JSON.parse(await readFile(join(ROOT, "site", "data", "latest.json"), "utf8")); // a cut-off file throws
 if (!Array.isArray(latest.rails) || latest.rails.length !== RAILS.length) throw new Error(`site/data/latest.json has ${latest.rails?.length} rails, not ${RAILS.length}`);
-console.log(`Data checked: ${history.length} history rows, ${latest.rails.length} rails on the page`);
+console.log(`Data checked: ${history.length} history rows, ${chainHistory.length} chain rows, ${latest.rails.length} rails on the page`);

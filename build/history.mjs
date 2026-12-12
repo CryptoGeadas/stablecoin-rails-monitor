@@ -6,6 +6,11 @@
 //     sorted by day, then rail
 //   readHistory(path) / writeHistory(path, rows): the same, on a file (a missing file is empty)
 //
+// Chain rows (history/chains.jsonl): one row per chain per day, for speed and outages, read
+// only on chains whose every block header is read (outages.mjs). The same functions with
+// "Chain" in the name. A day that was not read completely has no row: it is "not read".
+//   { day, chain, blocks, blockSeconds, outages: [{ start, seconds, inDay }] }
+//
 // Row: { day: "YYYY-MM-DD", rail, median, high, transfers, newWallet, newTransfers }
 //   median/high null: too few transfers. newWallet/newTransfers null: the chain does not measure
 //   new wallets (newTransfers null) or had too few transfers to new wallets (newTransfers a count).
@@ -51,4 +56,26 @@ export async function writeHistory(path, rows) {
 export function addedRows(base, ours) {
   const seen = new Set(serializeHistory(base).split("\n"));
   return ours.filter((r) => !seen.has(serializeHistory([r]).trim()));
+}
+
+// ── chain rows ──────────────────────────────────────────────────────────────────────────
+const CHAIN_KEYS = ["day", "chain", "blocks", "blockSeconds", "outages"];
+const chainKey = (r) => `${r.day} ${r.chain}`;
+export function serializeChainHistory(rows) {
+  return rows.map((r) => JSON.stringify(Object.fromEntries(CHAIN_KEYS.map((k) => [k, k === "outages" ? (Array.isArray(r.outages) ? r.outages.map(({ start, seconds, inDay }) => ({ start, seconds, inDay })) : null) : r[k] ?? null])))).join("\n") + (rows.length ? "\n" : "");
+}
+export function mergeChainDay(rows, dayRows) {
+  const map = new Map(rows.map((r) => [chainKey(r), r]));
+  for (const r of dayRows) map.set(chainKey(r), r);
+  return [...map.values()].sort((a, b) => (chainKey(a) < chainKey(b) ? -1 : chainKey(a) > chainKey(b) ? 1 : 0));
+}
+export const readChainHistory = readHistory; // JSON lines; a missing file is empty
+export async function writeChainHistory(path, rows) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(`${path}.tmp`, serializeChainHistory(rows));
+  await rename(`${path}.tmp`, path);
+}
+export function addedChainRows(base, ours) {
+  const seen = new Set(serializeChainHistory(base).split("\n"));
+  return ours.filter((r) => !seen.has(serializeChainHistory([r]).trim()));
 }

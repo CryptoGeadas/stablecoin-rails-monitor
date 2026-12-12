@@ -64,6 +64,26 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 .rails .notes { margin: 10px 0 0; padding-left: 16px; max-width: 72ch; color: var(--muted); font-size: 13px; }
 .rails .notes li + li { margin-top: 4px; }
 
+/* speed and outages, in a rail's detail */
+.rails .final-note { margin: 12px 0 0; max-width: 72ch; color: var(--muted); font-size: 13px; }
+.rails .final-note a { color: var(--fg-2); }
+.strip-wrap { margin-top: 16px; }
+.strip-h { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+.strip { display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: 2px; max-width: 720px; height: 22px; }
+.sd { display: block; min-width: 0; border-radius: 1px; }
+/* no outage: filled; outage: the warning colour; not read: an empty outline, so it never reads as clean */
+.sd.clear { background: var(--accent); opacity: 0.55; }
+.sd.outage { background: var(--warn); }
+.sd.notRead { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.strip-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
+.strip-key span { display: inline-flex; align-items: center; gap: 6px; }
+.strip-key .sd { width: 10px; height: 10px; }
+.rails .out-list { margin-top: 14px; border-collapse: collapse; font-size: 13.5px; }
+.rails .out-list caption { text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 4px; }
+.rails .out-list th, .rails .out-list td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--border); }
+.rails .out-list thead th { font-size: 12.5px; padding-block: 4px; }
+.rails .out-none { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+
 /* loading and error states: words, never numbers */
 .state { display: flex; align-items: center; gap: 12px; min-height: 120px; padding: 24px 12px; color: var(--muted); border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border); }
 .state-error { flex-wrap: wrap; justify-content: space-between; }
@@ -86,4 +106,5 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
   .rn b { display: block; }
   .coin { display: inline-block; margin: 4px 0 0; }
   .ce b { width: 100%; }
+  .strip { height: 18px; gap: 1px; }
 }

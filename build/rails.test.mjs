@@ -16,8 +16,8 @@ async function asks(reader) {
 test("USDT on BNB Chain and USDC on Arbitrum and Base are read every day, next to Ethereum", () => {
   for (const id of ["usdt-ethereum", "usdc-ethereum", "usdt-bnb", "usdc-arbitrum", "usdc-base"]) assert.ok(RAILS.some((r) => r.id === id), id);
   assert.deepEqual(RAILS.filter((r) => ["usdt-bnb", "usdc-arbitrum", "usdc-base"].includes(r.id)), [
-    { id: "usdt-bnb", chain: "BNB Chain", coin: "USDT" },
-    { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC" },
+    { id: "usdt-bnb", chain: "BNB Chain", coin: "USDT", outages: true },
+    { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true },
     { id: "usdc-base", chain: "Base", coin: "USDC" },
   ]);
   assert.equal(new Set(RAILS.map((r) => r.id)).size, RAILS.length, "rail ids are unique");
@@ -42,4 +42,29 @@ test("each new chain reads its own dataset and token, priced in its gas coin", a
   assert.deepEqual([...base.tokens], ["0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"]);
   assert.deepEqual(base.coins, ["coingecko:ethereum"]);
   assert.equal(base.fields.l1Fee, true, "the cost on Base includes the L1 fee");
+});
+
+test("speed and outages are read on Ethereum, Tron, BNB Chain and Arbitrum, each with its time until final", async () => {
+  const { READERS, RAILS } = await import("./rails.mjs");
+  const { FINALITY } = await import("./finality.mjs");
+  assert.deepEqual(READERS.filter((r) => r.readSpeed).map((r) => r.chain), ["Ethereum", "BNB Chain", "Arbitrum", "Tron"]);
+  assert.deepEqual([...new Set(RAILS.filter((r) => r.outages).map((r) => r.chain))], ["Ethereum", "BNB Chain", "Arbitrum", "Tron"]);
+  for (const r of READERS.filter((x) => x.readSpeed)) assert.ok(FINALITY[r.chain], r.chain);
+});
+
+test("each speed reader reads its own chain's dataset with the right block type", async () => {
+  const asked = [];
+  for (const r of READERS.filter((x) => x.readSpeed)) {
+    const portal = { async blockAt(ds) { asked.push(ds); throw new Error("stop"); }, async stream() { throw new Error("stop"); } };
+    await assert.rejects(r.readSpeed({ day: "2026-12-09", portal }), /stop/);
+  }
+  assert.deepEqual(asked, ["ethereum-mainnet", "binance-mainnet", "arbitrum-one", "tron-mainnet"]);
+  // the block type: Tron reads tron headers, the others evm
+  const types = [];
+  for (const r of READERS.filter((x) => x.readSpeed)) {
+    let n = 0;
+    const portal = { async blockAt() { return 100 + n++; }, async stream(ds, q) { types.push(`${ds}/${q.type}`); throw new Error("stop"); } };
+    await assert.rejects(r.readSpeed({ day: "2026-12-09", portal }), /stop/);
+  }
+  assert.deepEqual(types, ["ethereum-mainnet/evm", "binance-mainnet/evm", "arbitrum-one/evm", "tron-mainnet/tron"]);
 });

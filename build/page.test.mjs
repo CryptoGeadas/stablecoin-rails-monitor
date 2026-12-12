@@ -22,7 +22,7 @@ test("a band has a text label as well as a colour", () => {
 test("a missing value shows Not measured with a reason, never zero or blank", () => {
   const html = railsTable(data([{ day: "2026-12-09", rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 }]));
   const usdc = railRow(html, "usdc-ethereum");
-  assert.equal((usdc.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 4, "cost, high fee, new-wallet cost and transfers");
+  assert.equal((usdc.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 5, "cost, high fee, new-wallet cost, outages (not read on this chain) and transfers");
   assert.doesNotMatch(usdc, /\$0(\.0+)?</);
   assert.doesNotMatch(usdc, /<td[^>]*>\s*<\/td>/, "no empty cell");
   const stats = panelStats(data([]));
@@ -32,7 +32,7 @@ test("a missing value shows Not measured with a reason, never zero or blank", ()
 test("the rails are a real table with column headers and one row header per rail", () => {
   const html = railsTable(data([{ day: "2026-12-09", rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 }]));
   assert.match(html, /^<table/);
-  assert.equal((html.match(/<th scope="col"/g) || []).length, 5);
+  assert.equal((html.match(/<th scope="col"/g) || []).length, 7);
   assert.equal((html.match(/<th scope="row"/g) || []).length, 2);
   assert.equal((html.match(/<tr data-rail=/g) || []).length, 2);
 });
@@ -144,7 +144,7 @@ const five = buildPageData({ rails: FIVE, now: NOW, history: [
 const order = (html) => [...html.matchAll(/<tr data-rail="([^"]+)"/g)].map((m) => m[1]);
 
 test("every measure column sorts both ways, and a rail that is not measured stays last", () => {
-  assert.deepEqual(Object.keys(SORTS), ["cost", "high", "newWallet", "transfers"]);
+  assert.deepEqual(Object.keys(SORTS), ["cost", "high", "newWallet", "transfers", "final", "outages"]);
   assert.deepEqual(order(railsTable(five, { sort: "cost", dir: 1 })), ["usdt-bnb", "usdc-arbitrum", "usdt-ethereum", "usdc-ethereum", "usdc-base"]);
   assert.deepEqual(order(railsTable(five, { sort: "cost", dir: -1 })), ["usdc-ethereum", "usdt-ethereum", "usdc-arbitrum", "usdt-bnb", "usdc-base"]);
   assert.deepEqual(order(railsTable(five, { sort: "high", dir: 1 })), ["usdt-bnb", "usdc-arbitrum", "usdt-ethereum", "usdc-ethereum", "usdc-base"]);
@@ -193,7 +193,7 @@ test("a row opens to show the high fee, the latest daily value and the number of
 
 test("in the detail, missing values say Not measured with a reason", () => {
   const d = railsTable(five, { open: "usdc-base" }).match(/<tr class="detail" id="detail-usdc-base">[\s\S]*?<\/tr>/)[0];
-  assert.equal((d.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 3, "high fee, new-wallet cost and latest value");
+  assert.equal((d.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 6, "high fee, new-wallet cost, latest value, time until final, time between blocks and outages");
   assert.match(d, /Transfers measured on 9 Dec 2026<\/dt><dd>5<\/dd>/);
   assert.doesNotMatch(d, /\$0(\.0+)?</);
 });
@@ -204,9 +204,11 @@ test("at phone width only rail and cost stay in the row: the other columns carry
   assert.match(head, /<th scope="col" class="hs[^"]*"[^>]*><button[^>]*data-sort="high"/);
   assert.match(head, /<th scope="col" class="hs[^"]*"[^>]*><button[^>]*data-sort="transfers"/);
   assert.match(head, /<th scope="col" class="hs[^"]*"[^>]*><button[^>]*data-sort="newWallet"/);
+  assert.match(head, /<th scope="col" class="hs[^"]*"[^>]*><button[^>]*data-sort="outages"/);
   assert.doesNotMatch(head, /class="hs[^"]*"[^>]*><button[^>]*data-sort="cost"/);
+  assert.doesNotMatch(head, /class="hs[^"]*"[^>]*><button[^>]*data-sort="final"/, "time until final stays on a phone");
   const row = railRow(html, "usdt-bnb");
-  assert.equal((row.match(/<td class="[^"]*\bhs\b/g) || []).length, 3);
+  assert.equal((row.match(/<td class="[^"]*\bhs\b/g) || []).length, 4);
 });
 
 test("sorting by transfers keeps a rail not read on the last day last, both ways", () => {
@@ -360,4 +362,101 @@ test("the data commit and the alert still run when a chain failed, and the alert
   assert.match(alert, /if: always\(\)/);
   for (const s of ["tests", "daily", "commit"]) assert.match(alert, new RegExp(`${s.toUpperCase()}_OUTCOME: \\$\\{\\{ steps\\.${s}\\.outcome \\}\\}`));
   assert.match(step("Read the day and build the page data"), /timeout-minutes: 44/);
+});
+
+// ---- Speed and outages (issue #9) ----
+import { minutesText } from "../site/render.js";
+const SPEED = [{ id: "usdt-tron", chain: "Tron", coin: "USDT", outages: true }, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true }, { id: "usdc-base", chain: "Base", coin: "USDC" }];
+const shiftDay = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
+const crow = (day, chain, outages = [], blockSeconds = 3) => ({ day, chain, blocks: 28_800, blockSeconds, outages });
+const speedData = (chainHistory) => buildPageData({ rails: SPEED, now: NOW, history: [{ day: "2026-12-09", rail: "usdt-tron", median: 1.8, high: 2, transfers: 400 }, { day: "2026-12-09", rail: "usdc-arbitrum", median: 0.001, high: 0.002, transfers: 400 }], chainHistory });
+// a rail's detail row: up to the next rail's row, or the end of the table
+const detailOf = (html, id) => { const rest = html.slice(html.indexOf(`<tr class="detail" id="detail-${id}">`)); const end = rest.indexOf("<tr data-rail="); return end < 0 ? rest : rest.slice(0, end); };
+
+test("the table explains time until final as the time until a payment can no longer be reversed, with the row closed", () => {
+  const html = railsTable(speedData([]));
+  assert.match(html.match(/<thead>[\s\S]*?<\/thead>/)[0], /data-sort="final">Time until final<span class="arr"[^>]*>↕<\/span><span class="th-note">until a payment can no longer be reversed<\/span>/);
+  const tron = railRow(html, "usdt-tron");
+  assert.match(tron, /<b>57 s<\/b><span class="bd good">Good<\/span><\/span><small class="days">from chain rules<\/small>/);
+  assert.match(railRow(html, "usdc-arbitrum"), /<b>Over 15 min<\/b><span class="bd weak">Weak<\/span>/);
+});
+
+test("with fewer than 90 complete days, the outage cell shows minutes and days read, and no band", () => {
+  const html = railsTable(speedData([crow("2026-12-08", "Tron"), crow("2026-12-09", "Tron", [{ start: "2026-12-09T10:00:00Z", seconds: 90, inDay: 90 }])]));
+  const cell = railRow(html, "usdt-tron").match(/<td class="q hs">([\s\S]*?)<\/td>/g)[2];
+  assert.match(cell, /<b>1\.5 min<\/b><small class="days">2 of 90 days read<\/small>/);
+  assert.doesNotMatch(cell, /class="bd/);
+  // a chain with no day read yet: Not measured, never 0
+  assert.match(railRow(html, "usdc-arbitrum"), /<b>Not measured<\/b><small>No day read yet\.<\/small>/);
+});
+
+test("with 90 complete days, the outage cell gets its band", () => {
+  const all = Array.from({ length: 90 }, (_, i) => crow(shiftDay("2026-12-09", -i), "Tron"));
+  const cell = railRow(railsTable(speedData(all)), "usdt-tron");
+  assert.match(cell, /<b>0 min<\/b><span class="bd good">Good<\/span><\/span><small class="days">90 days<\/small>/);
+});
+
+test("the row detail has a 90-day strip where days not read look different from days without an outage, and lists each outage", () => {
+  const d = detailOf(railsTable(speedData([
+    crow("2026-12-07", "Tron"),
+    crow("2026-12-08", "Tron", [{ start: "2026-12-08T23:58:00Z", seconds: 300, inDay: 120 }]),
+    crow("2026-12-09", "Tron", [{ start: "2026-12-08T23:58:00Z", seconds: 300, inDay: 180 }, { start: "2026-12-09T14:03:10Z", seconds: 75, inDay: 75 }]),
+  ]), { open: "usdt-tron" }), "usdt-tron");
+  assert.equal((d.match(/<span class="sd /g) || []).length, 90);
+  assert.equal((d.match(/<span class="sd notRead"/g) || []).length, 87);
+  assert.equal((d.match(/<span class="sd clear"/g) || []).length, 1);
+  assert.equal((d.match(/<span class="sd outage"/g) || []).length, 2);
+  assert.match(d, /title="7 Dec 2026: no outage"/);
+  assert.match(d, /title="6 Dec 2026: not read"/);
+  assert.match(d, /role="img" aria-label="Last 90 days: 3 read, 2 with an outage, 87 not read"/);
+  assert.match(d, /<i class="sd notRead"><\/i>Not read/);
+  // each outage once, newest first, with date, start and length
+  const list = d.match(/<table class="out-list">[\s\S]*?<\/table>/)[0];
+  assert.deepEqual([...list.matchAll(/<tr><td>([^<]+)<\/td><td>([^<]+)<\/td><td class="r">([^<]+)<\/td><\/tr>/g)].map((m) => m.slice(1)), [["9 Dec 2026", "14:03 UTC", "1.3 min"], ["8 Dec 2026", "23:58 UTC", "5.0 min"]]);
+  assert.match(d, /Time until final, from chain rules<\/dt><dd>57 s<\/dd>/);
+  assert.match(d, /19 of the 27 block producers[^<]*<a href="https:\/\/developers\.tron\.network\/docs\/concensus"/);
+  assert.match(d, /Minutes without new blocks, 30 days<\/dt><dd>6\.3 min <small class="days">2 outages · 3 of 30 days read<\/small>/);
+});
+
+test("a chain with no day read says so in the detail, with no strip of clean days", () => {
+  const d = detailOf(railsTable(speedData([]), { open: "usdt-tron" }), "usdt-tron");
+  assert.equal((d.match(/<span class="sd notRead"/g) || []).length, 90);
+  assert.doesNotMatch(d, /<span class="sd (clear|outage)"/);
+  assert.doesNotMatch(d, /No outage on the days read/);
+  assert.match(d, /Minutes without new blocks, 90 days<\/dt><dd><span class="nm-cell"><b>Not measured<\/b>/);
+});
+
+test("the Arbitrum detail says how soon a transfer shows up, from the measured block time", () => {
+  const data = speedData([crow("2026-12-09", "Arbitrum", [], 0.25), crow("2026-12-08", "Arbitrum", [], 0.26), crow("2026-12-07", "Arbitrum", [], 0.25)]);
+  const d = detailOf(railsTable(data, { open: "usdc-arbitrum" }), "usdc-arbitrum");
+  assert.match(d, /A transfer shows up in a block in about 0\.25 s, the measured time between blocks\./);
+  assert.match(d, /Time between blocks, measured<\/dt><dd>0\.25 s <small class="days">median of 3 days<\/small>/);
+  assert.doesNotMatch(detailOf(railsTable(data, { open: "usdt-tron" }), "usdt-tron"), /shows up/);
+});
+
+test("outage minutes never show 0 for a real outage, nor 60 for a figure under the line", () => {
+  assert.equal(minutesText(0), "0 min");
+  assert.equal(minutesText(0.01), "0.1 min");
+  assert.equal(minutesText(59.97), "59.9 min");
+  assert.equal(minutesText(60), "60.0 min");
+  assert.equal(minutesText(1234.5), "1,234.5 min");
+});
+
+test("sorting by time until final and by outages keeps rails not measured last", () => {
+  const data = speedData([crow("2026-12-09", "Tron", [{ start: "2026-12-09T10:00:00Z", seconds: 90, inDay: 90 }]), crow("2026-12-09", "Arbitrum")]);
+  assert.deepEqual(order(railsTable(data, { sort: "final", dir: 1 })), ["usdt-tron", "usdc-arbitrum", "usdc-base"]);
+  assert.deepEqual(order(railsTable(data, { sort: "final", dir: -1 })), ["usdc-arbitrum", "usdt-tron", "usdc-base"]);
+  assert.deepEqual(order(railsTable(data, { sort: "outages", dir: 1 })), ["usdc-arbitrum", "usdt-tron", "usdc-base"]);
+  assert.deepEqual(order(railsTable(data, { sort: "outages", dir: -1 })), ["usdt-tron", "usdc-arbitrum", "usdc-base"]);
+});
+
+test("the data commit passes the chain rows to the merge as well", async () => {
+  const yml = await readFile(new URL(".github/workflows/daily.yml", ROOT), "utf8");
+  assert.match(yml, /node build\/merge-rows\.mjs "\$RUNNER_TEMP\/base\.jsonl" "\$RUNNER_TEMP\/ours\.jsonl" "\$RUNNER_TEMP\/chains-base\.jsonl" "\$RUNNER_TEMP\/chains-ours\.jsonl"/);
+  assert.match(yml, /git show HEAD:history\/chains\.jsonl/);
+});
+
+test("the Arbitrum detail says Not measured with a reason when its block time is not read", () => {
+  const d = detailOf(railsTable(speedData([]), { open: "usdc-arbitrum" }), "usdc-arbitrum");
+  assert.match(d, /How soon a transfer shows up: <span class="nm-cell"><b>Not measured<\/b><small>No day read yet/);
 });

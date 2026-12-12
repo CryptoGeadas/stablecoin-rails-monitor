@@ -31,7 +31,7 @@ export function runProblems({ status, steps }) {
   else if (!status) out.push(`The daily step stopped before it wrote its report (${steps.daily}). Chains read before that are kept.`);
   if (status) {
     if (status.error) out.push(`The daily step stopped (${status.day}): ${status.error}`);
-    for (const f of status.failed ?? []) out.push(`${f.chain}: not read for ${status.day}: ${f.reason}`);
+    for (const f of status.failed ?? []) out.push(`${f.chain}${f.part ? ` ${f.part}` : ""}: not read for ${status.day}: ${f.reason}`);
     for (const r of status.refused ?? []) out.push(`${r.rail}: not written for ${status.day}: ${r.reason}`);
     for (const g of status.gaps ?? []) if (g.day !== status.day) out.push(`${g.day}: still no data for ${g.rails.join(", ")}. Start the workflow by hand with this day to read it.`);
     if (steps.daily === "failure" && !(status.error || status.failed?.length || status.refused?.length)) out.push(`The daily step failed after it wrote its report (${status.day}).`);

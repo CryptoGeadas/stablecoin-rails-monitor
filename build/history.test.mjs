@@ -61,3 +61,22 @@ test("the rows a run added are the rows of its history that are new or changed s
   assert.deepEqual(addedRows(parseHistory(base), parseHistory(ours)).map((r) => [r.rail, r.median]), [["usdt-ethereum", 0.031], ["usdt-tron", 1.8]]);
   assert.deepEqual(addedRows(parseHistory(ours), parseHistory(ours)), []);
 });
+
+// ── chain rows: speed and outages, one row per chain per day (history/chains.jsonl) ───────
+import { mergeChainDay, serializeChainHistory, parseHistory as parseChains, addedChainRows } from "./history.mjs";
+const crow = (day, chain, outages = []) => ({ day, chain, blocks: 7200, blockSeconds: 12, outages });
+
+test("chain rows: the same day twice gives the same file; a day read again replaces only that chain and day", () => {
+  const day = [crow("2026-12-08", "Ethereum"), crow("2026-12-08", "Tron", [{ start: "2026-12-08T10:00:00Z", seconds: 90, inDay: 90 }])];
+  const once = serializeChainHistory(mergeChainDay([], day));
+  assert.equal(serializeChainHistory(mergeChainDay(parseChains(once), day)), once);
+  const next = mergeChainDay(parseChains(once), [crow("2026-12-08", "Tron")]);
+  assert.deepEqual(next.map((r) => [r.chain, r.outages.length]), [["Ethereum", 0], ["Tron", 0]]);
+  assert.match(once, /^\{"day":"2026-12-08","chain":"Ethereum","blocks":7200,"blockSeconds":12,"outages":\[\]\}\n/);
+});
+
+test("chain rows a run added are found again for the data commit", () => {
+  const base = [crow("2026-12-07", "Ethereum")];
+  const ours = mergeChainDay(base, [crow("2026-12-08", "Ethereum")]);
+  assert.deepEqual(addedChainRows(base, ours).map((r) => r.day), ["2026-12-08"]);
+});

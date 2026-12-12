@@ -44,3 +44,26 @@ export function checkRow(r, history, { jump = true } = {}) {
   }
   return null;
 }
+
+// A chain's speed and outage row for a day (outages.mjs, history/chains.jsonl): null when it
+// may be written, else the reason it may not.
+const DAY_S = 86_400;
+export function checkChainRow(r) {
+  const d0 = Date.parse(`${r?.day}T00:00:00Z`) / 1000;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r?.day ?? "") || !Number.isFinite(d0) || new Date(d0 * 1000).toISOString().slice(0, 10) !== r.day) return `bad day: ${r?.day}`;
+  if (typeof r.chain !== "string" || !r.chain) return "no chain";
+  if (!Number.isInteger(r.blocks) || r.blocks < 0 || r.blocks > 2_000_000) return `impossible value: block count ${r.blocks}`;
+  // null: not measurable that day (fewer than 2 blocks, or all in one second)
+  if (r.blockSeconds !== null && !(r.blocks >= 2 && Number.isFinite(r.blockSeconds) && r.blockSeconds > 0 && r.blockSeconds <= DAY_S)) return `impossible value: time between blocks ${r.blockSeconds} with ${r.blocks} blocks`;
+  if (!Array.isArray(r.outages)) return "no outages list (an empty list is a day without outages)";
+  let total = 0;
+  for (const o of r.outages) {
+    const t = Date.parse(o?.start) / 1000;
+    const fits = Math.min(t + o.seconds, d0 + DAY_S) - Math.max(t, d0); // its part inside the day
+    if (!Number.isFinite(t) || !(o.seconds > 60) || !(o.inDay > 0) || o.inDay > o.seconds || t >= d0 + DAY_S || t + o.seconds <= d0 || Math.abs(o.inDay - fits) > 0.01) return `impossible outage: ${JSON.stringify(o)}`;
+    total += o.inDay;
+  }
+  if (total > DAY_S + 0.01) return `impossible value: ${total} s of outages in one day`;
+  if (r.blocks === 0 && total < DAY_S - 0.01) return "no block in the day, but no outage over the whole day";
+  return null;
+}

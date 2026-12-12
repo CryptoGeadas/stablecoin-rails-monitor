@@ -9,9 +9,15 @@
 import { writeFile, mkdir, rename } from "node:fs/promises";
 import { dirname } from "node:path";
 import { feeStats, newWalletStats, stakedShare } from "./fees.mjs";
-import { readHistory, writeHistory, mergeDay } from "./history.mjs";
+import { join } from "node:path";
+import { readHistory, writeHistory, mergeDay, readChainHistory, writeChainHistory, mergeChainDay } from "./history.mjs";
 import { buildPageData } from "./publish.mjs";
-import { checkRow } from "./checks.mjs";
+import { checkRow, checkChainRow } from "./checks.mjs";
+
+// a chain's second part, next to its fees: speed and outages (readers with readSpeed)
+export const SPEED_PART = "speed and outages";
+// where the chain rows live: next to the rail history (history/chains.jsonl)
+export const chainsPathOf = (historyPath) => join(dirname(historyPath), "chains.jsonl");
 
 export const previousDay = (now) => new Date(Date.parse(new Date(now).toISOString().slice(0, 10) + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
 
@@ -38,37 +44,61 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 }
 
 // The whole daily run on files.
-//   runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, now, log, acceptJump })
-//     → { day, nothingToDo, read: [chain], rows, failed: [{ chain, reason }], refused: [{ rail, reason }],
-//         gaps: [{ day, rails }], data }
-//   • Reads only the chains with a rail missing for the day. When none is missing (the first slot
-//     already finished), it reads and writes nothing: nothingToDo. So the 11:17 slot, or a run
-//     started by hand, fills in what the 03:17 slot missed, whether it failed, was skipped or
-//     never ran.
-//   • Each chain is checked (checks.mjs) and saved as soon as it is read, so a job cut off later
+//   runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath?, now, log, acceptJump })
+//     → { day, nothingToDo, read: [chain], rows, chainRows, failed: [{ chain, part?, reason }],
+//         refused: [{ rail, reason }], gaps: [{ day, rails }], data }
+//   • A chain has two parts, read and saved on their own: its fees (one row per rail, in
+//     historyPath) and, for readers with readSpeed, its speed and outages (one row per chain, in
+//     chainsPath, next to it by default). Only the missing parts are read. When nothing is
+//     missing (the first slot already finished), it reads and writes nothing: nothingToDo. So
+//     the 11:17 slot, or a run started by hand, fills in what the 03:17 slot missed, whether it
+//     failed, was skipped or never ran.
+//   • Each part is checked (checks.mjs) and saved as soon as it is read, so a job cut off later
 //     keeps it. A refused row, or one whose save fails, is not written and is reported; the
-//     chain's other rails, and the other chains, are still written.
-//   • A chain that fails or is cut off gives no row: an incomplete day never enters the history,
-//     so it never reaches the figures or bands. The rail keeps its last good days.
-//   • gaps: the days in the GAP_DAYS before yesterday that a rail has no row for, after its first
-//     row (see historyGaps). Yesterday is left out: its slots may not have run yet. They are
-//     reported, so a day that both slots missed stays in the alert issue until it is read by hand.
+//     chain's other rows, and the other chains, are still written.
+//   • A part that fails or is cut off gives no row: an incomplete day never enters the history,
+//     so it never reaches the figures or bands, and a day without a chain row is "not read",
+//     never a day without outages. The rail keeps its last good days.
+//   • gaps: the days in the GAP_DAYS before yesterday that a rail, or a chain's speed and
+//     outages, has no row for, after its first row (see historyGaps). Yesterday is left out: its
+//     slots may not have run yet. They are reported, so a day that both slots missed stays in
+//     the alert issue until it is read by hand.
 //   • acceptJump: rail ids whose very large jump the owner has checked and accepts (a real change
 //     in fees); every other check still applies.
 //   • A day that has not ended yet is refused. A broken history stops the run before any read.
 export const GAP_DAYS = 7;
-export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, now = Date.now(), log = console, acceptJump = [] }) {
+export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [] }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Error(`not a day: "${day}"`);
   if (day > previousDay(now)) throw new Error(`${day} has not ended yet (last full UTC day: ${previousDay(now)})`);
   let history = await readHistory(historyPath);
+  let chainHistory = await readChainHistory(chainsPath);
   if (!history.length) log.warn?.("::warning::the history is empty: starting a new one");
-  let data = buildPageData({ rails, history, now }); // a broken history stops the run before any read
+  let data = buildPageData({ rails, history, chainHistory, now }); // a broken history stops the run before any read
   const have = new Set(history.filter((r) => r.day === day).map((r) => r.rail));
-  const todo = readers.filter((r) => r.rails.some(({ id }) => !have.has(id)));
-  const rows = [], failed = [], refused = [];
-  if (!todo.length) log.log(`${day} is complete: every rail has its row. Nothing to read.`);
+  const haveChain = new Set(chainHistory.filter((r) => r.day === day).map((r) => r.chain));
+  const needFees = (r) => r.rails.some(({ id }) => !have.has(id));
+  const needSpeed = (r) => typeof r.readSpeed === "function" && !haveChain.has(r.chain);
+  const todo = readers.filter((r) => needFees(r) || needSpeed(r));
+  const rows = [], chainRows = [], failed = [], refused = [];
+  if (!todo.length) log.log(`${day} is complete: every rail and chain has its row. Nothing to read.`);
+  // one save at a time, each on the history as the last save left it; a failed save refuses
+  // only that part's rows
   let saving = Promise.resolve();
-  await Promise.all(todo.map(async (reader) => {
+  const save = (what, rowsToSave, chainRowsToSave) => {
+    saving = saving.then(async () => {
+      try {
+        ({ history, chainHistory, data } = await saveRows({ rows: rowsToSave, chainRows: chainRowsToSave, rails, historyPath, latestPath, chainsPath, now, history, chainHistory }));
+        rows.push(...rowsToSave);
+        chainRows.push(...chainRowsToSave);
+      } catch (e) {
+        for (const g of rowsToSave) refused.push({ rail: g.rail, reason: `not saved: ${e.message}` });
+        for (const g of chainRowsToSave) refused.push({ rail: `${g.chain} ${SPEED_PART}`, reason: `not saved: ${e.message}` });
+        log.error(`${what}: NOT WRITTEN for ${day}: ${e.message}`);
+      }
+    });
+    return saving;
+  };
+  async function fees(reader) {
     const r = await runDay({ day, readers: [reader], portal, priceOf, log });
     failed.push(...r.failed);
     const good = r.rows.filter((row) => {
@@ -76,23 +106,36 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
       if (why) { refused.push({ rail: row.rail, reason: why }); log.error(`${row.rail}: NOT WRITTEN for ${day}: ${why}`); }
       return !why;
     });
-    if (!good.length) return;
-    // one save at a time, each on the history as the last save left it; a failed save refuses
-    // only this chain's rows
-    saving = saving.then(async () => {
-      try {
-        ({ history, data } = await saveRows({ rows: good, rails, historyPath, latestPath, now, history }));
-        rows.push(...good);
-      } catch (e) {
-        for (const g of good) refused.push({ rail: g.rail, reason: `not saved: ${e.message}` });
-        log.error(`${reader.chain}: NOT WRITTEN for ${day}: ${e.message}`);
-      }
-    });
-    await saving;
-  }));
+    if (good.length) await save(reader.chain, good, []);
+  }
+  async function speed(reader) {
+    const t0 = Date.now();
+    let row;
+    try {
+      const { blocks, blockSeconds, outages } = await reader.readSpeed({ day, portal });
+      row = { day, chain: reader.chain, blocks, blockSeconds, outages };
+    } catch (e) {
+      failed.push({ chain: reader.chain, part: SPEED_PART, reason: e.message });
+      log.error(`${reader.chain} ${SPEED_PART}: NOT READ for ${day}: ${e.message}`);
+      return;
+    }
+    const why = checkChainRow(row);
+    if (why) { refused.push({ rail: `${reader.chain} ${SPEED_PART}`, reason: why }); log.error(`${reader.chain} ${SPEED_PART}: NOT WRITTEN for ${day}: ${why}`); return; }
+    log.log(`${reader.chain} ${SPEED_PART}: ${row.blocks} blocks, ${row.blockSeconds} s between blocks, ${row.outages.length} outages (${Math.round(row.outages.reduce((s, o) => s + o.inDay, 0) / 6) / 10} min) · ${Math.round((Date.now() - t0) / 1000)} s`);
+    await save(`${reader.chain} ${SPEED_PART}`, [], [row]);
+  }
+  await Promise.all(todo.flatMap((reader) => [needFees(reader) ? fees(reader) : null, needSpeed(reader) ? speed(reader) : null].filter(Boolean)));
   const order = readers.flatMap((r) => r.rails.map((x) => x.id));
   rows.sort((a, b) => order.indexOf(a.rail) - order.indexOf(b.rail));
-  return { day, nothingToDo: !todo.length, read: todo.map((r) => r.chain), rows, failed, refused, gaps: historyGaps(history, rails, shiftDay(previousDay(now), -1)), data };
+  const last = shiftDay(previousDay(now), -1);
+  const speedGaps = historyGaps(chainHistory.map((r) => ({ day: r.day, rail: `${r.chain} ${SPEED_PART}` })), readers.filter((r) => typeof r.readSpeed === "function").map((r) => ({ id: `${r.chain} ${SPEED_PART}` })), last);
+  const gaps = historyGaps(history, rails, last);
+  for (const g of speedGaps) {
+    const same = gaps.find((x) => x.day === g.day);
+    if (same) same.rails.push(...g.rails); else gaps.push(g);
+  }
+  gaps.sort((a, b) => (a.day < b.day ? -1 : 1));
+  return { day, nothingToDo: !todo.length, read: todo.map((r) => r.chain), rows, chainRows, failed, refused, gaps, data };
 }
 
 // The days from GAP_DAYS before `last` up to `last` on which a rail has no row, counted only from
@@ -110,18 +153,22 @@ export function historyGaps(history, rails, last) {
   return out;
 }
 
-// Adds rows to the history on file (in place of any row of the same day and rail) and rewrites
-// the page data from it. Checks everything before writing anything.
-//   saveRows({ rows, rails, historyPath, latestPath, now, history? }) → { history, data }
-// history: the rows already on file, if the caller has them; else the file is read. The data
-// commit uses this to add its run's rows to a main branch that moved while the job ran.
-export async function saveRows({ rows, rails, historyPath, latestPath, now = Date.now(), history }) {
+// Adds rows to the history on file (in place of any row of the same day and rail, or day and
+// chain) and rewrites the page data from it. Checks everything before writing anything.
+//   saveRows({ rows, chainRows?, rails, historyPath, latestPath, chainsPath?, now, history?, chainHistory? })
+//     → { history, chainHistory, data }
+// history / chainHistory: the rows already on file, if the caller has them; else the files are
+// read. The data commit uses this to add its run's rows to a main branch that moved while the
+// job ran. A file is only rewritten when it has rows to add.
+export async function saveRows({ rows, chainRows = [], rails, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), history, chainHistory }) {
   const merged = mergeDay(history ?? (await readHistory(historyPath)), rows);
-  const data = buildPageData({ rails, history: merged, now }); // checks every row before anything is written
-  await writeHistory(historyPath, merged);
+  const mergedChains = mergeChainDay(chainHistory ?? (await readChainHistory(chainsPath)), chainRows);
+  const data = buildPageData({ rails, history: merged, chainHistory: mergedChains, now }); // checks every row before anything is written
+  if (rows.length || !history) await writeHistory(historyPath, merged);
+  if (chainRows.length) await writeChainHistory(chainsPath, mergedChains);
   await mkdir(dirname(latestPath), { recursive: true });
   // a new file put in place in one step: a job stopped part-way never leaves a cut-off file
   await writeFile(`${latestPath}.tmp`, JSON.stringify(data, null, 1) + "\n");
   await rename(`${latestPath}.tmp`, latestPath);
-  return { history: merged, data };
+  return { history: merged, chainHistory: mergedChains, data };
 }

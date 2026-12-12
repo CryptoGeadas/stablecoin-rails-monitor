@@ -15,12 +15,71 @@
 //   up to the latest day in the history, with the number of days used. Every row is checked
 //   first: one broken row stops the publish, so a broken source cannot publish nonsense.
 //   The output holds totals only.
+//
+// Speed and outages (chainHistory: the chain rows of history/chains.jsonl, see outages.mjs):
+//   final = { seconds, over?, text, band, label, from: "chain rules", rule, source } from
+//     finality.mjs, or { notMeasured: reason } for a chain without one yet
+//   blockTime = { seconds, days }: the median of the measured daily time between blocks over
+//     the last WINDOW_DAYS days, or { notMeasured: reason }
+//   showsUp: true on chains whose detail also says how soon a transfer shows up (finality.mjs)
+//   outages (rails with outages: true; else { notMeasured: reason }) =
+//     { days90: { minutes, count, daysRead, band?, label? }, days30: { minutes, count, daysRead },
+//       strip: [{ day, state: "clear" | "outage" | "notRead", minutes? }] (OUTAGE_DAYS days, oldest first),
+//       list: [{ day, start: "HH:MM UTC", minutes }] (newest first) }
+//     A day without a chain row was not read: it counts in neither the minutes nor the days
+//     read, and never as a day without outages. minutes and count are null with no day read.
+//     The band only comes with all OUTAGE_DAYS days read. An outage that crosses midnight is
+//     listed and counted once, with its minutes split between the two days.
 
 import { quantile, MIN_TRANSFERS } from "./fees.mjs";
+import { FINALITY, SHOWS_UP, finalBand, finalText } from "./finality.mjs";
+import { checkChainRow } from "./checks.mjs";
 
 export const WINDOW_DAYS = 30;
 export const COST_LINES = { good: 0.01, weak: 1 }; // under $0.01 good, over $1 weak
 export const BAND_LABELS = { good: "Good", middle: "Middle", weak: "Weak" };
+
+export const OUTAGE_DAYS = 90;
+// minutes without new blocks in 90 days: 0 good, more than 0 and under 60 middle, 60 or more weak
+export const outageBand = (minutes) => (minutes === 0 ? "good" : minutes < 60 ? "middle" : "weak");
+const r3 = (x) => Math.round(x * 1000) / 1000;
+
+function finalOf(chain) {
+  const f = FINALITY[chain];
+  if (!f) return { notMeasured: "The time until final for this chain is not added yet." };
+  const band = finalBand(f);
+  return { seconds: f.seconds, ...(f.over ? { over: true } : {}), text: finalText(f), band, label: BAND_LABELS[band], from: "chain rules", rule: f.rule, source: f.source };
+}
+
+function outageWindow(rows, from, to) {
+  const inWin = rows.filter((r) => r.day >= from && r.day <= to);
+  if (!inWin.length) return { minutes: null, count: null, daysRead: 0 };
+  const seconds = inWin.reduce((s, r) => s + r.outages.reduce((t, o) => t + o.inDay, 0), 0);
+  // minutes kept precise: the band is set on the exact figure, the page rounds for display
+  return { minutes: r3(seconds / 60), count: new Set(inWin.flatMap((r) => r.outages.map((o) => o.start))).size, daysRead: inWin.length };
+}
+
+function outagesOf(rows, lastDay) {
+  if (!lastDay) return { days90: { minutes: null, count: null, daysRead: 0 }, days30: { minutes: null, count: null, daysRead: 0 }, strip: [], list: [] };
+  const from90 = shift(lastDay, -(OUTAGE_DAYS - 1)), from30 = shift(lastDay, -(WINDOW_DAYS - 1));
+  const days90 = outageWindow(rows, from90, lastDay);
+  if (days90.daysRead === OUTAGE_DAYS) { const band = outageBand(days90.minutes); Object.assign(days90, { band, label: BAND_LABELS[band] }); }
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+  const strip = Array.from({ length: OUTAGE_DAYS }, (_, i) => {
+    const day = shift(from90, i), r = byDay.get(day);
+    if (!r) return { day, state: "notRead" };
+    const minutes = r3(r.outages.reduce((t, o) => t + o.inDay, 0) / 60);
+    return { day, state: r.outages.length ? "outage" : "clear", minutes };
+  });
+  const seen = new Map();
+  for (const r of rows) if (r.day >= from90 && r.day <= lastDay) for (const o of r.outages) seen.set(o.start, o);
+  // an outage that started before the window is listed on the window's first day, from 00:00
+  const list = [...seen.values()].sort((a, b) => (a.start < b.start ? 1 : -1)).map((o) => {
+    const before = o.start.slice(0, 10) < from90;
+    return { day: before ? from90 : o.start.slice(0, 10), start: before ? "before 00:00 UTC" : `${o.start.slice(11, 16)} UTC`, minutes: r3(o.seconds / 60) };
+  });
+  return { days90, days30: outageWindow(rows, from30, lastDay), strip, list };
+}
 
 export const costBand = (usd) => (usd < COST_LINES.good ? "good" : usd <= COST_LINES.weak ? "middle" : "weak");
 
@@ -68,18 +127,26 @@ function newWalletCost(measuresNewWallet, rows) {
   return { notMeasured: "New wallets were not measured on the days read." };
 }
 
-export function buildPageData({ rails, history, now }) {
+export function buildPageData({ rails, history, chainHistory = [], now }) {
   history.forEach(check);
+  chainHistory.forEach((r, i) => { const why = checkChainRow(r); if (why) throw new Error(`chain row ${i + 1} (${r?.day} ${r?.chain}): ${why}`); });
   const burnRails = new Set(rails.filter((r) => r.burnPrice).map((r) => r.id));
   history.forEach((r, i) => checkShare(r, i, burnRails));
   const dataDay = history.reduce((m, r) => (m === null || r.day > m ? r.day : m), null);
+  // the outage window ends on the data day, like the cost; with no rail row yet, on the latest chain row
+  const lastDay = dataDay ?? chainHistory.reduce((m, r) => (m === null || r.day > m ? r.day : m), null);
   const from = dataDay && shift(dataDay, -(WINDOW_DAYS - 1));
   return {
     generatedAt: new Date(now).toISOString(),
     dataDay,
     windowDays: WINDOW_DAYS,
-    bands: { cost: { good: "under $0.01", middle: "$0.01 to $1", weak: "over $1" } },
-    rails: rails.map(({ id, chain, coin, measuresNewWallet, burnPrice }) => {
+    bands: {
+      cost: { good: "under $0.01", middle: "$0.01 to $1", weak: "over $1" },
+      final: { good: "under 2 min", middle: "2 to 15 min", weak: "over 15 min" },
+      outages: { good: "0 minutes", middle: "more than 0 and under 60 minutes", weak: "60 minutes or more" },
+    },
+    outageDays: OUTAGE_DAYS,
+    rails: rails.map(({ id, chain, coin, measuresNewWallet, burnPrice, outages }) => {
       const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
       const measured = rows.filter((r) => r.median !== null);
       const latest = rows.at(-1);
@@ -103,6 +170,16 @@ export function buildPageData({ rails, history, now }) {
       // the count is for the data day only; a rail not read that day has no count
       const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
       if (burnPrice) out.fullPrice = fullPrice(rows);
+      out.final = finalOf(chain);
+      const chainRows = chainHistory.filter((r) => r.chain === chain && r.day <= lastDay).sort((a, b) => (a.day < b.day ? -1 : 1));
+      const timed = chainRows.filter((r) => r.day >= shift(lastDay, -(WINDOW_DAYS - 1)) && r.blockSeconds != null);
+      out.blockTime = !outages
+        ? { notMeasured: "Block times on this chain are not read yet." }
+        : timed.length
+          ? { seconds: r3(quantile(timed.map((r) => r.blockSeconds), 0.5)), days: timed.length }
+          : { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
+      if (SHOWS_UP.includes(chain)) out.showsUp = true;
+      out.outages = outages ? outagesOf(chainRows, lastDay) : { notMeasured: "Outages on this chain are not read yet." };
       return out;
     }),
   };

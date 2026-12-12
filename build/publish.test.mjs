@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { costBand, BAND_LABELS, buildPageData, WINDOW_DAYS } from "./publish.mjs";
-import { serializeHistory, mergeDay } from "./history.mjs";
+import { serializeHistory, mergeDay, serializeChainHistory } from "./history.mjs";
 
 const RAILS = [{ id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-ethereum", chain: "Ethereum", coin: "USDC" }];
 const NOW = Date.parse("2026-12-10T03:30:00Z");
@@ -63,11 +63,12 @@ test("published data holds totals only: no addresses, no transaction hashes, no 
   // even if a reader one day leaks extra fields into its rows, they never reach the page or the history
   const leak = { to: "0xdac17f958d2ee523a2206206994597c13d831ec7", hash: "0x" + "ab".repeat(32), from: "0x" + "cd".repeat(20) };
   const history = [{ ...row("2026-12-09", "usdt-ethereum", 0.03), ...leak }, { ...row("2026-12-09", "usdc-ethereum", 0.016), ...leak }];
-  const d = buildPageData({ rails: RAILS, history, now: NOW });
-  const text = JSON.stringify(d) + serializeHistory(mergeDay([], history));
+  const chainHistory = [{ day: "2026-12-09", chain: "Ethereum", blocks: 7200, blockSeconds: 12, outages: [{ start: "2026-12-09T10:00:00Z", seconds: 90, inDay: 90, block: 21962149, ...leak }], ...leak }];
+  const d = buildPageData({ rails: RAILS.map((r) => ({ ...r, outages: true })), history, chainHistory, now: NOW });
+  const text = JSON.stringify(d) + serializeHistory(mergeDay([], history)) + serializeChainHistory(chainHistory);
   assert.doesNotMatch(text, /0x[0-9a-fA-F]{40}/);
-  assert.doesNotMatch(text, /score/i);
-  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["chain", "coin", "cost", "high", "id", "lastDay", "latest", "newWallet", "transfers"]);
+  assert.doesNotMatch(text, /score|21962149/i);
+  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["blockTime", "chain", "coin", "cost", "final", "high", "id", "lastDay", "latest", "newWallet", "outages", "transfers"]);
 });
 
 test("a rail not read on the latest day keeps its figures but has no count for that day", () => {
@@ -161,4 +162,113 @@ test("a Tron row with enough transfers but no share, or a share on another rail,
 test("a share from before the 30-day window is left out", () => {
   const t = tronOf([tron(shift("2026-12-09", -WINDOW_DAYS), 1.8, 3.5, 0.5), tron("2026-12-09", 1.83, 3.61, 0.91)]);
   assert.deepEqual(t.fullPrice, { stakedShare: 0.91, days: 1 });
+});
+
+// ── speed and outages ──────────────────────────────────────────────────────────────────
+import { outageBand, OUTAGE_DAYS } from "./publish.mjs";
+const CRAILS = [{ id: "usdt-tron", chain: "Tron", coin: "USDT", outages: true }, { id: "usdc-base", chain: "Base", coin: "USDC" }, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true }];
+const crow = (day, chain, outages = [], blockSeconds = 3) => ({ day, chain, blocks: 28_800, blockSeconds, outages });
+const page = (chainHistory, history = [row("2026-12-09", "usdt-tron", 1.8)]) => buildPageData({ rails: CRAILS, history, chainHistory, now: NOW });
+const tronRail = (d) => d.rails.find((r) => r.id === "usdt-tron");
+
+test("the outage band is right at 0 and around 60 minutes", () => {
+  assert.equal(outageBand(0), "good");
+  assert.equal(outageBand(0.01), "middle");
+  assert.equal(outageBand(59.99), "middle");
+  assert.equal(outageBand(60), "weak");
+  assert.equal(OUTAGE_DAYS, 90);
+});
+
+test("time until final comes from chain rules, with its source link, and is labelled so", () => {
+  const d = page([]);
+  assert.deepEqual(tronRail(d).final, { seconds: 57, text: "57 s", band: "good", label: "Good", from: "chain rules", rule: tronRail(d).final.rule, source: "https://developers.tron.network/docs/concensus" });
+  const arb = d.rails.find((r) => r.id === "usdc-arbitrum").final;
+  assert.equal(arb.text, "Over 15 min");
+  assert.equal(arb.band, "weak");
+  assert.equal(arb.from, "chain rules");
+  assert.match(d.rails.find((r) => r.id === "usdc-base").final.notMeasured, /not added yet/);
+  assert.deepEqual(d.bands.final, { good: "under 2 min", middle: "2 to 15 min", weak: "over 15 min" });
+  assert.deepEqual(d.bands.outages, { good: "0 minutes", middle: "more than 0 and under 60 minutes", weak: "60 minutes or more" });
+});
+
+test("with fewer than 90 complete days, outages give minutes and days read, and no band", () => {
+  const d = page([crow("2026-12-08", "Tron"), crow("2026-12-09", "Tron", [{ start: "2026-12-09T10:00:00Z", seconds: 90, inDay: 90 }])]);
+  const o = tronRail(d).outages;
+  assert.deepEqual(o.days90, { minutes: 1.5, count: 1, daysRead: 2 });
+  assert.deepEqual(o.days30, { minutes: 1.5, count: 1, daysRead: 2 });
+  assert.equal(o.strip.length, 90);
+  assert.deepEqual(o.strip.at(-1), { day: "2026-12-09", state: "outage", minutes: 1.5 });
+  assert.deepEqual(o.strip.at(-2), { day: "2026-12-08", state: "clear", minutes: 0 });
+  assert.deepEqual(o.strip.at(-3), { day: "2026-12-07", state: "notRead" });
+  assert.deepEqual(o.list, [{ day: "2026-12-09", start: "10:00 UTC", minutes: 1.5 }]);
+});
+
+test("with 90 complete days, the outage figure gets its band", () => {
+  const all = Array.from({ length: 90 }, (_, i) => crow(shift("2026-12-09", -i), "Tron"));
+  assert.deepEqual(tronRail(page(all)).outages.days90, { minutes: 0, count: 0, daysRead: 90, band: "good", label: "Good" });
+  all[5] = crow(all[5].day, "Tron", [{ start: `${all[5].day}T03:00:00Z`, seconds: 3_600, inDay: 3_600 }]);
+  assert.deepEqual(tronRail(page(all)).outages.days90, { minutes: 60, count: 1, daysRead: 90, band: "weak", label: "Weak" });
+  assert.equal(tronRail(page(all)).outages.days30.minutes, 60);
+  // a day missing in the 90: no band, even though 89 days are clean
+  assert.equal(tronRail(page(all.filter((_, i) => i !== 40))).outages.days90.band, undefined);
+});
+
+test("an outage that crosses midnight counts once, its minutes split between the two days", () => {
+  const d = page([
+    crow("2026-12-08", "Tron", [{ start: "2026-12-08T23:58:00Z", seconds: 300, inDay: 120 }]),
+    crow("2026-12-09", "Tron", [{ start: "2026-12-08T23:58:00Z", seconds: 300, inDay: 180 }]),
+  ]);
+  const o = tronRail(d).outages;
+  assert.deepEqual(o.days90, { minutes: 5, count: 1, daysRead: 2 });
+  assert.deepEqual(o.strip.slice(-2).map((x) => x.minutes), [2, 3]);
+  assert.deepEqual(o.list, [{ day: "2026-12-08", start: "23:58 UTC", minutes: 5 }]);
+});
+
+test("a day not read is never a day without outages", () => {
+  const d = page([]);
+  assert.deepEqual(tronRail(d).outages.days90, { minutes: null, count: null, daysRead: 0 });
+  assert.ok(tronRail(d).outages.strip.every((x) => x.state === "notRead"));
+  assert.match(d.rails.find((r) => r.id === "usdc-base").outages.notMeasured, /not read yet/);
+});
+
+test("the measured time between blocks is the median of the daily figures, and Arbitrum says how soon a transfer shows up", () => {
+  const d = page([crow("2026-12-08", "Arbitrum", [], 0.25), crow("2026-12-09", "Arbitrum", [], 0.26), crow("2026-12-07", "Arbitrum", [], 0.24)]);
+  const arb = d.rails.find((r) => r.id === "usdc-arbitrum");
+  assert.deepEqual(arb.blockTime, { seconds: 0.25, days: 3 });
+  assert.equal(arb.showsUp, true);
+  assert.equal(tronRail(d).showsUp, undefined);
+  assert.match(tronRail(d).blockTime.notMeasured, /\w/);
+});
+
+test("a broken chain row stops the publish", () => {
+  assert.throws(() => page([crow("2026-12-09", "Tron", [{ start: "2026-12-09T10:00:00Z", seconds: 30, inDay: 30 }])]), /chain row/);
+});
+
+test("the 90-day band is set on the exact minutes: 3599 s is Middle, 3600 s is Weak", () => {
+  const days = (sec) => Array.from({ length: 90 }, (_, i) => crow(shift("2026-12-09", -i), "Tron", i === 3 ? [{ start: `${shift("2026-12-09", -3)}T05:00:00Z`, seconds: sec, inDay: sec }] : []));
+  assert.equal(tronRail(page(days(3599))).outages.days90.band, "middle");
+  assert.ok(tronRail(page(days(3599))).outages.days90.minutes < 60);
+  assert.equal(tronRail(page(days(3600))).outages.days90.band, "weak");
+  // 2 s of a real outage is not 0
+  assert.equal(tronRail(page(days(62).map((r, i) => (i === 3 ? { ...r, outages: [{ start: `${r.day}T23:59:58Z`, seconds: 62, inDay: 2 }] } : r)))).outages.days90.band, "middle");
+});
+
+test("an outage that started before the 90-day window is listed on the window's first day", () => {
+  const first = shift("2026-12-09", -89);
+  const o = tronRail(page([crow(first, "Tron", [{ start: `${shift(first, -1)}T23:58:00Z`, seconds: 300, inDay: 180 }])])).outages;
+  assert.deepEqual(o.list, [{ day: first, start: "before 00:00 UTC", minutes: 5 }]);
+  assert.equal(o.days90.minutes, 3, "only its part inside the window counts");
+});
+
+test("the outage window ends on the data day, like the cost", () => {
+  const o = tronRail(page([crow("2026-12-09", "Tron"), crow("2026-12-10", "Tron")])).outages;
+  assert.equal(o.strip.at(-1).day, "2026-12-09");
+});
+
+test("every chain with outages has its time until final from chain rules, with a source", () => {
+  const rails = ["Ethereum", "Tron", "BNB Chain", "Arbitrum"].map((chain, i) => ({ id: `r${i}`, chain, coin: "USDT", outages: true }));
+  for (const r of buildPageData({ rails, history: [], now: NOW }).rails) {
+    assert.equal(r.final.from, "chain rules", r.chain);
+    assert.match(r.final.source, /^https:\/\//, r.chain);
+  }
 });

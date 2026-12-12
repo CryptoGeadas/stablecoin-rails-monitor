@@ -114,3 +114,8 @@ test("a real daily run with a failed chain and a refused rail gives one problem 
   assert.match(p[0], /^Tron: not read for 2026-12-09: SQD Portal 529/);
   assert.match(p[1], /^usdc-ethereum: not written for 2026-12-09: empty samples/);
 });
+
+test("a failed speed and outage read names its part", () => {
+  const p = runProblems({ status: { ...clean, failed: [{ chain: "BNB Chain", part: "speed and outages", reason: "SQD Portal 0 out_of_time" }] }, steps: { ...ok, daily: "failure" } });
+  assert.deepEqual(p, ["BNB Chain speed and outages: not read for 2026-12-10: SQD Portal 0 out_of_time"]);
+});

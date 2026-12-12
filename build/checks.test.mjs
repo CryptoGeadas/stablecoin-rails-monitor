@@ -54,3 +54,31 @@ test("only the rail's last JUMP_DAYS days count for a jump", () => {
   const recent = Array.from({ length: JUMP_DAYS }, (_, i) => row(`2026-12-0${1 + i}`, 0.02));
   assert.equal(checkRow(row("2026-12-09", 0.03), [...old, ...recent]), null);
 });
+
+// ── chain rows (speed and outages) ──
+import { checkChainRow } from "./checks.mjs";
+const chainRow = (extra = {}) => ({ day: "2026-12-09", chain: "Ethereum", blocks: 7200, blockSeconds: 12, outages: [], ...extra });
+
+test("a chain row with a normal day, or a real outage, passes", () => {
+  assert.equal(checkChainRow(chainRow()), null);
+  assert.equal(checkChainRow(chainRow({ outages: [{ start: "2026-12-09T10:00:00Z", seconds: 61, inDay: 61 }] })), null);
+  // an outage that started the day before: only its part in this day counts here
+  assert.equal(checkChainRow(chainRow({ outages: [{ start: "2026-12-08T23:58:00Z", seconds: 300, inDay: 180 }] })), null);
+  // a day without any block is one outage over the whole day
+  assert.equal(checkChainRow(chainRow({ blocks: 0, blockSeconds: null, outages: [{ start: "2026-12-08T23:59:57Z", seconds: 86_410, inDay: 86_400 }] })), null);
+});
+
+test("impossible chain rows are refused", () => {
+  assert.match(checkChainRow(chainRow({ blocks: -1 })), /block count/);
+  assert.match(checkChainRow(chainRow({ blockSeconds: 0 })), /time between blocks/);
+  assert.equal(checkChainRow(chainRow({ blockSeconds: null })), null, "not measurable that day (all blocks in one second)");
+  assert.match(checkChainRow(chainRow({ blocks: 1, blockSeconds: 12 })), /time between blocks/);
+  assert.match(checkChainRow(chainRow({ outages: [{ start: "2026-12-08T23:58:00Z", seconds: 300, inDay: 300 }] })), /outage/, "only 180 s of it fall in the day");
+  assert.match(checkChainRow(chainRow({ outages: null })), /outages/);
+  assert.match(checkChainRow(chainRow({ outages: [{ start: "2026-12-09T10:00:00Z", seconds: 60, inDay: 60 }] })), /outage/);
+  assert.match(checkChainRow(chainRow({ outages: [{ start: "2026-12-09T10:00:00Z", seconds: 90, inDay: 91 }] })), /outage/);
+  assert.match(checkChainRow(chainRow({ outages: [{ start: "2026-12-10T00:00:00Z", seconds: 90, inDay: 90 }] })), /outage/);
+  assert.match(checkChainRow(chainRow({ outages: [{ start: "not a time", seconds: 90, inDay: 90 }] })), /outage/);
+  assert.match(checkChainRow(chainRow({ blocks: 0, blockSeconds: null, outages: [] })), /no block/);
+  assert.match(checkChainRow(chainRow({ day: "2026-13-01" })), /day/);
+});
