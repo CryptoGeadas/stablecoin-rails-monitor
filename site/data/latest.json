@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-11T21:24:06.240Z",
- "dataDay": "2026-12-10",
+ "generatedAt": "2026-12-12T18:31:31.011Z",
+ "dataDay": "2026-12-11",
  "windowDays": 30,
  "bands": {
   "cost": {
@@ -14,49 +14,49 @@
    "id": "usdt-ethereum",
    "chain": "Ethereum",
    "coin": "USDT",
-   "lastDay": "2026-12-10",
+   "lastDay": "2026-12-11",
    "cost": {
     "usd": 0.020843984807542366,
     "band": "middle",
     "label": "Middle",
-    "days": 2
+    "days": 3
    },
    "high": {
     "usd": 0.12644267716575902,
-    "days": 2
+    "days": 3
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-10",
-    "usd": 0.020843984807542366
+    "day": "2026-12-11",
+    "usd": 0.01600879473238102
    },
-   "transfers": 19513
+   "transfers": 20902
   },
   {
    "id": "usdc-ethereum",
    "chain": "Ethereum",
    "coin": "USDC",
-   "lastDay": "2026-12-10",
+   "lastDay": "2026-12-11",
    "cost": {
     "usd": 0.01679073382338128,
     "band": "middle",
     "label": "Middle",
-    "days": 2
+    "days": 3
    },
    "high": {
     "usd": 0.12956366094530197,
-    "days": 2
+    "days": 3
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-10",
-    "usd": 0.01679073382338128
+    "day": "2026-12-11",
+    "usd": 0.0149348069947217
    },
-   "transfers": 8145
+   "transfers": 8772
   },
   {
    "id": "usdt-bnb",
@@ -80,134 +80,134 @@
     "day": "2026-12-10",
     "usd": 0.0007712826009937279
    },
-   "transfers": 134595
+   "transfers": null
   },
   {
    "id": "usdc-arbitrum",
    "chain": "Arbitrum",
    "coin": "USDC",
-   "lastDay": "2026-12-10",
+   "lastDay": "2026-12-11",
    "cost": {
     "usd": 0.0013856940368342033,
     "band": "good",
     "label": "Good",
-    "days": 2
+    "days": 3
    },
    "high": {
     "usd": 0.001997893694867655,
-    "days": 2
+    "days": 3
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-10",
-    "usd": 0.0013856940368342033
+    "day": "2026-12-11",
+    "usd": 0.0013472175434286193
    },
-   "transfers": 2206
+   "transfers": 2132
   },
   {
    "id": "usdc-base",
    "chain": "Base",
    "coin": "USDC",
-   "lastDay": "2026-12-10",
+   "lastDay": "2026-12-11",
    "cost": {
-    "usd": 0.0003653214501573277,
+    "usd": 0.0003844085615117351,
     "band": "good",
     "label": "Good",
-    "days": 2
+    "days": 3
    },
    "high": {
-    "usd": 0.0004890126956801063,
-    "days": 2
+    "usd": 0.0007258801586197264,
+    "days": 3
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-10",
-    "usd": 0.0003653214501573277
+    "day": "2026-12-11",
+    "usd": 0.0003844085615117351
    },
-   "transfers": 17099
+   "transfers": 13288
   },
   {
    "id": "usdt-tron",
    "chain": "Tron",
    "coin": "USDT",
-   "lastDay": "2026-12-10",
+   "lastDay": "2026-12-11",
    "cost": {
-    "usd": 1.836353144696066,
+    "usd": 1.8269196559852834,
     "band": "weak",
     "label": "Weak",
-    "days": 1
+    "days": 2
    },
    "high": {
-    "usd": 1.836353144696066,
-    "days": 1
+    "usd": 1.8269196559852834,
+    "days": 2
    },
    "newWallet": {
-    "usd": 3.625668971815581,
-    "days": 1
+    "usd": 3.6070436287472036,
+    "days": 2
    },
    "latest": {
-    "day": "2026-12-10",
-    "usd": 1.836353144696066
+    "day": "2026-12-11",
+    "usd": 1.8269196559852834
    },
-   "transfers": 168715,
+   "transfers": 163810,
    "fullPrice": {
     "stakedShare": 0.9218392858822534,
-    "days": 1
+    "days": 2
    }
   },
   {
    "id": "usdt-solana",
    "chain": "Solana",
    "coin": "USDT",
-   "lastDay": "2026-12-10",
+   "lastDay": "2026-12-11",
    "cost": {
     "usd": 0.0005997190720252489,
     "band": "good",
     "label": "Good",
-    "days": 2
+    "days": 3
    },
    "high": {
-    "usd": 0.004581913682180104,
-    "days": 2
+    "usd": 0.004590701969549633,
+    "days": 3
    },
    "newWallet": {
     "usd": 0.04593638190038197,
-    "days": 2
+    "days": 3
    },
    "latest": {
-    "day": "2026-12-10",
-    "usd": 0.0005997190720252489
+    "day": "2026-12-11",
+    "usd": 0.00037328382999415313
    },
-   "transfers": 1145
+   "transfers": 1217
   },
   {
    "id": "usdc-solana",
    "chain": "Solana",
    "coin": "USDC",
-   "lastDay": "2026-12-10",
+   "lastDay": "2026-12-11",
    "cost": {
     "usd": 0.0006057162627455013,
     "band": "good",
     "label": "Good",
-    "days": 2
+    "days": 3
    },
    "high": {
-    "usd": 0.0047940343179554345,
-    "days": 2
+    "usd": 0.006116111983750355,
+    "days": 3
    },
    "newWallet": {
     "usd": 0.04590171813801891,
-    "days": 2
+    "days": 3
    },
    "latest": {
-    "day": "2026-12-10",
-    "usd": 0.0006057162627455013
+    "day": "2026-12-11",
+    "usd": 0.0005742828153756203
    },
-   "transfers": 3852
+   "transfers": 3672
   }
  ]
 }
