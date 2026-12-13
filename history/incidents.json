@@ -1,0 +1,64 @@
+{
+ "Arbitrum": {
+  "day": "2026-12-12",
+  "page": "https://status.arbitrum.io",
+  "incidents": [
+   {
+    "day": "2026-11-30",
+    "title": "ARB1 - Arbiscan outage",
+    "link": "https://status.arbitrum.io/incident/cmx3f0z7s0ew41mr043yh62pp"
+   },
+   {
+    "day": "2026-11-18",
+    "title": "ARB1 - Arbiscan outage",
+    "link": "https://status.arbitrum.io/incident/cmwm94uq301pe1nnzbz1dgsi5"
+   },
+   {
+    "day": "2026-11-18",
+    "title": "ARB1 - Arbiscan outage",
+    "link": "https://status.arbitrum.io/incident/cmwm94upx01ho13nt5zfcudom"
+   },
+   {
+    "day": "2026-11-18",
+    "title": "Degraded feed and sequencer endpoint performance",
+    "link": "https://status.arbitrum.io/incident/cmwmb4jwp01yx13ntullyvg70"
+   }
+  ]
+ },
+ "Base": {
+  "day": "2026-12-12",
+  "page": "https://status.base.org",
+  "incidents": [
+   {
+    "day": "2026-12-05",
+    "title": "Base Mainnet withdrawal delays",
+    "link": "https://status.base.org/incidents/314ld3l8pm1w"
+   },
+   {
+    "day": "2026-11-02",
+    "title": "Delayed transaction inclusion on Base Mainnet",
+    "link": "https://status.base.org/incidents/9jdt5jc1ylry"
+   },
+   {
+    "day": "2026-10-29",
+    "title": "Delayed transaction inclusion on Base Mainnet",
+    "link": "https://status.base.org/incidents/7xj799fyhrlx"
+   },
+   {
+    "day": "2026-10-24",
+    "title": "Delayed transaction inclusion",
+    "link": "https://status.base.org/incidents/9v8w1pcww9rx"
+   },
+   {
+    "day": "2026-10-09",
+    "title": "Base Mainnet proposals halted",
+    "link": "https://status.base.org/incidents/3sryt3zgjxxk"
+   }
+  ]
+ },
+ "Solana": {
+  "day": "2026-12-12",
+  "page": "https://status.solana.com",
+  "incidents": []
+ }
+}
