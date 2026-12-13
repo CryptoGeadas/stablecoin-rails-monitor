@@ -140,7 +140,12 @@ test("reading a feed: an HTTP error or a timeout is an error with the reason, af
   await assert.rejects(readStatusPage(STATUS_PAGES.Base, "2026-12-12", { fetchImpl: failing, wait: 0 }), /HTTP 503/);
   assert.equal(calls, 2);
   const slow = (url, { signal }) => new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason)));
-  await assert.rejects(readStatusPage(STATUS_PAGES.Base, "2026-12-12", { fetchImpl: slow, timeoutMs: 20, wait: 0 }), /timed out after 0\.02 s/);
+  // AbortSignal.timeout's timer does not keep Node running, and this fake fetch holds no socket:
+  // without a timer of its own the test run can end before the timeout fires (seen on Linux CI)
+  const keep = setInterval(() => {}, 1000);
+  try {
+    await assert.rejects(readStatusPage(STATUS_PAGES.Base, "2026-12-12", { fetchImpl: slow, timeoutMs: 20, wait: 0 }), /timed out after 0\.02 s/);
+  } finally { clearInterval(keep); }
   let n = 0;
   const flaky = async (...a) => (n++ ? answer(200, '{"incidents":[]}')(...a) : { ok: false, status: 502, text: async () => "" });
   assert.deepEqual((await readStatusPage(STATUS_PAGES.Base, "2026-12-12", { fetchImpl: flaky, wait: 0 })).incidents, []);
