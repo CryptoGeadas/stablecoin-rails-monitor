@@ -1,62 +1,851 @@
 {
- "generatedAt": "2026-12-12T18:31:31.011Z",
- "dataDay": "2026-12-11",
+ "generatedAt": "2026-12-13T02:51:51.474Z",
+ "dataDay": "2026-12-12",
  "windowDays": 30,
  "bands": {
   "cost": {
    "good": "under $0.01",
    "middle": "$0.01 to $1",
    "weak": "over $1"
+  },
+  "final": {
+   "good": "under 2 min",
+   "middle": "2 to 15 min",
+   "weak": "over 15 min"
+  },
+  "outages": {
+   "good": "0 minutes",
+   "middle": "more than 0 and under 60 minutes",
+   "weak": "60 minutes or more"
   }
  },
+ "outageDays": 90,
  "rails": [
   {
    "id": "usdt-ethereum",
    "chain": "Ethereum",
    "coin": "USDT",
-   "lastDay": "2026-12-11",
+   "lastDay": "2026-12-12",
    "cost": {
-    "usd": 0.020843984807542366,
+    "usd": 0.01600879473238102,
     "band": "middle",
     "label": "Middle",
-    "days": 3
+    "days": 4
    },
    "high": {
-    "usd": 0.12644267716575902,
-    "days": 3
+    "usd": 0.12421107697690752,
+    "days": 4
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-11",
-    "usd": 0.01600879473238102
+    "day": "2026-12-12",
+    "usd": 0.005748673898540125
    },
-   "transfers": 20902
+   "transfers": 19844,
+   "final": {
+    "seconds": 900,
+    "text": "15 min",
+    "band": "middle",
+    "label": "Middle",
+    "from": "chain rules",
+    "rule": "A block is final after about 15 minutes: two checkpoints, 32 slots of 12 s apart, must be confirmed by validators holding two thirds of the stake.",
+    "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
+   },
+   "blockTime": {
+    "seconds": 12.023,
+    "days": 1
+   },
+   "outages": {
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
+   }
   },
   {
    "id": "usdc-ethereum",
    "chain": "Ethereum",
    "coin": "USDC",
-   "lastDay": "2026-12-11",
+   "lastDay": "2026-12-12",
    "cost": {
-    "usd": 0.01679073382338128,
+    "usd": 0.0149348069947217,
     "band": "middle",
     "label": "Middle",
-    "days": 3
+    "days": 4
    },
    "high": {
-    "usd": 0.12956366094530197,
-    "days": 3
+    "usd": 0.12312706876170135,
+    "days": 4
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-11",
-    "usd": 0.0149348069947217
+    "day": "2026-12-12",
+    "usd": 0.006442027243196497
    },
-   "transfers": 8772
+   "transfers": 6308,
+   "final": {
+    "seconds": 900,
+    "text": "15 min",
+    "band": "middle",
+    "label": "Middle",
+    "from": "chain rules",
+    "rule": "A block is final after about 15 minutes: two checkpoints, 32 slots of 12 s apart, must be confirmed by validators holding two thirds of the stake.",
+    "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
+   },
+   "blockTime": {
+    "seconds": 12.023,
+    "days": 1
+   },
+   "outages": {
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
+   }
   },
   {
    "id": "usdt-bnb",
@@ -80,134 +869,1330 @@
     "day": "2026-12-10",
     "usd": 0.0007712826009937279
    },
-   "transfers": null
+   "transfers": null,
+   "final": {
+    "seconds": 1.125,
+    "text": "1.1 s",
+    "band": "good",
+    "label": "Good",
+    "from": "chain rules",
+    "rule": "Fast finality: a block is final two blocks later when two thirds of the validators vote for it. With 0.45 s blocks that is about 1.1 s.",
+    "source": "https://docs.bnbchain.org/bnb-smart-chain/introduction/"
+   },
+   "blockTime": {
+    "seconds": 0.45,
+    "days": 1
+   },
+   "outages": {
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
+   }
   },
   {
    "id": "usdc-arbitrum",
    "chain": "Arbitrum",
    "coin": "USDC",
-   "lastDay": "2026-12-11",
+   "lastDay": "2026-12-12",
    "cost": {
-    "usd": 0.0013856940368342033,
+    "usd": 0.0013472175434286193,
     "band": "good",
     "label": "Good",
-    "days": 3
+    "days": 4
    },
    "high": {
-    "usd": 0.001997893694867655,
-    "days": 3
+    "usd": 0.0019858584866620215,
+    "days": 4
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-11",
-    "usd": 0.0013472175434286193
+    "day": "2026-12-12",
+    "usd": 0.0013426371258797756
    },
-   "transfers": 2132
+   "transfers": 1717,
+   "final": {
+    "seconds": 900,
+    "over": true,
+    "text": "Over 15 min",
+    "band": "weak",
+    "label": "Weak",
+    "from": "chain rules",
+    "rule": "A transaction is final once its batch is posted to Ethereum and that Ethereum block is final: about 15 minutes after the batch, plus the wait for the batch, which has no fixed length.",
+    "source": "https://docs.arbitrum.io/how-arbitrum-works/deep-dives/finality"
+   },
+   "blockTime": {
+    "seconds": 0.295,
+    "days": 1
+   },
+   "showsUp": true,
+   "outages": {
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
+   }
   },
   {
    "id": "usdc-base",
    "chain": "Base",
    "coin": "USDC",
-   "lastDay": "2026-12-11",
+   "lastDay": "2026-12-12",
    "cost": {
-    "usd": 0.0003844085615117351,
+    "usd": 0.0003653214501573277,
     "band": "good",
     "label": "Good",
-    "days": 3
+    "days": 4
    },
    "high": {
     "usd": 0.0007258801586197264,
-    "days": 3
+    "days": 4
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
    },
    "latest": {
-    "day": "2026-12-11",
-    "usd": 0.0003844085615117351
+    "day": "2026-12-12",
+    "usd": 0.00036041872883166466
    },
-   "transfers": 13288
+   "transfers": 11158,
+   "final": {
+    "notMeasured": "The time until final for this chain is not added yet."
+   },
+   "blockTime": {
+    "notMeasured": "Block times on this chain are not read yet."
+   },
+   "outages": {
+    "notMeasured": "Outages on this chain are not read yet."
+   }
   },
   {
    "id": "usdt-tron",
    "chain": "Tron",
    "coin": "USDT",
-   "lastDay": "2026-12-11",
+   "lastDay": "2026-12-12",
    "cost": {
-    "usd": 1.8269196559852834,
+    "usd": 1.836353144696066,
     "band": "weak",
     "label": "Weak",
-    "days": 2
+    "days": 3
    },
    "high": {
-    "usd": 1.8269196559852834,
-    "days": 2
+    "usd": 1.836353144696066,
+    "days": 3
    },
    "newWallet": {
-    "usd": 3.6070436287472036,
-    "days": 2
+    "usd": 3.625668971815581,
+    "days": 3
    },
    "latest": {
-    "day": "2026-12-11",
-    "usd": 1.8269196559852834
+    "day": "2026-12-12",
+    "usd": 1.8394625942148721
    },
-   "transfers": 163810,
+   "transfers": 140079,
    "fullPrice": {
-    "stakedShare": 0.9218392858822534,
-    "days": 2
+    "stakedShare": 0.9233770340281663,
+    "days": 3
+   },
+   "final": {
+    "seconds": 57,
+    "text": "57 s",
+    "band": "good",
+    "label": "Good",
+    "from": "chain rules",
+    "rule": "A block is final once 19 of the 27 block producers have built on it: 19 blocks of 3 s, about 1 minute.",
+    "source": "https://developers.tron.network/docs/concensus"
+   },
+   "blockTime": {
+    "seconds": 3.001,
+    "days": 1
+   },
+   "outages": {
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
    }
   },
   {
    "id": "usdt-solana",
    "chain": "Solana",
    "coin": "USDT",
-   "lastDay": "2026-12-11",
+   "lastDay": "2026-12-12",
    "cost": {
-    "usd": 0.0005997190720252489,
+    "usd": 0.00037328382999415313,
     "band": "good",
     "label": "Good",
-    "days": 3
+    "days": 4
    },
    "high": {
-    "usd": 0.004590701969549633,
-    "days": 3
+    "usd": 0.004581913682180104,
+    "days": 4
    },
    "newWallet": {
-    "usd": 0.04593638190038197,
-    "days": 3
+    "usd": 0.045338192566866775,
+    "days": 4
    },
    "latest": {
-    "day": "2026-12-11",
-    "usd": 0.00037328382999415313
+    "day": "2026-12-12",
+    "usd": 0.00036051507528478654
    },
-   "transfers": 1217
+   "transfers": 1001,
+   "final": {
+    "notMeasured": "The time until final for this chain is not added yet."
+   },
+   "blockTime": {
+    "notMeasured": "Block times on this chain are not read yet."
+   },
+   "outages": {
+    "notMeasured": "Outages on this chain are not read yet."
+   }
   },
   {
    "id": "usdc-solana",
    "chain": "Solana",
    "coin": "USDC",
-   "lastDay": "2026-12-11",
+   "lastDay": "2026-12-12",
    "cost": {
-    "usd": 0.0006057162627455013,
+    "usd": 0.0005742828153756203,
     "band": "good",
     "label": "Good",
-    "days": 3
+    "days": 4
    },
    "high": {
-    "usd": 0.006116111983750355,
-    "days": 3
+    "usd": 0.0047940343179554345,
+    "days": 4
    },
    "newWallet": {
-    "usd": 0.04590171813801891,
-    "days": 3
+    "usd": 0.044395676801928484,
+    "days": 4
    },
    "latest": {
-    "day": "2026-12-11",
-    "usd": 0.0005742828153756203
+    "day": "2026-12-12",
+    "usd": 0.0004556469696479483
    },
-   "transfers": 3672
+   "transfers": 3483,
+   "final": {
+    "notMeasured": "The time until final for this chain is not added yet."
+   },
+   "blockTime": {
+    "notMeasured": "Block times on this chain are not read yet."
+   },
+   "outages": {
+    "notMeasured": "Outages on this chain are not read yet."
+   }
   }
  ]
 }
