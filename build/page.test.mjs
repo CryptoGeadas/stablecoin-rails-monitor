@@ -460,3 +460,60 @@ test("the Arbitrum detail says Not measured with a reason when its block time is
   const d = detailOf(railsTable(speedData([]), { open: "usdc-arbitrum" }), "usdc-arbitrum");
   assert.match(d, /How soon a transfer shows up: <span class="nm-cell"><b>Not measured<\/b><small>No day read yet/);
 });
+
+// ── incidents from status pages, in a rail's detail ──
+const INC_RAILS = [{ id: "usdc-base", chain: "Base", coin: "USDC" }, { id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-solana", chain: "Solana", coin: "USDC" }];
+const incHtml = (incidents, id) => {
+  const d = buildPageData({ rails: INC_RAILS, history: [{ day: "2026-12-09", rail: "usdc-base", median: 0.0004, high: 0.0007, transfers: 400 }], incidents, now: NOW });
+  const html = railsTable(d, { open: id }), from = html.indexOf(`<tr class="detail" id="detail-${id}"`), to = html.indexOf("<tr data-rail=", from);
+  return html.slice(from, to === -1 ? undefined : to);
+};
+const baseRead = { day: "2026-12-09", page: "https://status.base.org", incidents: [{ day: "2026-12-05", title: "Base Mainnet withdrawal delays", link: "https://status.base.org/incidents/314ld3l8pm1w" }] };
+
+test("incidents show date, title and a link to the chain's own page", () => {
+  const html = incHtml({ Base: baseRead }, "usdc-base");
+  assert.match(html, /<td>5 Dec 2026<\/td><td><a href="https:\/\/status\.base\.org\/incidents\/314ld3l8pm1w" rel="noopener" target="_blank">Base Mainnet withdrawal delays<\/a><\/td>/);
+  assert.match(html, /status\.base\.org/);
+  assert.match(html, /9 Dec 2026/, "the day it was read for");
+});
+
+test("a clean read, no status page and a feed that failed each read differently", () => {
+  const clean = incHtml({ Solana: { day: "2026-12-09", page: "https://status.solana.com", incidents: [] } }, "usdc-solana");
+  assert.match(clean, /No incident listed on <a href="https:\/\/status\.solana\.com"[^>]*>status\.solana\.com<\/a> in the last 90 days/);
+  const none = incHtml({}, "usdt-ethereum");
+  assert.match(none, /class="inc-state no-page"><b>No status page found<\/b>/);
+  assert.doesNotMatch(none, /No incident listed/);
+  const failed = incHtml({ Base: { ...baseRead, failed: { day: "2026-12-10", reason: "timed out after 15 s" } } }, "usdc-base");
+  assert.match(failed, /class="inc-state not-read"><b>Could not be read<\/b>/);
+  assert.match(failed, /timed out after 15 s/);
+  assert.match(failed, /Last read for 9 Dec 2026/, "the last good list is shown apart, with its day");
+  assert.doesNotMatch(failed, /No incident listed/);
+  const never = incHtml({ Base: { page: "https://status.base.org", failed: { day: "2026-12-10", reason: "HTTP 503" } } }, "usdc-base");
+  assert.match(never, /Could not be read/);
+  assert.doesNotMatch(never, /<table class="out-list inc-list"|No incident listed/);
+  for (const h of [none, failed, never]) assert.doesNotMatch(h, /\bnone\b/i);
+});
+
+test("a feed that reaches back only part of the 90 days says so", () => {
+  const html = incHtml({ Base: { ...baseRead, since: "2026-11-01" } }, "usdc-base");
+  assert.match(html, /lists incidents back to 1 Nov 2026 only/);
+});
+
+test("a title from a status page is plain text and cannot add markup to the page", () => {
+  const evil = '<img src=x onerror="alert(1)"><script>alert(2)</script> & "quoted"';
+  const html = incHtml({ Base: { ...baseRead, incidents: [{ ...baseRead.incidents[0], title: evil }] } }, "usdc-base");
+  assert.doesNotMatch(html, /<img|<script/);
+  assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;&lt;script&gt;alert\(2\)&lt;\/script&gt; &amp; &quot;quoted&quot;/);
+});
+
+test("a failure reason is plain text too: feed text in it cannot add markup", () => {
+  const html = incHtml({ Base: { ...baseRead, failed: { day: "2026-12-10", reason: 'the status page answer has an entry without a type: <img src=x onerror="alert(1)">' } } }, "usdc-base");
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
+});
+
+test("a chain not read yet says so, in the same muted style as no page, never as a clean record or a failure", () => {
+  const html = incHtml({}, "usdc-base");
+  assert.match(html, /class="inc-state no-page"><b>Not read yet<\/b>/);
+  assert.doesNotMatch(html, /No incident listed|Could not be read/);
+});

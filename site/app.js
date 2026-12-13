@@ -68,7 +68,7 @@ function show(data) {
   box.setAttribute("aria-busy", "false");
 
   const line = $("[data-tool-dataline]");
-  if (line) line.textContent = `${data.dataDay ? `Data for ${longDay(data.dataDay)}` : "No data yet"} · Sources: SQD Portal, DefiLlama, Arbitrum node · Not financial advice`;
+  if (line) line.textContent = `${data.dataDay ? `Data for ${longDay(data.dataDay)}` : "No data yet"} · Sources: SQD Portal, DefiLlama, Arbitrum node, status pages · Not financial advice`;
   $("[data-tool-dot]")?.classList.toggle("stale", when.late);
 }
 

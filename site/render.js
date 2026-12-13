@@ -106,6 +106,33 @@ function outageList(o) {
   return `<table class="out-list"><caption>Outages in the last ${o.strip.length} days</caption><thead><tr><th scope="col">Date</th><th scope="col">Start</th><th scope="col" class="r">Length</th></tr></thead><tbody>${o.list.map((x) => `<tr><td>${esc(longDay(x.day))}</td><td>${esc(x.start)}</td><td class="r">${esc(minutesText(x.minutes))}</td></tr>`).join("")}</tbody></table>`;
 }
 
+// ── incidents from each chain's own status page (no band: each chain writes its own page) ──
+// Titles come from the status pages: always escaped, shown as plain text. Links only ever go to
+// https pages; the build already keeps them on the chain's own page.
+const href = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u)) ? esc(u) : null);
+const host = (u) => { try { return new URL(u).host; } catch { return String(u); } };
+// a page by its host; a place checked by its host and path, so two pages on one site differ
+const short = (u) => { try { const x = new URL(u); return (x.host + x.pathname).replace(/\/$/, ""); } catch { return String(u); } };
+const pageLink = (u, name = host) => (href(u) ? `<a href="${href(u)}" rel="noopener" target="_blank">${esc(name(u))}</a>` : esc(name(u)));
+function incidentList(r, days) {
+  const since = r.since ? `<p class="out-none">The feed lists incidents back to ${esc(longDay(r.since))} only; older incidents in the ${days} days may be missing.</p>` : "";
+  if (!r.list.length) return `<p class="out-none">No incident listed on ${pageLink(r.page)} in the last ${days} days (read for ${esc(longDay(r.day))}).</p>${since}`;
+  const rows = r.list.map((i) => `<tr><td>${esc(longDay(i.day))}</td><td>${href(i.link) ? `<a href="${href(i.link)}" rel="noopener" target="_blank">${esc(i.title)}</a>` : esc(i.title)}</td></tr>`).join("");
+  return `<table class="out-list inc-list"><caption>${plural(r.list.length, "incident")} on ${esc(host(r.page))} in the last ${days} days, read for ${esc(longDay(r.day))}</caption><thead><tr><th scope="col">Date</th><th scope="col">Incident</th></tr></thead><tbody>${rows}</tbody></table>${since}`;
+}
+export function incidentsBlock(inc, days = 90) {
+  const head = `<p class="strip-h">Incidents on the chain's own status page, last ${days} days</p>`;
+  if (!inc || inc.notMeasured) return `<div class="inc">${head}${notMeasured(inc?.notMeasured ?? "Not in this data file.")}</div>`;
+  if (inc.noPage) return `<div class="inc">${head}<p class="inc-state no-page"><b>No status page found</b><small>This chain has no official status page run by its own team or foundation, so its incidents are not listed. That is not a clean record. Checked: ${inc.checked.map((u) => pageLink(u, short)).join(", ")}.</small></p></div>`;
+  if (inc.notYet) return `<div class="inc">${head}<p class="inc-state no-page"><b>Not read yet</b><small>${pageLink(inc.page)} has not been read yet. Its incidents show after the next daily update.</small></p></div>`;
+  if (inc.notRead) {
+    const when = inc.failedDay ? ` for ${esc(longDay(inc.failedDay))}` : "";
+    const last = inc.last ? `<p class="strip-h inc-last">Last read for ${esc(longDay(inc.last.day))}:</p>${incidentList({ ...inc.last, page: inc.page }, days)}` : "";
+    return `<div class="inc">${head}<p class="inc-state not-read"><b>Could not be read</b><small>${pageLink(inc.page)} could not be read${when}: ${esc(inc.notRead)}</small></p>${last}</div>`;
+  }
+  return `<div class="inc">${head}${incidentList(inc, days)}</div>`;
+}
+
 // The table's measure columns: header, words for screen readers, and the value sorted on
 // (null = not measured, always last whichever way the column is sorted).
 export const SORTS = {
@@ -166,7 +193,7 @@ function detail(r, data, open) {
           <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
           ${speed}
-        </dl>${finalNote}${showsUp}${outages}${notes(r)}</td></tr>`;
+        </dl>${finalNote}${showsUp}${outages}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}${notes(r)}</td></tr>`;
 }
 
 // view = { sort: "cost" | "high" | "newWallet" | "final" | "outages" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }

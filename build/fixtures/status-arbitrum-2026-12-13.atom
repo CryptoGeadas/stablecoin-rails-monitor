@@ -1,0 +1,694 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xml:lang="en-US" xmlns="http://www.w3.org/2005/Atom">
+  <id>tag:status.arbitrum.io,2005:/history</id>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io"/>
+  <link rel="self" type="application/atom+xml" href="https://status.arbitrum.io/history.atom"/>
+  <title>Arbitrum Status - Incident history</title>
+  <updated>2026-11-30T15:21:05.606+00:00</updated>
+  <author>
+    <name>Arbitrum</name>
+  </author>
+  
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmx3f0z7s0ew41mr043yh62pp</id>
+  <published>2026-11-30T15:21:05.606+00:00</published>
+  <updated>2026-11-30T15:27:58.817+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmx3f0z7s0ew41mr043yh62pp"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 7 minutes</p>
+    
+    <p><small>Nov <var data-var='date'> 30</var>, <var data-var='time'>15:27:58</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Nov <var data-var='date'> 30</var>, <var data-var='time'>15:21:05</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmwm94uq301pe1nnzbz1dgsi5</id>
+  <published>2026-11-18T15:04:03.722+00:00</published>
+  <updated>2026-11-18T15:05:05.818+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmwm94uq301pe1nnzbz1dgsi5"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>Nov <var data-var='date'> 18</var>, <var data-var='time'>15:05:05</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Nov <var data-var='date'> 18</var>, <var data-var='time'>15:04:03</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmwm94upx01ho13nt5zfcudom</id>
+  <published>2026-11-18T15:04:03.714+00:00</published>
+  <updated>2026-11-18T15:05:05.818+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmwm94upx01ho13nt5zfcudom"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>Nov <var data-var='date'> 18</var>, <var data-var='time'>15:05:05</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Nov <var data-var='date'> 18</var>, <var data-var='time'>15:04:03</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmwmb4jwp01yx13ntullyvg70</id>
+  <published>2026-11-18T13:50:00.000+00:00</published>
+  <updated>2026-11-18T15:24:00.000+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmwmb4jwp01yx13ntullyvg70"/>
+  <title>Degraded feed and sequencer endpoint performance </title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 hour and 34 minutes</p>
+    <p><strong>Affected Components:</strong> ARB1 - Batch Poster, ARB1 - Feed</p>
+    <p><small>Nov <var data-var='date'> 18</var>, <var data-var='time'>15:24:00</var> GMT+0</small><br /><strong>Resolved</strong> -
+  This incident has been resolved..</p>
+<p><small>Nov <var data-var='date'> 18</var>, <var data-var='time'>13:50:00</var> GMT+0</small><br /><strong>Investigating</strong> -
+  This incident has been resolved..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Maintenance/cmx4r7hjf07731bpcyizc4cst</id>
+  <published>2026-11-16T07:00:00.000+00:00</published>
+  <updated>2026-11-16T08:00:10.923+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/maintenance/cmx4r7hjf07731bpcyizc4cst"/>
+  <title>[Scheduled Maintenance] Arbiscan Mainnet &amp; Sepolia Testnet</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Maintenance</p>
+    <p><strong>Duration:</strong> 1 hour</p>
+    <p><strong>Affected Components:</strong> ARB1 - Arbiscan Mainnet (API), ARB1 - Arbiscan Mainnet (Web), SEPOLIA - Arbiscan Sepolia Testnet (API), SEPOLIA - Arbiscan Sepolia Testnet (Web)</p>
+    <p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>08:00:10</var> GMT+0</small><br /><strong>Completed</strong> -
+  The scheduled maintenance has been completed..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>07:00:10</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>07:00:10</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>06:01:16</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>06:01:16</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Nov <var data-var='date'> 11</var>, <var data-var='time'>01:14:42</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-11-16 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+<p><small>Nov <var data-var='date'> 11</var>, <var data-var='time'>01:14:42</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-11-16 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Maintenance/cmx4r7hjf07751bpcgreggmnm</id>
+  <published>2026-11-16T07:00:00.000+00:00</published>
+  <updated>2026-11-16T08:00:10.923+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/maintenance/cmx4r7hjf07751bpcgreggmnm"/>
+  <title>[Scheduled Maintenance] Arbiscan Mainnet &amp; Sepolia Testnet</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Maintenance</p>
+    <p><strong>Duration:</strong> 1 hour</p>
+    <p><strong>Affected Components:</strong> ARB1 - Arbiscan Mainnet (API)</p>
+    <p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>08:00:10</var> GMT+0</small><br /><strong>Completed</strong> -
+  The scheduled maintenance has been completed..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>07:00:10</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>07:00:10</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>06:01:16</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Nov <var data-var='date'> 16</var>, <var data-var='time'>06:01:16</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Nov <var data-var='date'> 11</var>, <var data-var='time'>01:14:42</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-11-16 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+<p><small>Nov <var data-var='date'> 11</var>, <var data-var='time'>01:14:42</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-11-16 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Maintenance/cmx4r7hjf07741bpcmptjvwif</id>
+  <published>2026-10-19T07:00:00.000+00:00</published>
+  <updated>2026-10-19T08:00:17.858+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/maintenance/cmx4r7hjf07741bpcmptjvwif"/>
+  <title>[Scheduled Maintenance] Arbiscan Mainnet &amp; Sepolia Testnet</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Maintenance</p>
+    <p><strong>Duration:</strong> 1 hour</p>
+    <p><strong>Affected Components:</strong> ARB1 - Arbiscan Mainnet (API), ARB1 - Arbiscan Mainnet (Web), SEPOLIA - Arbiscan Sepolia Testnet (API), SEPOLIA - Arbiscan Sepolia Testnet (Web)</p>
+    <p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>08:00:17</var> GMT+0</small><br /><strong>Completed</strong> -
+  The scheduled maintenance has been completed..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>07:00:11</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>07:00:11</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>06:00:32</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>06:00:32</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>00:44:50</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-10-19 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>00:44:50</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-10-19 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Maintenance/cmx4r7hjf07761bpcivaldcfg</id>
+  <published>2026-10-19T07:00:00.000+00:00</published>
+  <updated>2026-10-19T08:00:17.858+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/maintenance/cmx4r7hjf07761bpcivaldcfg"/>
+  <title>[Scheduled Maintenance] Arbiscan Mainnet &amp; Sepolia Testnet</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Maintenance</p>
+    <p><strong>Duration:</strong> 1 hour</p>
+    <p><strong>Affected Components:</strong> ARB1 - Arbiscan Mainnet (API), ARB1 - Arbiscan Mainnet (Web), SEPOLIA - Arbiscan Sepolia Testnet (API)</p>
+    <p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>08:00:17</var> GMT+0</small><br /><strong>Completed</strong> -
+  The scheduled maintenance has been completed..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>07:00:11</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>07:00:11</var> GMT+0</small><br /><strong>Identified</strong> -
+  Scheduled maintenance is currently in progress. We will provide updates as necessary..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>06:00:32</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>06:00:32</var> GMT+0</small><br /><strong>Planned</strong> -
+  Maintenance will begin as scheduled in 60 minutes..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>00:44:50</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-10-19 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+<p><small>Oct <var data-var='date'> 19</var>, <var data-var='time'>00:44:50</var> GMT+0</small><br /><strong>Planned</strong> -
+  We will undergo a routine maintenance on 2026-10-19 7:00 AM (UTC +0), that will take approximately 1 hour. Some services might not be available during the maintenance. We apologise for the inconvenience caused..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmtmugqyi0afx0wo5alemn1d2</id>
+  <published>2026-09-04T11:02:03.642+00:00</published>
+  <updated>2026-09-04T11:04:15.167+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmtmugqyi0afx0wo5alemn1d2"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 2 minutes</p>
+    
+    <p><small>Sep <var data-var='date'> 4</var>, <var data-var='time'>11:04:15</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Sep <var data-var='date'> 4</var>, <var data-var='time'>11:02:03</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmszz7f4q0dnf0ko0h06si5ir</id>
+  <published>2026-08-19T10:56:04.442+00:00</published>
+  <updated>2026-08-19T10:57:26.505+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmszz7f4q0dnf0ko0h06si5ir"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>Aug <var data-var='date'> 19</var>, <var data-var='time'>10:57:26</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Aug <var data-var='date'> 19</var>, <var data-var='time'>10:56:04</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmszsuiyg0jty0rmltwk36h7t</id>
+  <published>2026-08-19T07:58:05.175+00:00</published>
+  <updated>2026-08-19T08:02:03.962+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmszsuiyg0jty0rmltwk36h7t"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 4 minutes</p>
+    
+    <p><small>Aug <var data-var='date'> 19</var>, <var data-var='time'>08:02:03</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Aug <var data-var='date'> 19</var>, <var data-var='time'>07:58:05</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmrp61aln0e4z1amrzci4e45y</id>
+  <published>2026-07-17T16:42:05.667+00:00</published>
+  <updated>2026-07-17T16:49:26.343+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmrp61aln0e4z1amrzci4e45y"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 7 minutes</p>
+    
+    <p><small>Jul <var data-var='date'> 17</var>, <var data-var='time'>16:49:26</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Jul <var data-var='date'> 17</var>, <var data-var='time'>16:42:05</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmrkadyms07pf0zo29fhzkk97</id>
+  <published>2026-07-14T06:45:04.276+00:00</published>
+  <updated>2026-07-14T07:54:03.482+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmrkadyms07pf0zo29fhzkk97"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 hour and 9 minutes</p>
+    
+    <p><small>Jul <var data-var='date'> 14</var>, <var data-var='time'>07:54:03</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Jul <var data-var='date'> 14</var>, <var data-var='time'>07:54:03</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Jul <var data-var='date'> 14</var>, <var data-var='time'>06:45:04</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmrk7yjhp08hs0kpn3wnsri2i</id>
+  <published>2026-07-14T05:37:05.580+00:00</published>
+  <updated>2026-07-14T06:08:31.420+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmrk7yjhp08hs0kpn3wnsri2i"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 31 minutes</p>
+    
+    <p><small>Jul <var data-var='date'> 14</var>, <var data-var='time'>06:08:31</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Jul <var data-var='date'> 14</var>, <var data-var='time'>05:37:05</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmpfn10dh00o0peksqhe3iqz7</id>
+  <published>2026-05-20T19:55:00.000+00:00</published>
+  <updated>2026-05-20T20:11:00.000+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmpfn10dh00o0peksqhe3iqz7"/>
+  <title>Intermittent feed connection issues </title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 16 minutes</p>
+    <p><strong>Affected Components:</strong> NOVA - Feed, ARB1 - Feed</p>
+    <p><small>May <var data-var='date'> 20</var>, <var data-var='time'>20:11:00</var> GMT+0</small><br /><strong>Resolved</strong> -
+  This incident has been resolved..</p>
+<p><small>May <var data-var='date'> 20</var>, <var data-var='time'>19:55:00</var> GMT+0</small><br /><strong>Investigating</strong> -
+  We have been made aware of feed connection issues and are currently investigating this incident..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmpavi5rw006ppad3816aht08</id>
+  <published>2026-05-18T07:19:05.660+00:00</published>
+  <updated>2026-05-18T07:20:05.650+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmpavi5rw006ppad3816aht08"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>May <var data-var='date'> 18</var>, <var data-var='time'>07:20:05</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>May <var data-var='date'> 18</var>, <var data-var='time'>07:19:05</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmp3wf80i0016p8a0ycsul724</id>
+  <published>2026-05-13T00:59:00.000+00:00</published>
+  <updated>2026-05-13T10:18:00.000+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmp3wf80i0016p8a0ycsul724"/>
+  <title>Delays in posting an assertion.</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 30 minutes</p>
+    <p><strong>Affected Components:</strong> ARB1 - Validator</p>
+    <p><small>May <var data-var='date'> 13</var>, <var data-var='time'>10:18:00</var> GMT+0</small><br /><strong>Resolved</strong> -
+  This incident has been resolved. An assertion was posted and all network components are fully operational..</p>
+<p><small>May <var data-var='date'> 13</var>, <var data-var='time'>01:29:00</var> GMT+0</small><br /><strong>Identified</strong> -
+  We are continuing to work on a fix for this incident..</p>
+<p><small>May <var data-var='date'> 13</var>, <var data-var='time'>00:59:00</var> GMT+0</small><br /><strong>Investigating</strong> -
+  We are currently investigating this incident..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmozuulkw03gf1d1l71g3ejxo</id>
+  <published>2026-05-10T14:15:18.464+00:00</published>
+  <updated>2026-05-10T14:16:06.338+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmozuulkw03gf1d1l71g3ejxo"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>May <var data-var='date'> 10</var>, <var data-var='time'>14:16:06</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>May <var data-var='date'> 10</var>, <var data-var='time'>14:15:18</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmncv1a9x000xu8ji6lk5znq2</id>
+  <published>2026-03-30T07:22:06.021+00:00</published>
+  <updated>2026-03-30T07:24:06.346+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmncv1a9x000xu8ji6lk5znq2"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 2 minutes</p>
+    
+    <p><small>Mar <var data-var='date'> 30</var>, <var data-var='time'>07:24:06</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Mar <var data-var='date'> 30</var>, <var data-var='time'>07:22:06</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmn3ei5pb13zs995pku585l4s</id>
+  <published>2026-03-23T16:29:24.069+00:00</published>
+  <updated>2026-03-23T22:37:04.347+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmn3ei5pb13zs995pku585l4s"/>
+  <title>Block production halted</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 6 hours and 8 minutes</p>
+    <p><strong>Affected Components:</strong> SEPOLIA - Batch Poster, SEPOLIA - Feed, SEPOLIA - Sequencer, SEPOLIA - Validator</p>
+    <p><small>Mar <var data-var='date'> 23</var>, <var data-var='time'>22:37:04</var> GMT+0</small><br /><strong>Resolved</strong> -
+  Arbitrum Sepolia block production has been restored. Transactions and deployments on the Arbitrum Sepolia network should now be working as usual again.
+
+  .</p>
+<p><small>Mar <var data-var='date'> 23</var>, <var data-var='time'>16:30:16</var> GMT+0</small><br /><strong>Identified</strong> -
+  We are continuing to work on a fix for this incident..</p>
+<p><small>Mar <var data-var='date'> 23</var>, <var data-var='time'>16:29:24</var> GMT+0</small><br /><strong>Investigating</strong> -
+  We are currently investigating this incident..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmmiv7sym04bozhqksaf5i5ny</id>
+  <published>2026-03-09T07:34:04.894+00:00</published>
+  <updated>2026-03-09T07:49:14.255+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmmiv7sym04bozhqksaf5i5ny"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 15 minutes</p>
+    
+    <p><small>Mar <var data-var='date'> 9</var>, <var data-var='time'>07:49:14</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Mar <var data-var='date'> 9</var>, <var data-var='time'>07:34:04</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmlof6i0s0pp6m1zog6eioe0w</id>
+  <published>2026-02-16T00:12:04.924+00:00</published>
+  <updated>2026-02-16T00:13:04.392+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmlof6i0s0pp6m1zog6eioe0w"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>Feb <var data-var='date'> 16</var>, <var data-var='time'>00:13:04</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Feb <var data-var='date'> 16</var>, <var data-var='time'>00:12:04</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmleudx7404kn10n5ysb5twnf</id>
+  <published>2026-02-09T07:20:03.664+00:00</published>
+  <updated>2026-02-09T07:26:05.699+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmleudx7404kn10n5ysb5twnf"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 6 minutes</p>
+    
+    <p><small>Feb <var data-var='date'> 9</var>, <var data-var='time'>07:26:05</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Feb <var data-var='date'> 9</var>, <var data-var='time'>07:20:03</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmldahbp80emtgop89umx5zyo</id>
+  <published>2026-02-08T05:15:03.931+00:00</published>
+  <updated>2026-02-08T05:16:04.205+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmldahbp80emtgop89umx5zyo"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>Feb <var data-var='date'> 8</var>, <var data-var='time'>05:16:04</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Feb <var data-var='date'> 8</var>, <var data-var='time'>05:15:03</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cml9znj2r00cjuy23b9699i0v</id>
+  <published>2026-02-05T17:00:00.000+00:00</published>
+  <updated>2026-02-06T04:37:20.678+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cml9znj2r00cjuy23b9699i0v"/>
+  <title>Delays in posting an assertion. </title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 11 hours and 37 minutes</p>
+    <p><strong>Affected Components:</strong> ARB1 - Validator</p>
+    <p><small>Feb <var data-var='date'> 6</var>, <var data-var='time'>04:37:20</var> GMT+0</small><br /><strong>Resolved</strong> -
+  This incident has been resolved. An assertion was posted and all network components are fully operational. .</p>
+<p><small>Feb <var data-var='date'> 5</var>, <var data-var='time'>22:29:51</var> GMT+0</small><br /><strong>Identified</strong> -
+  We are continuing to work on a fix for this incident..</p>
+<p><small>Feb <var data-var='date'> 5</var>, <var data-var='time'>17:00:00</var> GMT+0</small><br /><strong>Investigating</strong> -
+  We are currently investigating this incident..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cml5u0zbh00cf5g8v7apvhdvf</id>
+  <published>2026-02-03T00:00:04.301+00:00</published>
+  <updated>2026-02-03T00:01:06.139+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cml5u0zbh00cf5g8v7apvhdvf"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 minute</p>
+    
+    <p><small>Feb <var data-var='date'> 3</var>, <var data-var='time'>00:01:06</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Feb <var data-var='date'> 3</var>, <var data-var='time'>00:00:04</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmkujksif04fcz20r16molbyq</id>
+  <published>2026-01-26T02:22:04.886+00:00</published>
+  <updated>2026-01-26T03:07:05.704+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmkujksif04fcz20r16molbyq"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 45 minutes</p>
+    
+    <p><small>Jan <var data-var='date'> 26</var>, <var data-var='time'>03:07:05</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Jan <var data-var='date'> 26</var>, <var data-var='time'>02:22:04</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmkufbr5401faboz77gro05lp</id>
+  <published>2026-01-26T00:23:04.744+00:00</published>
+  <updated>2026-01-26T01:41:05.429+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmkufbr5401faboz77gro05lp"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 1 hour and 18 minutes</p>
+    
+    <p><small>Jan <var data-var='date'> 26</var>, <var data-var='time'>01:41:05</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Jan <var data-var='date'> 26</var>, <var data-var='time'>00:23:04</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Incident/cmknvez5d09nlfzzynusj1hhc</id>
+  <published>2026-01-21T10:19:05.713+00:00</published>
+  <updated>2026-01-21T10:46:05.742+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/incident/cmknvez5d09nlfzzynusj1hhc"/>
+  <title>ARB1 - Arbiscan outage</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Incident</p>
+    <p><strong>Duration:</strong> 27 minutes</p>
+    
+    <p><small>Jan <var data-var='date'> 21</var>, <var data-var='time'>10:46:05</var> GMT+0</small><br /><strong>Resolved</strong> -
+  ARB1 - Arbiscan is now operational! This update was created by an automated monitoring service..</p>
+<p><small>Jan <var data-var='date'> 21</var>, <var data-var='time'>10:19:05</var> GMT+0</small><br /><strong>Investigating</strong> -
+  ARB1 - Arbiscan cannot be accessed at the moment. More details, including information about planned outages, can be found on the [Arbiscan status page](https://arbiscan.freshstatus.io/). This incident was created by an automated monitoring service..</p>
+
+        ]]>
+  </content>
+</entry>
+
+<entry>
+  <id>tag:status.arbitrum.io,2005:Maintenance/cmbie4qgd0022dq32vl19ds1j</id>
+  <published>2025-06-09T14:00:00.000+00:00</published>
+  <updated>2025-06-09T19:00:00.000+00:00</updated>
+  <link rel="alternate" type="text/html" href="https://status.arbitrum.io/maintenance/cmbie4qgd0022dq32vl19ds1j"/>
+  <title>Routine Timeboost Auctioneer maintenance</title>
+
+  <content type="html">
+  <![CDATA[
+    <p><strong>Type:</strong> Maintenance</p>
+    <p><strong>Duration:</strong> 5 hours</p>
+    <p><strong>Affected Components:</strong> ARB1 - Batch Poster, ARB1 - Validator, ARB1 - Feed, 
+ARB1 - Sequencer → 
+ARB1 →</p>
+    <p><small>Jun <var data-var='date'> 9</var>, <var data-var='time'>19:00:00</var> GMT+0</small><br /><strong>Completed</strong> -
+  Maintenance has completed successfully..</p>
+<p><small>Jun <var data-var='date'> 9</var>, <var data-var='time'>14:00:00</var> GMT+0</small><br /><strong>Identified</strong> -
+  We are planning a scheduled/routine Timeboost-related maintenance window during this time. Timeboost bids will not be accepted during this time, but all other chain operations are expected to function as usual..</p>
+
+        ]]>
+  </content>
+</entry>
+
+</feed>

@@ -119,3 +119,8 @@ test("a failed speed and outage read names its part", () => {
   const p = runProblems({ status: { ...clean, failed: [{ chain: "BNB Chain", part: "speed and outages", reason: "SQD Portal 0 out_of_time" }] }, steps: { ...ok, daily: "failure" } });
   assert.deepEqual(p, ["BNB Chain speed and outages: not read for 2026-12-10: SQD Portal 0 out_of_time"]);
 });
+
+test("a status page that could not be read is one problem, named as that chain's incidents", () => {
+  const p = runProblems({ status: { ...clean, failed: [{ chain: "Base", part: "incidents", reason: "https://status.base.org/api/v2/incidents.json: timed out after 15 s" }] }, steps: { ...ok, daily: "failure" } });
+  assert.deepEqual(p, ["Base incidents: not read for 2026-12-10: https://status.base.org/api/v2/incidents.json: timed out after 15 s"]);
+});

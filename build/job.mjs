@@ -13,11 +13,15 @@ import { join } from "node:path";
 import { readHistory, writeHistory, mergeDay, readChainHistory, writeChainHistory, mergeChainDay } from "./history.mjs";
 import { buildPageData } from "./publish.mjs";
 import { checkRow, checkChainRow } from "./checks.mjs";
+import { readStatusPage, recordRead, recordFailure, needsRead, readIncidentsFile, writeIncidentsFile } from "./incidents.mjs";
 
 // a chain's second part, next to its fees: speed and outages (readers with readSpeed)
 export const SPEED_PART = "speed and outages";
 // where the chain rows live: next to the rail history (history/chains.jsonl)
 export const chainsPathOf = (historyPath) => join(dirname(historyPath), "chains.jsonl");
+// a chain's third part: the incidents on its own status page (incidents.mjs), in history/incidents.json
+export const INCIDENTS_PART = "incidents";
+export const incidentsPathOf = (historyPath) => join(dirname(historyPath), "incidents.json");
 
 export const previousDay = (now) => new Date(Date.parse(new Date(now).toISOString().slice(0, 10) + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
 
@@ -44,7 +48,9 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 }
 
 // The whole daily run on files.
-//   runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath?, now, log, acceptJump })
+//   runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath?, now, log, acceptJump,
+//              statusPages?, fetchImpl?, feedWait?, incidentsPath? })
+//     incidentsRead: the chains whose status page was read (a failed one is in failed)
 //     → { day, nothingToDo, read: [chain], rows, chainRows, failed: [{ chain, part?, reason }],
 //         refused: [{ rail, reason }], gaps: [{ day, rails }], data }
 //   • A chain has two parts, read and saved on their own: its fees (one row per rail, in
@@ -63,31 +69,38 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 //     outages, has no row for, after its first row (see historyGaps). Yesterday is left out: its
 //     slots may not have run yet. They are reported, so a day that both slots missed stays in
 //     the alert issue until it is read by hand.
+//   • statusPages (incidents.mjs STATUS_PAGES): the chains of `rails` with a status feed also
+//     get their incidents read (the "incidents" part), straight from the feed with a short
+//     timeout, never from the Portal. A chain is read again only until it has a good read for the
+//     day, so the second slot retries a failed feed. A failed feed is reported like any other
+//     part and shows "could not be read" on the page; it never stops the other parts.
 //   • acceptJump: rail ids whose very large jump the owner has checked and accepts (a real change
 //     in fees); every other check still applies.
 //   • A day that has not ended yet is refused. A broken history stops the run before any read.
 export const GAP_DAYS = 7;
-export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [] }) {
+export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [], statusPages = {}, fetchImpl, feedWait, incidentsPath = incidentsPathOf(historyPath) }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Error(`not a day: "${day}"`);
   if (day > previousDay(now)) throw new Error(`${day} has not ended yet (last full UTC day: ${previousDay(now)})`);
   let history = await readHistory(historyPath);
   let chainHistory = await readChainHistory(chainsPath);
   if (!history.length) log.warn?.("::warning::the history is empty: starting a new one");
-  let data = buildPageData({ rails, history, chainHistory, now }); // a broken history stops the run before any read
+  let incidents = await readIncidentsFile(incidentsPath, log);
+  let data = buildPageData({ rails, history, chainHistory, incidents, now }); // a broken history stops the run before any read
   const have = new Set(history.filter((r) => r.day === day).map((r) => r.rail));
   const haveChain = new Set(chainHistory.filter((r) => r.day === day).map((r) => r.chain));
   const needFees = (r) => r.rails.some(({ id }) => !have.has(id));
   const needSpeed = (r) => typeof r.readSpeed === "function" && !haveChain.has(r.chain);
   const todo = readers.filter((r) => needFees(r) || needSpeed(r));
+  const feeds = [...new Set(rails.map((r) => r.chain))].filter((c) => statusPages[c]?.feed && needsRead(incidents, c, day));
   const rows = [], chainRows = [], failed = [], refused = [];
-  if (!todo.length) log.log(`${day} is complete: every rail and chain has its row. Nothing to read.`);
+  if (!todo.length && !feeds.length) log.log(`${day} is complete: every rail and chain has its row. Nothing to read.`);
   // one save at a time, each on the history as the last save left it; a failed save refuses
   // only that part's rows
   let saving = Promise.resolve();
   const save = (what, rowsToSave, chainRowsToSave) => {
     saving = saving.then(async () => {
       try {
-        ({ history, chainHistory, data } = await saveRows({ rows: rowsToSave, chainRows: chainRowsToSave, rails, historyPath, latestPath, chainsPath, now, history, chainHistory }));
+        ({ history, chainHistory, data } = await saveRows({ rows: rowsToSave, chainRows: chainRowsToSave, rails, historyPath, latestPath, chainsPath, now, history, chainHistory, incidents, incidentsPath }));
         rows.push(...rowsToSave);
         chainRows.push(...chainRowsToSave);
       } catch (e) {
@@ -124,7 +137,34 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
     log.log(`${reader.chain} ${SPEED_PART}: ${row.blocks} blocks, ${row.blockSeconds} s between blocks, ${row.outages.length} outages (${Math.round(row.outages.reduce((s, o) => s + o.inDay, 0) / 6) / 10} min) · ${Math.round((Date.now() - t0) / 1000)} s`);
     await save(`${reader.chain} ${SPEED_PART}`, [], [row]);
   }
-  await Promise.all(todo.flatMap((reader) => [needFees(reader) ? fees(reader) : null, needSpeed(reader) ? speed(reader) : null].filter(Boolean)));
+  // a status feed: read, then saved like the other parts (a failure is saved too, so the page
+  // says the feed could not be read)
+  async function statusPage(chain) {
+    const t0 = Date.now();
+    let next;
+    try {
+      const r = await readStatusPage(statusPages[chain], day, { fetchImpl, wait: feedWait });
+      next = (store) => recordRead(store, chain, day, r);
+      log.log(`${chain} ${INCIDENTS_PART}: ${r.incidents.length} in the last 90 days${r.since ? ` (the feed reaches back to ${r.since})` : ""} · ${Math.round((Date.now() - t0) / 1000)} s`);
+    } catch (e) {
+      failed.push({ chain, part: INCIDENTS_PART, reason: e.message });
+      log.error(`${chain} ${INCIDENTS_PART}: NOT READ for ${day}: ${e.message}`);
+      next = (store) => recordFailure(store, chain, day, e.message);
+    }
+    saving = saving.then(async () => {
+      const before = incidents;
+      try {
+        incidents = next(incidents);
+        ({ data } = await saveRows({ rows: [], rails, historyPath, latestPath, chainsPath, now, history, chainHistory, incidents, incidentsPath, writeIncidents: true }));
+      } catch (e) {
+        incidents = before;
+        refused.push({ rail: `${chain} ${INCIDENTS_PART}`, reason: `not saved: ${e.message}` });
+        log.error(`${chain} ${INCIDENTS_PART}: NOT WRITTEN for ${day}: ${e.message}`);
+      }
+    });
+    return saving;
+  }
+  await Promise.all([...todo.flatMap((reader) => [needFees(reader) ? fees(reader) : null, needSpeed(reader) ? speed(reader) : null].filter(Boolean)), ...feeds.map(statusPage)]);
   const order = readers.flatMap((r) => r.rails.map((x) => x.id));
   rows.sort((a, b) => order.indexOf(a.rail) - order.indexOf(b.rail));
   const last = shiftDay(previousDay(now), -1);
@@ -135,7 +175,7 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
     if (same) same.rails.push(...g.rails); else gaps.push(g);
   }
   gaps.sort((a, b) => (a.day < b.day ? -1 : 1));
-  return { day, nothingToDo: !todo.length, read: todo.map((r) => r.chain), rows, chainRows, failed, refused, gaps, data };
+  return { day, nothingToDo: !todo.length && !feeds.length, read: todo.map((r) => r.chain), incidentsRead: feeds.filter((c) => !failed.some((f) => f.chain === c && f.part === INCIDENTS_PART)), rows, chainRows, failed, refused, gaps, data };
 }
 
 // The days from GAP_DAYS before `last` up to `last` on which a rail has no row, counted only from
@@ -155,20 +195,24 @@ export function historyGaps(history, rails, last) {
 
 // Adds rows to the history on file (in place of any row of the same day and rail, or day and
 // chain) and rewrites the page data from it. Checks everything before writing anything.
-//   saveRows({ rows, chainRows?, rails, historyPath, latestPath, chainsPath?, now, history?, chainHistory? })
+//   saveRows({ rows, chainRows?, rails, historyPath, latestPath, chainsPath?, now, history?, chainHistory?,
+//              incidents?, incidentsPath?, writeIncidents? })
 //     → { history, chainHistory, data }
 // history / chainHistory: the rows already on file, if the caller has them; else the files are
 // read. The data commit uses this to add its run's rows to a main branch that moved while the
 // job ran. A file is only rewritten when it has rows to add.
-export async function saveRows({ rows, chainRows = [], rails, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), history, chainHistory }) {
+export async function saveRows({ rows, chainRows = [], rails, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), history, chainHistory, incidents, incidentsPath = incidentsPathOf(historyPath), writeIncidents = false }) {
   const merged = mergeDay(history ?? (await readHistory(historyPath)), rows);
   const mergedChains = mergeChainDay(chainHistory ?? (await readChainHistory(chainsPath)), chainRows);
-  const data = buildPageData({ rails, history: merged, chainHistory: mergedChains, now }); // checks every row before anything is written
+  const inc = incidents ?? (await readIncidentsFile(incidentsPath)); // the incidents file: rewritten only with writeIncidents
+  const data = buildPageData({ rails, history: merged, chainHistory: mergedChains, incidents: inc, now }); // checks every row before anything is written
   if (rows.length || !history) await writeHistory(historyPath, merged);
   if (chainRows.length) await writeChainHistory(chainsPath, mergedChains);
   await mkdir(dirname(latestPath), { recursive: true });
   // a new file put in place in one step: a job stopped part-way never leaves a cut-off file
   await writeFile(`${latestPath}.tmp`, JSON.stringify(data, null, 1) + "\n");
   await rename(`${latestPath}.tmp`, latestPath);
+  // last: if a write above fails, the file still lacks this read, so the next slot reads it again
+  if (writeIncidents) await writeIncidentsFile(incidentsPath, inc);
   return { history: merged, chainHistory: mergedChains, data };
 }

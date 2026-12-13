@@ -30,10 +30,19 @@
 //     read, and never as a day without outages. minutes and count are null with no day read.
 //     The band only comes with all OUTAGE_DAYS days read. An outage that crosses midnight is
 //     listed and counted once, with its minutes split between the two days.
+//
+// Incidents (incidents: the incidents file, history/incidents.json, see incidents.mjs). No band:
+//   { page, day, list: [{ day, title, link }], since? }: read from the chain's own status page
+//     for `day`; since = the feed reaches back only to that day
+//   { noPage: true, checked: [url] }: no official status page found
+//   { page, notRead: reason, failedDay?, last?: { day, list, since? } }: the feed could not be
+//     read; last = the last good read, if any
+//   { page, notYet: true }: not read yet (a new chain or a new page)
 
 import { quantile, MIN_TRANSFERS } from "./fees.mjs";
 import { FINALITY, SHOWS_UP, finalBand, finalText } from "./finality.mjs";
 import { checkChainRow } from "./checks.mjs";
+import { checkIncidents, incidentsOf, INCIDENT_DAYS } from "./incidents.mjs";
 
 export const WINDOW_DAYS = 30;
 export const COST_LINES = { good: 0.01, weak: 1 }; // under $0.01 good, over $1 weak
@@ -127,7 +136,8 @@ function newWalletCost(measuresNewWallet, rows) {
   return { notMeasured: "New wallets were not measured on the days read." };
 }
 
-export function buildPageData({ rails, history, chainHistory = [], now }) {
+export function buildPageData({ rails, history, chainHistory = [], incidents = {}, now }) {
+  checkIncidents(incidents);
   history.forEach(check);
   chainHistory.forEach((r, i) => { const why = checkChainRow(r); if (why) throw new Error(`chain row ${i + 1} (${r?.day} ${r?.chain}): ${why}`); });
   const burnRails = new Set(rails.filter((r) => r.burnPrice).map((r) => r.id));
@@ -146,6 +156,7 @@ export function buildPageData({ rails, history, chainHistory = [], now }) {
       outages: { good: "0 minutes", middle: "more than 0 and under 60 minutes", weak: "60 minutes or more" },
     },
     outageDays: OUTAGE_DAYS,
+    incidentDays: INCIDENT_DAYS,
     rails: rails.map(({ id, chain, coin, measuresNewWallet, burnPrice, outages }) => {
       const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
       const measured = rows.filter((r) => r.median !== null);
@@ -180,6 +191,7 @@ export function buildPageData({ rails, history, chainHistory = [], now }) {
           : { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
       if (SHOWS_UP.includes(chain)) out.showsUp = true;
       out.outages = outages ? outagesOf(chainRows, lastDay) : { notMeasured: "Outages on this chain are not read yet." };
+      out.incidents = incidentsOf(chain, incidents);
       return out;
     }),
   };

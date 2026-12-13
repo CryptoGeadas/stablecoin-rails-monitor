@@ -80,9 +80,25 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 .strip-key .sd { width: 10px; height: 10px; }
 .rails .out-list { margin-top: 14px; border-collapse: collapse; font-size: 13.5px; }
 .rails .out-list caption { text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 4px; }
-.rails .out-list th, .rails .out-list td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--border); }
+.rails .out-list th, .rails .out-list td, .rails tr.detail .out-list td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--border); }
 .rails .out-list thead th { font-size: 12.5px; padding-block: 4px; }
 .rails .out-none { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+
+/* incidents from the chain's own status page, in a rail's detail: no band */
+.inc { margin-top: 20px; max-width: 720px; }
+.rails .inc-list { width: 100%; }
+.rails .inc-list td:first-child { white-space: nowrap; color: var(--fg-2); }
+.rails .inc-list a, .rails .inc a { color: var(--fg-2); }
+.rails .inc-list a:hover, .rails .inc a:hover { color: var(--fg); }
+.rails .inc-last { margin-top: 14px; }
+/* no page: muted, like Not measured; could not be read: the warning colour, like old data.
+   Neither looks like a clean list. */
+.inc-state { margin: 0; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--r-ctl); font-size: 13.5px; }
+.inc-state b { display: block; font-weight: 500; }
+.inc-state.no-page b { color: var(--fg-2); }
+.inc-state.not-read { border-style: solid; border-color: var(--warn); }
+.inc-state.not-read b { color: var(--warn); }
+.rails .inc-state small { max-width: 72ch; }
 
 /* loading and error states: words, never numbers */
 .state { display: flex; align-items: center; gap: 12px; min-height: 120px; padding: 24px 12px; color: var(--muted); border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border); }

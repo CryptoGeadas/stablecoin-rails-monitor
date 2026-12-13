@@ -356,3 +356,101 @@ test("a rail gap and a speed gap on the same day are one entry", async (t) => {
   const r = await runDaily({ day: "2026-12-10", readers: [e()], rails: SPEED_RAILS.slice(0, 1), ...f, now: later, log: quietWarn });
   assert.deepEqual(r.gaps, [{ day: "2026-12-09", rails: ["usdt-ethereum", "Ethereum speed and outages"] }]);
 });
+
+// ── incidents from status pages ──
+import { STATUS_PAGES, mergeIncidents } from "./incidents.mjs";
+const INC_RAILS = [{ id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-base", chain: "Base", coin: "USDC" }];
+const baseFees = () => counted(reader("Base", ["usdc-base"], { "usdc-base": transfers(0.0004) }));
+const feed = '{"incidents":[{"id":"314ld3l8pm1w","name":"Base Mainnet withdrawal delays","created_at":"2026-12-05T22:24:50Z","impact":"major","components":[]}]}';
+// a fetch that answers the Base feed with `body` (or fails), counting its calls
+const feedFetch = (body) => { const f = async (url) => { f.calls++; if (url !== STATUS_PAGES.Base.feed) throw new Error(`unexpected ${url}`); if (body instanceof Error) throw body; return { ok: true, status: 200, text: async () => body }; }; f.calls = 0; return f; };
+const incidentsPath = (f) => join(dirname(f.historyPath), "incidents.json");
+const pageRail = async (f, id) => JSON.parse(await readFile(f.latestPath, "utf8")).rails.find((r) => r.id === id);
+
+test("the daily run reads each chain's status page and puts its incidents in the page data", async (t) => {
+  const f = await files(t);
+  const fetchImpl = feedFetch(feed);
+  const r = await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl, ...f, now: NOW, log: quietWarn });
+  assert.deepEqual(r.failed, []);
+  assert.equal(fetchImpl.calls, 1, "only chains with a feed are read: Ethereum has no status page");
+  assert.deepEqual((await pageRail(f, "usdc-base")).incidents, { page: "https://status.base.org", day: "2026-12-09", list: [{ day: "2026-12-05", title: "Base Mainnet withdrawal delays", link: "https://status.base.org/incidents/314ld3l8pm1w" }], since: "2026-12-05" });
+  assert.equal((await pageRail(f, "usdt-ethereum")).incidents.noPage, true);
+  assert.equal(JSON.parse(await readFile(incidentsPath(f), "utf8")).Base.day, "2026-12-09");
+});
+
+test("a status page that cannot be read is reported as not read; every other part is still saved", async (t) => {
+  const f = await files(t);
+  const r = await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: feedFetch(new Error("getaddrinfo ENOTFOUND status.base.org")), ...f, now: NOW, log: quietWarn });
+  assert.equal(r.failed.length, 1);
+  assert.deepEqual([r.failed[0].chain, r.failed[0].part], ["Base", "incidents"]);
+  assert.match(r.failed[0].reason, /ENOTFOUND/);
+  assert.deepEqual(r.rows.map((x) => x.rail), ["usdt-ethereum", "usdc-base"]);
+  const inc = (await pageRail(f, "usdc-base")).incidents;
+  assert.match(inc.notRead, /ENOTFOUND/);
+  assert.equal(inc.list, undefined, "never shown as a clean record");
+});
+
+test("the second slot reads a status page again only when the first read failed", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: feedFetch(new Error("timed out after 15 s")), ...f, now: NOW, log: quietWarn });
+  const second = feedFetch(feed), b = baseFees();
+  const r = await runDaily({ day: "2026-12-09", readers: [eth, b], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: second, ...f, now: NOW + 8 * 3_600_000, log: quietWarn });
+  assert.deepEqual([second.calls, b.calls, r.nothingToDo], [1, 0, false]);
+  const inc = (await pageRail(f, "usdc-base")).incidents;
+  assert.deepEqual([inc.list.length, inc.day, inc.notRead], [1, "2026-12-09", undefined], "a good retry clears could not be read");
+  assert.deepEqual(r.incidentsRead, ["Base"]);
+  const third = feedFetch(feed);
+  const again = await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: third, ...f, now: NOW + 9 * 3_600_000, log: quietWarn });
+  assert.deepEqual([third.calls, again.nothingToDo], [0, true]);
+});
+
+test("a failed read after a good one keeps the last good list apart, marked not read", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-08", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: feedFetch(feed), ...f, now: NOW, log: quietWarn });
+  await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: feedFetch("<html>maintenance</html>"), ...f, now: NOW, log: quietWarn });
+  const inc = (await pageRail(f, "usdc-base")).incidents;
+  assert.equal(inc.failedDay, "2026-12-09");
+  assert.match(inc.notRead, /not JSON/);
+  assert.equal(inc.last.day, "2026-12-08");
+});
+
+test("saving rows on a history that moved keeps this run's incidents read (a safe data commit)", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: feedFetch(feed), ...f, now: NOW, log: quietWarn });
+  const ours = JSON.parse(await readFile(incidentsPath(f), "utf8"));
+  const older = { Base: { day: "2026-12-08", page: "https://status.base.org", incidents: [] } };
+  assert.deepEqual(mergeIncidents(older, ours), ours);
+  assert.deepEqual(mergeIncidents(ours, older), ours, "an older read never replaces a newer one");
+  await saveRows({ rows: [], rails: INC_RAILS, ...f, now: NOW, incidents: mergeIncidents(older, ours), writeIncidents: true });
+  assert.equal((await pageRail(f, "usdc-base")).incidents.day, "2026-12-09");
+});
+
+test("a broken incidents file stops the run before any read", async (t) => {
+  const f = await files(t);
+  const { mkdir } = await import("node:fs/promises");
+  await mkdir(dirname(incidentsPath(f)), { recursive: true });
+  await writeFile(incidentsPath(f), "{ broken");
+  const fetchImpl = feedFetch(feed), b = baseFees();
+  await assert.rejects(runDaily({ day: "2026-12-09", readers: [eth, b], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl, ...f, now: NOW, log: quietWarn }), /incidents\.json/);
+  assert.deepEqual([fetchImpl.calls, b.calls], [0, 0]);
+});
+
+test("an incidents read whose save fails is reported as not written; the fees are still saved", async (t) => {
+  const f = await files(t);
+  const { mkdir } = await import("node:fs/promises");
+  await mkdir(`${incidentsPath(f)}.tmp`, { recursive: true }); // the new file cannot be written
+  const r = await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: feedFetch(feed), ...f, now: NOW, log: quietWarn });
+  assert.deepEqual(r.refused.map((x) => x.rail), ["Base incidents"]);
+  assert.match(r.refused[0].reason, /^not saved: /);
+  assert.deepEqual(r.rows.map((x) => x.rail), ["usdt-ethereum", "usdc-base"]);
+  assert.equal((await pageRail(f, "usdc-base")).cost.usd, 0.0004);
+});
+
+test("a run by hand for an old day leaves a later failed read alone", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-09", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl: feedFetch(new Error("HTTP 503")), ...f, now: NOW, log: quietWarn });
+  const fetchImpl = feedFetch(feed);
+  await runDaily({ day: "2026-12-07", readers: [eth, baseFees()], rails: INC_RAILS, statusPages: STATUS_PAGES, feedWait: 0, fetchImpl, ...f, now: NOW, log: quietWarn });
+  assert.equal(fetchImpl.calls, 0);
+  assert.equal((await pageRail(f, "usdc-base")).incidents.failedDay, "2026-12-09");
+});

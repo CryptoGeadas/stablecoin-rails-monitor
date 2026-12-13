@@ -68,7 +68,10 @@ test("published data holds totals only: no addresses, no transaction hashes, no 
   const text = JSON.stringify(d) + serializeHistory(mergeDay([], history)) + serializeChainHistory(chainHistory);
   assert.doesNotMatch(text, /0x[0-9a-fA-F]{40}/);
   assert.doesNotMatch(text, /score|21962149/i);
-  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["blockTime", "chain", "coin", "cost", "final", "high", "id", "lastDay", "latest", "newWallet", "outages", "transfers"]);
+  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["blockTime", "chain", "coin", "cost", "final", "high", "id", "incidents", "lastDay", "latest", "newWallet", "outages", "transfers"]);
+  // an incidents file with extra fields never passes them to the page
+  const inc = buildPageData({ rails: [{ id: "usdc-base", chain: "Base", coin: "USDC" }], history: [], incidents: { Base: { day: "2026-12-09", page: "https://status.base.org", incidents: [{ day: "2026-12-05", title: "a", link: "https://status.base.org/incidents/x", ...leak }], ...leak } }, now: NOW });
+  assert.doesNotMatch(JSON.stringify(inc), /0x[0-9a-fA-F]{40}/);
 });
 
 test("a rail not read on the latest day keeps its figures but has no count for that day", () => {
@@ -271,4 +274,33 @@ test("every chain with outages has its time until final from chain rules, with a
     assert.equal(r.final.from, "chain rules", r.chain);
     assert.match(r.final.source, /^https:\/\//, r.chain);
   }
+});
+
+// ── incidents (status pages) ──
+const INC_RAILS = [{ id: "usdc-base", chain: "Base", coin: "USDC" }, { id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }];
+const incOf = (incidents, id = "usdc-base") => buildPageData({ rails: INC_RAILS, history: [], incidents, now: NOW }).rails.find((r) => r.id === id).incidents;
+const good = { day: "2026-12-09", page: "https://status.base.org", incidents: [{ day: "2026-12-05", title: "Base Mainnet withdrawal delays", link: "https://status.base.org/incidents/314ld3l8pm1w" }] };
+
+test("incidents: a chain read from its status page gives the list, the page and the day it was read for", () => {
+  assert.deepEqual(incOf({ Base: good }), { page: "https://status.base.org", day: "2026-12-09", list: good.incidents });
+  assert.deepEqual(incOf({ Base: { ...good, incidents: [], since: "2026-11-01" } }), { page: "https://status.base.org", day: "2026-12-09", list: [], since: "2026-11-01" });
+});
+
+test("incidents: a chain with no official status page says so, with the places checked, never an empty list", () => {
+  const e = incOf({}, "usdt-ethereum");
+  assert.equal(e.noPage, true);
+  assert.ok(e.checked.length);
+  assert.equal(e.list, undefined);
+});
+
+test("incidents: a feed that failed is not read, with its reason, and keeps its last good list apart", () => {
+  const failed = { ...good, failed: { day: "2026-12-10", reason: "HTTP 503" } };
+  assert.deepEqual(incOf({ Base: failed }), { page: "https://status.base.org", notRead: "HTTP 503", failedDay: "2026-12-10", last: { day: "2026-12-09", list: good.incidents } });
+  assert.deepEqual(incOf({ Base: { page: "https://status.base.org", failed: { day: "2026-12-10", reason: "timed out" } } }), { page: "https://status.base.org", notRead: "timed out", failedDay: "2026-12-10" });
+  assert.deepEqual(incOf({}), { page: "https://status.base.org", notYet: true });
+});
+
+test("incidents: a broken incidents file stops the publish", () => {
+  for (const bad of [{ Base: { ...good, incidents: [{ day: "2026-12-05", title: 5, link: "https://status.base.org/x" }] } }, { Base: { ...good, incidents: [{ day: "x", title: "a", link: "https://status.base.org/x" }] } }, { Base: { ...good, incidents: [{ day: "2026-12-05", title: "a", link: "javascript:alert(1)" }] } }, { Base: { ...good, day: "soon" } }, { Base: { page: "https://status.base.org" } }, { Nowhere: good }, { Base: { ...good, page: "https://evil.example" } }, { Ethereum: good }, { Base: { ...good, since: "x" } }, { Base: { ...good, failed: { day: "2026-12-10", reason: "" } } }])
+    assert.throws(() => incOf(bad), /incidents/, JSON.stringify(bad).slice(0, 80));
 });
