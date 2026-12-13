@@ -26,6 +26,7 @@
 // A sample with no block in its 5 minutes (a halt) reads nothing.
 
 import { quantile } from "../fees.mjs";
+import { readSamples } from "./samples.mjs";
 
 export const SAMPLES = 24;
 export const SAMPLE_SECONDS = 300;
@@ -67,16 +68,11 @@ export function makeEvmReader({ chain, dataset, gasCoin, rails, l1Fee = false, l
 
       const query = { type: "evm", fields: { block: { number: true }, transaction: fields }, transactions: [{ to: [...byToken.keys()], sighash: [TRANSFER_SIGHASH] }] };
       const raw = Object.fromEntries(rails.map((r) => [r.id, []]));
-      let firstFrom = null, prevFrom = -Infinity, l1FeeSeen = 0n;
-      for (const start of sampleStarts(day)) {
-        const from = await portal.blockAt(dataset, start);
-        const end = await portal.blockAt(dataset, start + SAMPLE_SECONDS);
-        // block numbers must grow with time: anything else is a broken timestamps answer
-        if (!(from >= prevFrom) || !(end >= from)) throw new Error(`${chain}: the Portal's blocks for ${day} do not grow with time (${prevFrom}, ${from}, ${end})`);
-        prevFrom = from;
-        firstFrom ??= from;
-        if (end === from) continue; // no block in these 5 minutes (a halt): nothing to read
-        for (const b of await portal.stream(dataset, query, from, end - 1)) {
+      let l1FeeSeen = 0n;
+      // samples are read a few at a time (samples.mjs); a sample with no block (a halt) reads nothing
+      const { first: firstFrom, last: prevFrom, samples } = await readSamples({ portal, dataset, query, starts: sampleStarts(day), seconds: SAMPLE_SECONDS, chain, day });
+      for (const blocks of samples) {
+        for (const b of blocks) {
           for (const t of b.transactions ?? []) {
             const id = byToken.get(String(t.to).toLowerCase());
             if (!id) continue;

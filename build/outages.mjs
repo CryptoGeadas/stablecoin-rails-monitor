@@ -14,9 +14,13 @@
 //   makeOutageCounter(dayStart, dayEnd): the same, a block at a time (add(block), result()), so
 //     a whole day of BNB Chain or Arbitrum blocks never has to sit in memory.
 //
-//   makeSpeedReader({ dataset, type, chunk? }).readSpeed({ day, portal }) → findOutages' result
+//   makeSpeedReader({ dataset, type, chunk?, parallel? }).readSpeed({ day, portal }) → findOutages' result
 //     Reads every block header of the day (number and timestamp only) from the SQD Portal, in
-//     ranges of `chunk` blocks. Tron's timestamps are in ms; the others in s.
+//     ranges of `chunk` blocks, `parallel` ranges at a time (issue #13: read one by one, a busy
+//     Portal's waits add up; BNB Chain's headers took 17 minutes on 2026-12-11). A failed range
+//     stops the others in flight. The ranges are counted in block order,
+//     and only `parallel` ranges are held in memory at once. Tron's timestamps are in ms; the
+//     others in s.
 
 export const OUTAGE_SECONDS = 60;
 const DAY_S = 86_400;
@@ -66,7 +70,8 @@ export function findOutages(blocks, dayStart, dayEnd) {
 }
 
 
-export function makeSpeedReader({ dataset, type, chunk = 100_000 }) {
+export function makeSpeedReader({ dataset, type, chunk = 20_000, parallel = 4 }) {
+  if (!(Number.isInteger(parallel) && parallel >= 1)) throw new Error(`the number of ranges read at a time must be at least 1, not ${parallel}`);
   return {
     async readSpeed({ day, portal }) {
       const d0 = Date.parse(`${day}T00:00:00Z`) / 1000, d1 = d0 + DAY_S;
@@ -76,8 +81,12 @@ export function makeSpeedReader({ dataset, type, chunk = 100_000 }) {
       const c = makeOutageCounter(d0, d1);
       const toSeconds = type === "tron" ? (ts) => ts / 1000 : (ts) => ts; // Tron's timestamps are in ms
       // from the last block before the day to the first block at or after its end
-      for (let from = a - 1; from <= b; from += chunk) {
-        for (const x of await portal.stream(dataset, query, from, Math.min(b, from + chunk - 1))) c.add({ number: x.header.number, time: toSeconds(Number(x.header.timestamp)) });
+      const ranges = [];
+      for (let from = a - 1; from <= b; from += chunk) ranges.push([from, Math.min(b, from + chunk - 1)]);
+      for (let i = 0; i < ranges.length; i += parallel) {
+        const halt = new AbortController();
+        const read = await Promise.all(ranges.slice(i, i + parallel).map(([from, to]) => portal.stream(dataset, query, from, to, { stop: halt.signal }).catch((e) => { halt.abort(); throw e; })));
+        for (const blocks of read) for (const x of blocks) c.add({ number: x.header.number, time: toSeconds(Number(x.header.timestamp)) });
       }
       return c.result();
     },

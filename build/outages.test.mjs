@@ -159,3 +159,14 @@ test("a gap that ends exactly at midnight belongs to the day before only; one th
 test("a day whose blocks all fall in one second has no measurable block time", () => {
   assert.equal(findOutages([{ number: 1, time: D0 - 5 }, { number: 2, time: D0 + 10 }, { number: 3, time: D0 + 10 }, { number: 4, time: D1 + 1 }], D0, D1).blockSeconds, null);
 });
+
+// ---- reading the day's ranges a few at a time (issue #13) ----
+test("the day's block ranges are read a few at a time, and give the same result as one by one", async () => {
+  const p = await haltPortal("halt-bnb-2022-10-06.json", 3);
+  let running = 0, most = 0;
+  const slow = { blockAt: p.blockAt, async stream(ds, q, from, to) { running++; most = Math.max(most, running); await new Promise((r) => setTimeout(r, (from * 7) % 5)); running--; return p.stream(ds, q, from, to); } };
+  const read = (portal, parallel) => makeSpeedReader({ dataset: "binance-mainnet", type: "evm", chunk: 2_000, parallel }).readSpeed({ day: "2022-10-07", portal });
+  const together = await read(slow, 4);
+  assert.equal(most, 4, "up to 4 ranges at once");
+  assert.deepEqual(together, await read(p, 1));
+});

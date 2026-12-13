@@ -27,6 +27,7 @@
 
 import { quantile } from "../fees.mjs";
 import { sampleStarts, SAMPLE_SECONDS } from "./evm.mjs";
+import { readSamples } from "./samples.mjs";
 
 export const NEW_WALLET_RATIO = 1.5;
 const TRANSFER_SIGHASH = "a9059cbb";
@@ -60,16 +61,10 @@ export function makeTronReader({ chain, dataset, gasCoin, rails }) {
         triggerSmartContractTransactions: [{ contract: [rail.contract.toLowerCase()], sighash: [TRANSFER_SIGHASH] }],
       };
       const raw = [];
-      let firstFrom = null, prevFrom = -Infinity;
-      for (const start of sampleStarts(day)) {
-        const from = await portal.blockAt(dataset, start);
-        const end = await portal.blockAt(dataset, start + SAMPLE_SECONDS);
-        // block numbers must grow with time: anything else is a broken timestamps answer
-        if (!(from >= prevFrom) || !(end >= from)) throw new Error(`${chain}: the Portal's blocks for ${day} do not grow with time (${prevFrom}, ${from}, ${end})`);
-        prevFrom = from;
-        firstFrom ??= from;
-        if (end === from) continue; // no block in these 5 minutes (a halt): nothing to read
-        for (const b of await portal.stream(dataset, query, from, end - 1)) {
+      // samples are read a few at a time (samples.mjs); a sample with no block (a halt) reads nothing
+      const { first: firstFrom, last: prevFrom, samples } = await readSamples({ portal, dataset, query, starts: sampleStarts(day), seconds: SAMPLE_SECONDS, chain, day });
+      for (const blocks of samples) {
+        for (const b of blocks) {
           for (const t of b.transactions ?? []) {
             if (t.result == null) throw new Error(`${chain}: a transaction in block ${b.header.number} has no result`);
             if (t.result !== "SUCCESS") continue;

@@ -1,11 +1,13 @@
 // SQD Portal client (portal.sqd.dev, free and public, no key).
 //
 //   const portal = createPortal({ fetchImpl?, sleep?, now?, maxRetries? = 20, minGapMs? = 550, deadline? })
-//   portal.stream(dataset, query, fromBlock, toBlock, { maxMissingTail? = 0 }) → every block of the range
+//   portal.stream(dataset, query, fromBlock, toBlock, { maxMissingTail? = 0, stop? }) → every block of the range
 //     the Portal sends, in order. maxMissingTail is for chains that skip slots (Solana): the range
 //     may then end up to that many blocks before toBlock, after at least one block, when the Portal
 //     has nothing more (those slots were skipped). Every other early stop is still an error.
-//   portal.blockAt(dataset, unixSeconds) → the first block at or after that time
+//   portal.blockAt(dataset, unixSeconds, { stop? }) → the first block at or after that time
+//   stop: an AbortSignal. Once it is aborted (another read of the same chain failed), the call
+//     makes no new request and no new retry: it throws a "stopped" error.
 //
 // Rules:
 //   • One response is one batch, not the whole range: ask again from the last block + 1.
@@ -50,12 +52,14 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
     if (now() + ms > deadline) throw outOfTime(url);
     await sleep(ms);
   }
+  const stopped = (url) => new PortalError(0, "stopped", `another read of this chain failed, so this one stopped (${url})`);
+  const check = (url, stop) => { if (stop?.aborted) throw stopped(url); if (now() > deadline) throw outOfTime(url); };
 
-  async function call(url, init = {}) {
+  async function call(url, init = {}, stop) {
     for (let tries = 0; ; tries++) {
-      if (now() > deadline) throw outOfTime(url);
+      check(url, stop);
       await slot();
-      if (now() > deadline) throw outOfTime(url); // the shared limit may have waited past it
+      check(url, stop); // the shared limit may have waited past the deadline, or another read failed
       let res;
       try {
         res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(Math.max(1, Math.min(TIMEOUT_MS, deadline - now()))) });
@@ -73,7 +77,7 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
     }
   }
 
-  async function stream(dataset, query, fromBlock, toBlock, { maxMissingTail = 0 } = {}) {
+  async function stream(dataset, query, fromBlock, toBlock, { maxMissingTail = 0, stop } = {}) {
     const out = [];
     let from = fromBlock;
     while (from <= toBlock) {
@@ -81,7 +85,7 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...query, fromBlock: from, toBlock }),
-      });
+      }, stop);
       const stopped = () => new PortalError(res.status, "stopped_early", `${dataset} stopped at block ${from - 1}, before ${toBlock}`);
       const skippedTail = () => out.length > 0 && from > fromBlock && toBlock - (from - 1) <= maxMissingTail;
       if (res.status === 204) { if (skippedTail()) break; throw stopped(); }
@@ -103,8 +107,8 @@ export function createPortal({ fetchImpl = fetch, sleep = realSleep, now = Date.
     return out;
   }
 
-  async function blockAt(dataset, unixSeconds) {
-    const res = await call(`${BASE}/${dataset}/timestamps/${Math.floor(unixSeconds)}/block`);
+  async function blockAt(dataset, unixSeconds, { stop } = {}) {
+    const res = await call(`${BASE}/${dataset}/timestamps/${Math.floor(unixSeconds)}/block`, {}, stop);
     const n = (await res.json().catch(() => null))?.block_number;
     if (!Number.isInteger(n)) throw new PortalError(res.status, "bad_block", `no block at ${unixSeconds} on ${dataset}`);
     return n;

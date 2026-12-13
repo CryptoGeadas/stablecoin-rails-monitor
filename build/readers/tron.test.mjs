@@ -89,7 +89,8 @@ test("asks the Portal for USDT transfer() calls and the energy and bandwidth fie
   await reader().readDay({ day: DAY, portal, priceOf: async (coin, day) => (prices.push([coin, day]), TRX) });
   assert.deepEqual(prices, [["coingecko:tron", DAY]]);
   assert.equal(portal.lookups.length, 48, "each sample's first and last block found by block time");
-  assert.deepEqual(portal.lookups.slice(0, 4), [["tron-mainnet", D0], ["tron-mainnet", D0 + 300], ["tron-mainnet", D0 + 3600], ["tron-mainnet", D0 + 3900]]);
+  const times = portal.lookups.map(([ds, s]) => (assert.equal(ds, "tron-mainnet"), s)).sort((a, b) => a - b);
+  assert.deepEqual(times.slice(0, 4), [D0, D0 + 300, D0 + 3600, D0 + 3900], "samples are read a few at a time, so the lookups may come in any order");
   assert.equal(portal.streams.length, 24);
   assert.deepEqual([portal.streams[1].from, portal.streams[1].to], [2200, 2299], "the sample at 01:00 UTC");
   const q = portal.streams[0].query;
