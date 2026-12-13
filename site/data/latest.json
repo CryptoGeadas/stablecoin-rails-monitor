@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-13T14:32:27.909Z",
+ "generatedAt": "2026-12-13T14:48:15.428Z",
  "dataDay": "2026-12-12",
  "windowDays": 30,
  "bands": {
@@ -56,18 +56,18 @@
    },
    "blockTime": {
     "seconds": 12.023,
-    "days": 1
+    "days": 2
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -424,7 +424,8 @@
      },
      {
       "day": "2026-12-11",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-12",
@@ -476,18 +477,18 @@
    },
    "blockTime": {
     "seconds": 12.023,
-    "days": 1
+    "days": 2
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -844,7 +845,8 @@
      },
      {
       "day": "2026-12-11",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-12",
@@ -871,11 +873,11 @@
     "usd": 0.0007757567336956418,
     "band": "good",
     "label": "Good",
-    "days": 3
+    "days": 4
    },
    "high": {
     "usd": 0.0017068193627301305,
-    "days": 3
+    "days": 4
    },
    "newWallet": {
     "notMeasured": "The method for new wallets on this chain is not proven yet."
@@ -896,18 +898,18 @@
    },
    "blockTime": {
     "seconds": 0.45,
-    "days": 1
+    "days": 2
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -1264,7 +1266,8 @@
      },
      {
       "day": "2026-12-11",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-12",
@@ -1316,20 +1319,20 @@
     "source": "https://docs.arbitrum.io/how-arbitrum-works/deep-dives/finality"
    },
    "blockTime": {
-    "seconds": 0.295,
-    "days": 1
+    "seconds": 0.275,
+    "days": 2
    },
    "showsUp": true,
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -1686,7 +1689,8 @@
      },
      {
       "day": "2026-12-11",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-12",
@@ -1826,18 +1830,18 @@
    },
    "blockTime": {
     "seconds": 3.001,
-    "days": 1
+    "days": 2
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -2194,7 +2198,8 @@
      },
      {
       "day": "2026-12-11",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-12",
