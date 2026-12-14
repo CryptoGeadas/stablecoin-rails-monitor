@@ -290,6 +290,14 @@ test("a chain's speed and outages are read with its fees and saved as one chain 
   assert.equal(eth.final.from, "chain rules");
 });
 
+test("the job's deadline reaches the speed readers, for reads off the Portal (Base's public RPC)", async (t) => {
+  const f = await files(t);
+  let seen;
+  const e = withSpeed(reader("Ethereum", ["usdt-ethereum"], { "usdt-ethereum": transfers(0.03) }), (a) => { seen = a.deadline; return day9(); });
+  await runDaily({ day: "2026-12-09", readers: [e], rails: SPEED_RAILS.slice(0, 1), ...f, now: NOW, log: quietWarn, deadline: 12_345 });
+  assert.equal(seen, 12_345);
+});
+
 test("a failed speed read is reported as not read: the fees are still saved, and the outages show no day read, never zero", async (t) => {
   const f = await files(t);
   const e = withSpeed(reader("Ethereum", ["usdt-ethereum"], { "usdt-ethereum": transfers(0.03) }), () => { throw new Error("block 105 is missing (next block read: 106)"); });

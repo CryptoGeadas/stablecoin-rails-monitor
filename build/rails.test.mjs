@@ -18,7 +18,7 @@ test("USDT on BNB Chain and USDC on Arbitrum and Base are read every day, next t
   assert.deepEqual(RAILS.filter((r) => ["usdt-bnb", "usdc-arbitrum", "usdc-base"].includes(r.id)), [
     { id: "usdt-bnb", chain: "BNB Chain", coin: "USDT", measuresNewWallet: true, outages: true },
     { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", measuresNewWallet: true, outages: true },
-    { id: "usdc-base", chain: "Base", coin: "USDC", measuresNewWallet: true },
+    { id: "usdc-base", chain: "Base", coin: "USDC", measuresNewWallet: true, outages: true },
   ]);
   assert.equal(new Set(RAILS.map((r) => r.id)).size, RAILS.length, "rail ids are unique");
 });
@@ -44,11 +44,13 @@ test("each new chain reads its own dataset and token, priced in its gas coin", a
   assert.equal(base.fields.l1Fee, true, "the cost on Base includes the L1 fee");
 });
 
-test("speed and outages are read on Ethereum, Tron, BNB Chain and Arbitrum, each with its time until final", async () => {
+test("speed and outages are read on all six chains, each with its time until final", async () => {
   const { READERS, RAILS } = await import("./rails.mjs");
   const { FINALITY } = await import("./finality.mjs");
-  assert.deepEqual(READERS.filter((r) => r.readSpeed).map((r) => r.chain), ["Ethereum", "BNB Chain", "Arbitrum", "Tron"]);
-  assert.deepEqual([...new Set(RAILS.filter((r) => r.outages).map((r) => r.chain))], ["Ethereum", "BNB Chain", "Arbitrum", "Tron"]);
+  const all = ["Ethereum", "BNB Chain", "Arbitrum", "Base", "Tron", "Solana"];
+  assert.deepEqual(READERS.filter((r) => r.readSpeed).map((r) => r.chain), all);
+  assert.deepEqual([...new Set(RAILS.filter((r) => r.outages).map((r) => r.chain))], all);
+  assert.ok(RAILS.every((r) => r.outages), "every rail shows its chain's outages");
   for (const r of READERS.filter((x) => x.readSpeed)) assert.ok(FINALITY[r.chain], r.chain);
 });
 
@@ -58,10 +60,11 @@ test("each speed reader reads its own chain's dataset with the right block type"
     const portal = { async blockAt(ds) { asked.push(ds); throw new Error("stop"); }, async stream() { throw new Error("stop"); } };
     await assert.rejects(r.readSpeed({ day: "2026-12-09", portal }), /stop/);
   }
-  assert.deepEqual(asked, ["ethereum-mainnet", "binance-mainnet", "arbitrum-one", "tron-mainnet"]);
-  // the block type: Tron reads tron headers, the others evm
+  assert.deepEqual(asked, ["ethereum-mainnet", "binance-mainnet", "arbitrum-one", "base-mainnet", "tron-mainnet", "solana-mainnet"]);
+  // the block type of the full-day readers: Tron reads tron headers, the others evm (Base and
+  // Solana sample first: their types are checked in sampled-outages.test.mjs)
   const types = [];
-  for (const r of READERS.filter((x) => x.readSpeed)) {
+  for (const r of READERS.filter((x) => x.readSpeed && !["Base", "Solana"].includes(x.chain))) {
     let n = 0;
     const portal = { async blockAt() { return 100 + n++; }, async stream(ds, q) { types.push(`${ds}/${q.type}`); throw new Error("stop"); } };
     await assert.rejects(r.readSpeed({ day: "2026-12-09", portal }), /stop/);

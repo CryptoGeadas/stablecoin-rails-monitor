@@ -6,9 +6,11 @@ import { makeTronReader } from "./readers/tron.mjs";
 import { makeSolanaReader } from "./readers/solana.mjs";
 import { makeSpeedReader } from "./outages.mjs";
 import { makeCctpReader } from "./readers/cctp.mjs";
+import { makeBaseSpeedReader, makeSolanaSpeedReader } from "./sampled-outages.mjs";
 
 // Speed and outages from every block header of the day (outages.mjs): Ethereum, Tron, BNB Chain
-// and Arbitrum. Base and Solana need sampled reads instead (a later reader).
+// and Arbitrum. Base and Solana from sampled headers, read in full only where something is wrong
+// (sampled-outages.mjs).
 const speed = (dataset, type = "evm") => makeSpeedReader({ dataset, type });
 const withSpeed = (speedReader, reader) => ({ ...reader, readSpeed: speedReader.readSpeed });
 
@@ -36,25 +38,25 @@ export const READERS = [
     l1Gas: makeArbitrumL1Gas(), // the gas used holds an L1 part, read from public Arbitrum nodes
     rails: [{ id: "usdc-arbitrum", coin: "USDC", token: "0xaf88d065e77c8cc2239327c5edb3a432268e5831" }],
   })),
-  makeEvmReader({
+  withSpeed(makeBaseSpeedReader({ dataset: "base-mainnet" }), makeEvmReader({
     chain: "Base",
     dataset: "base-mainnet",
     gasCoin: "coingecko:ethereum",
     l1Fee: true, // the fee includes the L1 fee
     rails: [{ id: "usdc-base", coin: "USDC", token: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" }],
-  }),
+  })),
   withSpeed(speed("tron-mainnet", "tron"), makeTronReader({
     chain: "Tron",
     dataset: "tron-mainnet",
     gasCoin: "coingecko:tron",
     rails: [{ id: "usdt-tron", coin: "USDT", contract: "41a614f803b6fd780986a42c78ec9c7f77e6ded13c" }],
   })),
-  makeSolanaReader({
+  withSpeed(makeSolanaSpeedReader({ dataset: "solana-mainnet" }), makeSolanaReader({
     rails: [
       { id: "usdt-solana", coin: "USDT", mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB" },
       { id: "usdc-solana", coin: "USDC", mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" },
     ],
-  }),
+  })),
 ];
 
 // CCTP: one reader per source chain (readers/cctp.mjs). Ethereum and Arbitrum are read for the

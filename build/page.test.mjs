@@ -386,7 +386,7 @@ test("the data commit and the alert still run when a chain failed, and the alert
 
 // ---- Speed and outages (issue #9) ----
 import { minutesText } from "../site/render.js";
-const SPEED = [{ id: "usdt-tron", chain: "Tron", coin: "USDT", outages: true }, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true }, { id: "usdc-base", chain: "Base", coin: "USDC" }];
+const SPEED = [{ id: "usdt-tron", chain: "Tron", coin: "USDT", outages: true }, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true }, { id: "usdc-new", chain: "New chain", coin: "USDC" }];
 const shiftDay = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
 const crow = (day, chain, outages = [], blockSeconds = 3) => ({ day, chain, blocks: 28_800, blockSeconds, outages });
 const speedData = (chainHistory) => buildPageData({ rails: SPEED, now: NOW, history: [{ day: "2026-12-09", rail: "usdt-tron", median: 1.8, high: 2, transfers: 400 }, { day: "2026-12-09", rail: "usdc-arbitrum", median: 0.001, high: 0.002, transfers: 400 }], chainHistory });
@@ -464,10 +464,10 @@ test("outage minutes never show 0 for a real outage, nor 60 for a figure under t
 
 test("sorting by time until final and by outages keeps rails not measured last", () => {
   const data = speedData([crow("2026-12-09", "Tron", [{ start: "2026-12-09T10:00:00Z", seconds: 90, inDay: 90 }]), crow("2026-12-09", "Arbitrum")]);
-  assert.deepEqual(order(railsTable(data, { sort: "final", dir: 1 })), ["usdt-tron", "usdc-arbitrum", "usdc-base"]);
-  assert.deepEqual(order(railsTable(data, { sort: "final", dir: -1 })), ["usdc-arbitrum", "usdt-tron", "usdc-base"]);
-  assert.deepEqual(order(railsTable(data, { sort: "outages", dir: 1 })), ["usdc-arbitrum", "usdt-tron", "usdc-base"]);
-  assert.deepEqual(order(railsTable(data, { sort: "outages", dir: -1 })), ["usdt-tron", "usdc-arbitrum", "usdc-base"]);
+  assert.deepEqual(order(railsTable(data, { sort: "final", dir: 1 })), ["usdt-tron", "usdc-arbitrum", "usdc-new"]);
+  assert.deepEqual(order(railsTable(data, { sort: "final", dir: -1 })), ["usdc-arbitrum", "usdt-tron", "usdc-new"]);
+  assert.deepEqual(order(railsTable(data, { sort: "outages", dir: 1 })), ["usdc-arbitrum", "usdt-tron", "usdc-new"]);
+  assert.deepEqual(order(railsTable(data, { sort: "outages", dir: -1 })), ["usdt-tron", "usdc-arbitrum", "usdc-new"]);
 });
 
 test("the data commit passes the chain rows to the merge as well", async () => {

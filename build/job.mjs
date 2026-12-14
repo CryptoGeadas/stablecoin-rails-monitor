@@ -52,7 +52,7 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 
 // The whole daily run on files.
 //   runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath?, now, log, acceptJump,
-//              statusPages?, fetchImpl?, feedWait?, incidentsPath?, cctp?, net?, cctpPath? })
+//              statusPages?, fetchImpl?, feedWait?, incidentsPath?, cctp?, net?, cctpPath?, deadline? })
 //     incidentsRead: the chains whose status page was read (a failed one is in failed)
 //     cctpRead: the CCTP sources read
 //     → { day, nothingToDo, read: [chain], cctpRead, rows, chainRows, cctpRows, failed: [{ chain, part?, reason }],
@@ -83,11 +83,13 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 //     own in cctpPath (history/cctp.jsonl by default). Its Portal reads share `portal` and its
 //     limit; Circle's details and the arrival times come from net, off the Portal. A failed or
 //     cut-off source gives no row and never stops the other parts.
+//   • deadline (ms, Date.now clock): passed to readSpeed, for speed readers that read off the
+//     Portal (Base's public RPC), so they stop on time like the Portal does.
 //   • acceptJump: rail ids whose very large jump the owner has checked and accepts (a real change
 //     in fees); every other check still applies.
 //   • A day that has not ended yet is refused. A broken history stops the run before any read.
 export const GAP_DAYS = 7;
-export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [], statusPages = {}, fetchImpl, feedWait, incidentsPath = incidentsPathOf(historyPath), cctp = [], net, cctpPath = cctpPathOf(historyPath) }) {
+export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [], statusPages = {}, fetchImpl, feedWait, incidentsPath = incidentsPathOf(historyPath), cctp = [], net, cctpPath = cctpPathOf(historyPath), deadline = Infinity }) {
   if (cctp.length && !net) throw new Error("the CCTP part needs net (createCctpNet) for Circle's details and the arrival times");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Error(`not a day: "${day}"`);
   if (day > previousDay(now)) throw new Error(`${day} has not ended yet (last full UTC day: ${previousDay(now)})`);
@@ -141,7 +143,7 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
     const t0 = Date.now();
     let row;
     try {
-      const { blocks, blockSeconds, outages } = await reader.readSpeed({ day, portal });
+      const { blocks, blockSeconds, outages } = await reader.readSpeed({ day, portal, deadline });
       row = { day, chain: reader.chain, blocks, blockSeconds, outages };
     } catch (e) {
       failed.push({ chain: reader.chain, part: SPEED_PART, reason: e.message });

@@ -48,7 +48,7 @@ async function main() {
     day, readers, rails: RAILS, portal: createPortal({ deadline }), priceOf: makePriceOf(),
     cctp, net: createCctpNet({ deadline }),
     historyPath: join(ROOT, "history", "rails.jsonl"), latestPath: join(ROOT, "site", "data", "latest.json"), acceptJump,
-    statusPages: STATUS_PAGES, fetchImpl,
+    statusPages: STATUS_PAGES, fetchImpl, deadline,
   });
   const took = Math.round((Date.now() - t0) / 1000);
   await report({ nothingToDo: r.nothingToDo, read: r.read, failed: r.failed, refused: r.refused, gaps: r.gaps });

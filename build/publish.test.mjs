@@ -169,7 +169,7 @@ test("a share from before the 30-day window is left out", () => {
 
 // ── speed and outages ──────────────────────────────────────────────────────────────────
 import { outageBand, OUTAGE_DAYS } from "./publish.mjs";
-const CRAILS = [{ id: "usdt-tron", chain: "Tron", coin: "USDT", outages: true }, { id: "usdc-base", chain: "Base", coin: "USDC" }, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true }];
+const CRAILS = [{ id: "usdt-tron", chain: "Tron", coin: "USDT", outages: true }, { id: "usdc-new", chain: "New chain", coin: "USDC" }, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true }];
 const crow = (day, chain, outages = [], blockSeconds = 3) => ({ day, chain, blocks: 28_800, blockSeconds, outages });
 const page = (chainHistory, history = [row("2026-12-09", "usdt-tron", 1.8)]) => buildPageData({ rails: CRAILS, history, chainHistory, now: NOW });
 const tronRail = (d) => d.rails.find((r) => r.id === "usdt-tron");
@@ -189,7 +189,7 @@ test("time until final comes from chain rules, with its source link, and is labe
   assert.equal(arb.text, "Over 15 min");
   assert.equal(arb.band, "weak");
   assert.equal(arb.from, "chain rules");
-  assert.match(d.rails.find((r) => r.id === "usdc-base").final.notMeasured, /not added yet/);
+  assert.match(d.rails.find((r) => r.id === "usdc-new").final.notMeasured, /not added yet/);
   assert.deepEqual(d.bands.final, { good: "under 2 min", middle: "2 to 15 min", weak: "over 15 min" });
   assert.deepEqual(d.bands.outages, { good: "0 minutes", middle: "more than 0 and under 60 minutes", weak: "60 minutes or more" });
 });
@@ -231,7 +231,7 @@ test("a day not read is never a day without outages", () => {
   const d = page([]);
   assert.deepEqual(tronRail(d).outages.days90, { minutes: null, count: null, daysRead: 0 });
   assert.ok(tronRail(d).outages.strip.every((x) => x.state === "notRead"));
-  assert.match(d.rails.find((r) => r.id === "usdc-base").outages.notMeasured, /not read yet/);
+  assert.match(d.rails.find((r) => r.id === "usdc-new").outages.notMeasured, /not read yet/);
 });
 
 test("the measured time between blocks is the median of the daily figures, and Arbitrum says how soon a transfer shows up", () => {
@@ -241,6 +241,25 @@ test("the measured time between blocks is the median of the daily figures, and A
   assert.equal(arb.showsUp, true);
   assert.equal(tronRail(d).showsUp, undefined);
   assert.match(tronRail(d).blockTime.notMeasured, /\w/);
+});
+
+test("Base and Solana show speed, time until final from chain rules and outages like the other chains; Base says how soon a transfer shows up", () => {
+  const rails = [{ id: "usdc-base", chain: "Base", coin: "USDC", outages: true }, { id: "usdc-solana", chain: "Solana", coin: "USDC", outages: true }];
+  const chainHistory = [
+    { day: "2026-12-09", chain: "Base", blocks: 43_200, blockSeconds: 2, outages: [{ start: "2026-12-09T06:07:00Z", seconds: 1_980, inDay: 1_980 }] },
+    { day: "2026-12-09", chain: "Solana", blocks: 210_000, blockSeconds: 0.411, outages: [] },
+  ];
+  const d = buildPageData({ rails, history: [row("2026-12-09", "usdc-base", 0.001), row("2026-12-09", "usdc-solana", 0.001)], chainHistory, now: NOW });
+  const [base, sol] = d.rails;
+  assert.deepEqual([base.final.text, base.final.band, base.final.from], ["20 min", "weak", "chain rules"]);
+  assert.match(base.final.source, /^https:\/\/docs\.base\.org\//);
+  assert.deepEqual([sol.final.text, sol.final.band, sol.final.from], ["13 s", "good", "chain rules"]);
+  assert.match(sol.final.source, /^https:\/\/docs\.anza\.xyz\//);
+  assert.deepEqual(base.blockTime, { seconds: 2, days: 1 });
+  assert.equal(base.showsUp, true);
+  assert.equal(sol.showsUp, undefined, "Solana is final in seconds: nothing to add");
+  assert.deepEqual(base.outages.days90, { minutes: 33, count: 1, daysRead: 1 });
+  assert.deepEqual(sol.outages.days90, { minutes: 0, count: 0, daysRead: 1 });
 });
 
 test("a broken chain row stops the publish", () => {
