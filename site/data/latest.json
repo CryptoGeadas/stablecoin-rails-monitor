@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-14T13:36:04.484Z",
+ "generatedAt": "2026-12-14T19:37:13.053Z",
  "dataDay": "2026-12-13",
  "windowDays": 30,
  "bands": {
@@ -2310,5 +2310,408 @@
     "list": []
    }
   }
- ]
+ ],
+ "cctp": {
+  "days": 7,
+  "minTimed": 10,
+  "p90From": 20,
+  "end": "2026-12-13",
+  "routes": [
+   {
+    "from": "Ethereum",
+    "to": "Arbitrum",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.44545454545454544,
+     "sent": 110
+    },
+    "fast": {
+     "timed": 14,
+     "median": {
+      "seconds": 22,
+      "text": "22 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "notMeasured": "Needs 20 timed transfers; 14 so far."
+     },
+     "fee": {
+      "share": 0.00009999988293687306
+     }
+    },
+    "standard": {
+     "timed": 25,
+     "median": {
+      "seconds": 1025,
+      "text": "17 min 5 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1322,
+      "text": "22 min 2 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Ethereum",
+    "to": "Base",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.7158273381294964,
+     "sent": 278
+    },
+    "fast": {
+     "timed": 72,
+     "median": {
+      "seconds": 24,
+      "text": "24 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 119,
+      "text": "119 s"
+     },
+     "fee": {
+      "share": 0.00009999460478735203
+     }
+    },
+    "standard": {
+     "timed": 25,
+     "median": {
+      "seconds": 1076,
+      "text": "17 min 56 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1403,
+      "text": "23 min 23 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Ethereum",
+    "to": "Solana",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.7070707070707071,
+     "sent": 198
+    },
+    "fast": {
+     "timed": 23,
+     "median": {
+      "seconds": 20,
+      "text": "20 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 28,
+      "text": "28 s"
+     },
+     "fee": {
+      "share": 0.00009999975842904123
+     }
+    },
+    "standard": {
+     "timed": 5,
+     "tooFew": true
+    }
+   },
+   {
+    "from": "Arbitrum",
+    "to": "Ethereum",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.6217765042979942,
+     "sent": 349
+    },
+    "fast": {
+     "timed": 53,
+     "median": {
+      "seconds": 30,
+      "text": "30 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 78,
+      "text": "78 s"
+     },
+     "fee": {
+      "share": 0.00013999833669244295
+     }
+    },
+    "standard": {
+     "timed": 36,
+     "median": {
+      "seconds": 1234,
+      "text": "20 min 34 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1858,
+      "text": "30 min 58 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Arbitrum",
+    "to": "Base",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.5300353356890459,
+     "sent": 283
+    },
+    "fast": {
+     "timed": 44,
+     "median": {
+      "seconds": 9,
+      "text": "9 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 31,
+      "text": "31 s"
+     },
+     "fee": {
+      "share": 0.0001399879975995199
+     }
+    },
+    "standard": {
+     "timed": 37,
+     "median": {
+      "seconds": 1201,
+      "text": "20 min 1 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1977,
+      "text": "32 min 57 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Arbitrum",
+    "to": "Solana",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.7053571428571429,
+     "sent": 112
+    },
+    "fast": {
+     "timed": 10,
+     "median": {
+      "seconds": 6,
+      "text": "6 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "notMeasured": "Needs 20 timed transfers; 10 so far."
+     },
+     "fee": {
+      "share": 0.00013999947122501875
+     }
+    },
+    "standard": {
+     "timed": 5,
+     "tooFew": true
+    }
+   },
+   {
+    "from": "Base",
+    "to": "Ethereum",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.5121951219512195,
+     "sent": 41
+    },
+    "fast": {
+     "timed": 21,
+     "median": {
+      "seconds": 23,
+      "text": "23 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 78,
+      "text": "78 s"
+     },
+     "fee": {
+      "share": 0.00012999451989446827
+     }
+    },
+    "standard": {
+     "timed": 20,
+     "median": {
+      "seconds": 1144,
+      "text": "19 min 4 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1230,
+      "text": "20 min 30 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Base",
+    "to": "Arbitrum",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.4107142857142857,
+     "sent": 56
+    },
+    "fast": {
+     "timed": 23,
+     "median": {
+      "seconds": 10,
+      "text": "10 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 18,
+      "text": "18 s"
+     },
+     "fee": {
+      "share": 0.00012999931776369253
+     }
+    },
+    "standard": {
+     "timed": 33,
+     "median": {
+      "seconds": 1171,
+      "text": "19 min 31 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1778,
+      "text": "29 min 38 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Base",
+    "to": "Solana",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "fastShare": {
+     "share": 0.8857142857142857,
+     "sent": 35
+    },
+    "fast": {
+     "timed": 16,
+     "median": {
+      "seconds": 6,
+      "text": "6 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "notMeasured": "Needs 20 timed transfers; 16 so far."
+     },
+     "fee": {
+      "share": 0.0001299962833163539
+     }
+    },
+    "standard": {
+     "timed": 4,
+     "tooFew": true
+    }
+   }
+  ],
+  "sources": [
+   {
+    "chain": "Ethereum",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "read": "the whole day",
+    "burns": {
+     "routes": 586,
+     "other": 673
+    },
+    "chosen": 200,
+    "timed": 164,
+    "notTimed": {
+     "notArrived": 0,
+     "notReadable": 36
+    }
+   },
+   {
+    "chain": "Arbitrum",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "read": "the whole day",
+    "burns": {
+     "routes": 744,
+     "other": 3075
+    },
+    "chosen": 200,
+    "timed": 185,
+    "notTimed": {
+     "notArrived": 0,
+     "notReadable": 15
+    }
+   },
+   {
+    "chain": "Base",
+    "days": 1,
+    "lastDay": "2026-12-13",
+    "read": "24 windows of 10 min a day",
+    "burns": {
+     "routes": 132,
+     "other": 251
+    },
+    "chosen": 132,
+    "timed": 117,
+    "notTimed": {
+     "notArrived": 0,
+     "notReadable": 15
+    }
+   }
+  ],
+  "notRead": [
+   {
+    "chain": "Solana",
+    "reason": "Routes from Solana are not read yet."
+   }
+  ]
+ }
 }
