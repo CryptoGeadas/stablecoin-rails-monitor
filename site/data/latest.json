@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-14T02:28:32.853Z",
+ "generatedAt": "2026-12-14T13:36:04.484Z",
  "dataDay": "2026-12-13",
  "windowDays": 30,
  "bands": {
@@ -55,19 +55,19 @@
     "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
    },
    "blockTime": {
-    "seconds": 12.03,
-    "days": 4
+    "seconds": 12.033,
+    "days": 5
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "strip": [
      {
@@ -417,7 +417,8 @@
      },
      {
       "day": "2026-12-10",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-11",
@@ -478,19 +479,19 @@
     "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
    },
    "blockTime": {
-    "seconds": 12.03,
-    "days": 4
+    "seconds": 12.033,
+    "days": 5
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "strip": [
      {
@@ -840,7 +841,8 @@
      },
      {
       "day": "2026-12-10",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-11",
@@ -902,18 +904,18 @@
    },
    "blockTime": {
     "seconds": 0.45,
-    "days": 4
+    "days": 5
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "strip": [
      {
@@ -1263,7 +1265,8 @@
      },
      {
       "day": "2026-12-10",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-11",
@@ -1326,19 +1329,19 @@
    },
    "blockTime": {
     "seconds": 0.276,
-    "days": 4
+    "days": 5
    },
    "showsUp": true,
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "strip": [
      {
@@ -1688,7 +1691,8 @@
      },
      {
       "day": "2026-12-10",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-11",
@@ -1838,18 +1842,18 @@
    },
    "blockTime": {
     "seconds": 3.001,
-    "days": 4
+    "days": 5
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 4
+     "daysRead": 5
     },
     "strip": [
      {
@@ -2199,7 +2203,8 @@
      },
      {
       "day": "2026-12-10",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-11",
