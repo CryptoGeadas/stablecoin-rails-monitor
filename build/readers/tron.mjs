@@ -1,6 +1,8 @@
 // Chain reader for Tron (USDT). Same interface as every chain reader (see evm.mjs):
 //   reader.readDay({ day, portal, priceOf }) → { fees: { [railId]: [{ usd, newWallet, burned }] } }
 //   reader.measuresNewWallet: the two energy levels (about 65,000 and 130,000) tell new wallets apart
+//   reader.newWalletEst: the energy rule is not checked against wallet balances yet, so the page
+//     shows the new-wallet cost, and any monthly cost using it, as "est."; set it to false once checked
 //   reader.burnPrice: the cost is the full price; the job also measures the staked or rented share
 //   Any failed read throws: a chain's day is read whole or not at all.
 //
@@ -47,6 +49,7 @@ export function makeTronReader({ chain, dataset, gasCoin, rails }) {
   return {
     chain,
     measuresNewWallet: true,
+    newWalletEst: true,
     burnPrice: true,
     rails: rails.map(({ id, coin }) => ({ id, coin })),
     async readDay({ day, portal, priceOf }) {

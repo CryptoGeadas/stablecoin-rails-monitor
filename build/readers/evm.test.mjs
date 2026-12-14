@@ -246,3 +246,15 @@ test("a Base day where every L1 fee is 0 is an error, never a cost without the L
   const portal = fakePortal(() => [{ ...tx(BASE_USDC, 50_000, 1), l1Fee: "0x0" }]);
   await assert.rejects(baseReader().readDay({ day: DAY, portal, priceOf: async () => 3000 }), /l1Fee of 0/);
 });
+
+test("the reader says it measures new wallets, so the daily job keeps a new-wallet cost for EVM rails (issue #8)", async () => {
+  const reader = makeEvmReader({ chain: "Ethereum", dataset: "ethereum-mainnet", gasCoin: "coingecko:ethereum", rails: [{ id: "usdt-ethereum", token: USDT }] });
+  assert.equal(reader.measuresNewWallet, true);
+  // per sample: 40 usual transfers at 40,000 gas and 1 at 70,000 (a new wallet)
+  const portal = fakePortal(() => [...Array.from({ length: 40 }, () => tx(USDT, 40_000, 1)), tx(USDT, 70_000, 1)]);
+  const { runDay } = await import("../job.mjs");
+  const { rows, failed } = await runDay({ day: DAY, readers: [reader], portal, priceOf: async () => 3000, log: { log() {}, error() {} } });
+  assert.deepEqual(failed, []);
+  assert.equal(rows[0].newTransfers, 24);
+  assert.ok(rows[0].newWallet > rows[0].median, "a new wallet costs more gas");
+});

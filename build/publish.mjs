@@ -1,13 +1,14 @@
 // Publisher (pure). Turns the history into the page's data file (site/data/latest.json).
 //
-//   buildPageData({ rails: [{ id, chain, coin, measuresNewWallet?, burnPrice? }], history: rows, now }) →
+//   buildPageData({ rails: [{ id, chain, coin, measuresNewWallet?, newWalletEst?, burnPrice? }], history: rows, now }) →
 //     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, newWallet, latest, transfers, fullPrice? }] }
 //   lastDay = the rail's latest day read; transfers = its count on dataDay, or null
 //   latest = { day, usd }: the median of the rail's latest day read, or { day?, notMeasured: reason }
 //   cost = { usd, band, label, days } or { notMeasured: reason }
 //   high = { usd, days }              or { notMeasured: reason }
-//   newWallet = { usd, days }         or { notMeasured: reason }: the cost to a wallet that does not
-//     hold the coin yet. Only for rails whose reader measuresNewWallet (a proven method).
+//   newWallet = { usd, days, est? }   or { notMeasured: reason }: the cost to a wallet that does not
+//     hold the coin yet. Only for rails whose reader measuresNewWallet. est: true on rails whose
+//     method is not proven yet (newWalletEst), so the page shows it, and costs using it, as "est."
 //   fullPrice (burnPrice rails only, Tron) = { stakedShare, days } or { notMeasured: reason }: the
 //     cost is the full price, paid with no staked or rented energy; stakedShare = the share of
 //     transfers that used staked or rented energy instead (median of the daily shares)
@@ -135,10 +136,10 @@ function fullPrice(rows) {
 
 export const NEW_WALLET_NOT_PROVEN = "The method for new wallets on this chain is not proven yet.";
 
-function newWalletCost(measuresNewWallet, rows) {
+function newWalletCost(measuresNewWallet, rows, est) {
   if (!measuresNewWallet) return { notMeasured: NEW_WALLET_NOT_PROVEN };
   const measured = rows.filter((r) => r.newWallet != null);
-  if (measured.length) return { usd: quantile(measured.map((r) => r.newWallet), 0.5), days: measured.length };
+  if (measured.length) return { usd: quantile(measured.map((r) => r.newWallet), 0.5), days: measured.length, ...(est ? { est: true } : {}) };
   if (!rows.length) return { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
   if (rows.some((r) => r.newTransfers != null)) return { notMeasured: "Too few transfers to new wallets in the samples to give a cost." };
   return { notMeasured: "New wallets were not measured on the days read." };
@@ -189,7 +190,7 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
     },
     outageDays: OUTAGE_DAYS,
     incidentDays: INCIDENT_DAYS,
-    rails: rails.map(({ id, chain, coin, measuresNewWallet, burnPrice, outages }) => {
+    rails: rails.map(({ id, chain, coin, measuresNewWallet, newWalletEst, burnPrice, outages }) => {
       const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
       const measured = rows.filter((r) => r.median !== null);
       const latest = rows.at(-1);
@@ -211,7 +212,7 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
           ? { day: latest.day, notMeasured: "Too few plain transfers in the samples on its last day." }
           : { day: latest.day, usd: latest.median };
       // the count is for the data day only; a rail not read that day has no count
-      const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
+      const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows, newWalletEst), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
       if (burnPrice) out.fullPrice = fullPrice(rows);
       out.final = finalOf(chain);
       const chainRows = chainHistory.filter((r) => r.chain === chain && r.day <= lastDay).sort((a, b) => (a.day < b.day ? -1 : 1));

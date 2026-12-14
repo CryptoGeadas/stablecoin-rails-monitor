@@ -1,5 +1,6 @@
 // Page rendering (pure: data in, HTML text out). app.js puts it on the page; the build's tests
 // import it directly, so every rule here is checked without a browser.
+import { EXAMPLE, monthlyCost, payoutResult } from "./payout.js";
 
 export const LATE_MS = 36 * 3_600_000; // data is late 36 h after the end of its day
 
@@ -16,6 +17,18 @@ export function usd(x) {
   return "$" + x.toFixed(d);
 }
 const count = (n) => n.toLocaleString("en-US");
+// a monthly amount: $1,234.56 from $1 up; under $1 the digits of a fee
+export const money = (x) => (x === 0 ? "$0" : x >= 1 ? "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : usd(x));
+// a share of the money sent: two digits that count, never 0% for a cost that is not 0
+export function shareText(x) {
+  const p = x * 100;
+  if (p === 0) return "0%";
+  return p < 0.001 ? "under 0.001%" : `${p.toLocaleString("en-US", { maximumSignificantDigits: 2 })}%`;
+}
+// payouts: whole numbers, or one decimal when the share splits a payout
+const payouts = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+// "est.": a new-wallet cost whose method is not proven yet, and anything using it
+export const EST = `<span class="est" title="Estimate: the method for new wallets on this chain is not proven yet.">est.</span>`;
 
 // The date of the data for the top panel: late (amber) once the day ended over 36 h ago.
 export function dataDate(data, now) {
@@ -42,11 +55,27 @@ function fullPriceNote(fp) {
 // note sits in the cost cell, so it shows on a phone too.
 export const oldData = (r, dataDay) => (r.lastDay && dataDay && r.lastDay < dataDay ? `<small class="old">Data from ${longDay(r.lastDay)}</small>` : "");
 
-function costCell(r, dataDay) {
+function costCell(r) {
   const { cost } = r;
-  if (cost.notMeasured) return notMeasured(cost.notMeasured) + oldData(r, dataDay); // no figure, so no "Full price" next to it
-  const note = r.fullPrice ? fullPriceNote(r.fullPrice) : "";
-  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span>${note}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>${oldData(r, dataDay)}`;
+  if (cost.notMeasured) return notMeasured(cost.notMeasured);
+  const full = r.fullPrice ? `<small class="fp"><b>Full price</b></small>` : "";
+  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span>${full}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
+}
+
+// Your monthly cost (no band). On Tron, "Full price" and the staked or rented share sit directly
+// under it, with the row closed. At phone width the cost per transfer and its band show under it
+// too (.ph), because that column is hidden there. A rail whose last update failed says how old
+// its data is here, so it shows on a phone as well.
+function monthlyCell(r, form, dataDay) {
+  const m = monthlyCost(r, form);
+  const fp = r.fullPrice && !r.cost.notMeasured ? fullPriceNote(r.fullPrice) : ""; // no figure, so no "Full price" next to it
+  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${bandChip(r.cost.band, r.cost.label)}</span>`;
+  const main = !m
+    ? `<span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span>`
+    : m.notMeasured ? notMeasured(m.notMeasured)
+      : `<span class="ce"><b>${money(m.usd)}</b>${m.est ? EST : ""}</span>`;
+  const share = m && !m.notMeasured ? `<small>${shareText(m.share)} of the money sent</small>` : "";
+  return `${main}${fp}${share}${per}${oldData(r, dataDay)}`;
 }
 
 // Lines for a rail's detail: what its figures mean and what is not measured.
@@ -62,7 +91,7 @@ export function railNotes(r) {
 const notes = (r) => { const n = railNotes(r); return n.length ? `<ul class="notes">${n.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
 const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
 // fee plus the rent for the receiver's new token account; no band (the bands are for the cost)
-const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b><small class="days">median of ${nw.days} day${nw.days === 1 ? "" : "s"}</small>`);
+const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b>${nw.est ? ` ${EST}` : ""}<small class="days">median of ${nw.days} day${nw.days === 1 ? "" : "s"}</small>`);
 const transfersCell = (n, dataDay) => (n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
 
 // ── speed and outages ──
@@ -135,7 +164,9 @@ export function incidentsBlock(inc, days = 90) {
 
 // The table's measure columns: header, words for screen readers, and the value sorted on
 // (null = not measured, always last whichever way the column is sorted).
+// A value may use the form (the monthly cost); the others ignore it.
 export const SORTS = {
+  monthly: { name: "your monthly cost", value: (r, form) => { const m = monthlyCost(r, form); return !m || m.notMeasured ? null : m.usd; } },
   cost: { name: "cost per transfer", value: (r) => (r.cost.notMeasured ? null : r.cost.usd) },
   high: { name: "high fee", value: (r) => (r.high.notMeasured ? null : r.high.usd) },
   newWallet: { name: "cost to a new wallet", value: (r) => (!r.newWallet || r.newWallet.notMeasured ? null : r.newWallet.usd) },
@@ -144,7 +175,7 @@ export const SORTS = {
   final: { name: "time until final", value: (r) => (!r.final || r.final.notMeasured ? null : r.final.seconds + (r.final.over ? 0.5 : 0)) },
   outages: { name: "outage minutes", value: (r) => (!r.outages || r.outages.notMeasured || !r.outages.days90.daysRead ? null : r.outages.days90.minutes) },
 };
-export const DEFAULT_VIEW = { sort: "cost", dir: 1, coin: "all", open: null };
+export const DEFAULT_VIEW = { sort: "monthly", dir: 1, coin: "all", open: null, form: EXAMPLE };
 const COINS = ["USDT", "USDC"];
 
 function viewRails(data, v) {
@@ -153,7 +184,7 @@ function viewRails(data, v) {
   return data.rails
     .filter((r) => !COINS.includes(v.coin) || r.coin === v.coin)
     .sort((a, b) => {
-      const x = sort.value(a), y = sort.value(b);
+      const x = sort.value(a, v.form), y = sort.value(b, v.form);
       if (x === null || y === null) return x === y ? page.get(a.id) - page.get(b.id) : x === null ? 1 : -1;
       return (x - y) * dir || page.get(a.id) - page.get(b.id);
     });
@@ -167,9 +198,19 @@ export function viewSay(data, view = {}) {
   return `Sorted by ${(SORTS[v.sort] ?? SORTS.cost).name}, ${v.dir === -1 ? "highest" : "lowest"} first. Showing ${showing}.`;
 }
 
-const COLS = 7;
-const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd));
-function detail(r, data, open) {
+const COLS = 8;
+const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd) + (x.est ? ` ${EST}` : ""));
+// the monthly cost split between wallets that hold the coin and new wallets
+function monthSplit(r, form) {
+  const m = monthlyCost(r, form);
+  if (!m) return `<dt>Your monthly cost</dt><dd><span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span></dd>`;
+  if (m.notMeasured) return `<dt>Your monthly cost</dt><dd>${notMeasured(m.notMeasured)}</dd>`;
+  const est = m.est ? ` ${EST}` : "";
+  return `<dt>${payouts(m.existing.payouts)} payout${m.existing.payouts === 1 ? "" : "s"} to wallets that hold ${esc(r.coin)}</dt><dd>${money(m.existing.usd)}</dd>
+          <dt>${payouts(m.fresh.payouts)} payout${m.fresh.payouts === 1 ? "" : "s"} to new wallets</dt><dd>${money(m.fresh.usd)}${est}</dd>
+          <dt>Your monthly cost${r.fullPrice ? ", full price" : ""}</dt><dd>${money(m.usd)}${est}</dd>`;
+}
+function detail(r, data, open, form) {
   const day = r.latest?.day ?? r.lastDay;
   const latestName = day ? `Median on ${longDay(day)}` : "Latest daily median";
   const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
@@ -188,6 +229,8 @@ function detail(r, data, open) {
     : `<p class="final-note">How soon a transfer shows up: ${notMeasured(bt?.notMeasured ?? "Not in this data file.")}</p>`;
   const outages = r.outages && !r.outages.notMeasured ? outageStrip(r.outages) + outageList(r.outages) : "";
   return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}"><dl>
+          ${monthSplit(r, form)}
+          <dt>Cost per transfer</dt><dd>${detailValue(r.cost)}</dd>
           <dt>High fee, 1 in 10 pays more</dt><dd>${detailValue(r.high)}</dd>
           <dt>Cost to a new wallet</dt><dd>${detailValue(r.newWallet ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
@@ -196,7 +239,8 @@ function detail(r, data, open) {
         </dl>${finalNote}${showsUp}${outages}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}${notes(r)}</td></tr>`;
 }
 
-// view = { sort: "cost" | "high" | "newWallet" | "final" | "outages" | "transfers", dir: 1 | -1, coin: "all" | "USDT" | "USDC", open: railId | null }
+// view = { sort: "monthly" | "cost" | "high" | "newWallet" | "final" | "outages" | "transfers", dir: 1 | -1,
+//   coin: "all" | "USDT" | "USDC", open: railId | null, form: the payout form (payout.js) }
 export function railsTable(data, view = {}) {
   const v = { ...DEFAULT_VIEW, ...view };
   const head = (key, label, note = "", cls = "") => {
@@ -209,20 +253,22 @@ export function railsTable(data, view = {}) {
     const open = v.open === r.id;
     return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
         <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span><span class="chev" aria-hidden="true">›</span></button></th>
-        <td>${costCell(r, data.dataDay)}</td>
+        <td class="mo">${monthlyCell(r, v.form, data.dataDay)}</td>
+        <td class="hs">${costCell(r)}</td>
         <td class="q hs">${highCell(r.high)}</td>
         <td class="q hs">${newWalletCell(r.newWallet)}</td>
         <td>${finalCell(r.final)}</td>
         <td class="q hs">${outageCell(r.outages, data.outageDays)}</td>
         <td class="q r hs">${transfersCell(r.transfers, data.dataDay)}</td>
       </tr>
-      ${detail(r, data, open)}`;
+      ${detail(r, data, open, v.form)}`;
   }).join("");
   return `<table class="rails">
-      <caption class="sr-only">Stablecoin rails with the cost of one transfer, the time until a payment is final and the minutes without new blocks. Column headers sort the table; a rail's name opens its details.</caption>
+      <caption class="sr-only">Stablecoin rails with your monthly cost for the payouts above, the cost of one transfer, the time until a payment is final and the minutes without new blocks. Column headers sort the table; a rail's name opens its details.</caption>
       <thead><tr>
         <th scope="col">Rail</th>
-        ${head("cost", "Cost per transfer")}
+        ${head("monthly", "Your monthly cost", "for the payouts above")}
+        ${head("cost", "Cost per transfer", "", "hs")}
         ${head("high", "High fee", "1 in 10 pays more", "hs")}
         ${head("newWallet", "Cost to a new wallet", "a wallet without the coin yet", "hs")}
         ${head("final", "Time until final", "until a payment can no longer be reversed")}
@@ -231,6 +277,24 @@ export function railsTable(data, view = {}) {
       </tr></thead>
       <tbody>${list.length ? rows : empty}</tbody>
     </table>`;
+}
+
+// The answer at the top of the payout panel: the lowest and highest monthly cost with their
+// rails, before the form. Rails whose monthly cost is Not measured are left out, and it says how
+// many. A form with a problem shows no amount, only what to enter.
+const railName = (r) => `${r.chain} ${r.coin}`;
+function resultLine(key, x) {
+  if (!x) return `<div class="res-l"><span class="res-k">${key}</span><span class="res-v"><b>Not measured</b></span><small>No rail has a monthly cost for these payouts.</small></div>`;
+  const names = x.rails.map((r) => esc(railName(r))).join(" and ");
+  const full = x.rails.some((r) => r.fullPrice) ? ", full price" : "";
+  return `<div class="res-l"><span class="res-k">${key}</span><span class="res-v"><b>${money(x.cost.usd)}</b>${x.cost.est ? ` ${EST}` : ""} a month</span><span class="res-r">on ${names}${full}</span><small>${shareText(x.cost.share)} of the money sent</small></div>`;
+}
+export function payoutPanel(data, form = EXAMPLE) {
+  const res = payoutResult(data.rails, form);
+  if (res.problem) return `<p class="res-problem"><b>No amount yet.</b> ${esc(res.problem)}</p>`;
+  const sent = `<p class="res-sent">${payouts(form.count)} payout${form.count === 1 ? "" : "s"} of ${money(form.amount)}, ${form.newPct}% to new wallets: ${money(form.count * form.amount)} sent a month.</p>`;
+  const left = res.leftOut ? `<p class="res-out">${res.leftOut} of ${res.total} rails left out: a cost they need is not measured, so the table shows Not measured.</p>` : "";
+  return `${resultLine("Lowest", res.lowest)}${resultLine("Highest", res.highest)}${left}${sent}`;
 }
 
 // The top panel's grid: what the data covers. Dashes only while loading, never zeros.

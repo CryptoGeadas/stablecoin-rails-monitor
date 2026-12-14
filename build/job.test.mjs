@@ -118,7 +118,7 @@ test("a Tron day gives the burn-price cost, the new-wallet cost and the staked o
 });
 
 test("the rail list has USDT on Tron as a burn-price rail with a new-wallet cost", () => {
-  assert.deepEqual(LIVE_RAILS.find((r) => r.id === "usdt-tron"), { id: "usdt-tron", chain: "Tron", coin: "USDT", measuresNewWallet: true, burnPrice: true, outages: true });
+  assert.deepEqual(LIVE_RAILS.find((r) => r.id === "usdt-tron"), { id: "usdt-tron", chain: "Tron", coin: "USDT", measuresNewWallet: true, newWalletEst: true, burnPrice: true, outages: true });
   assert.deepEqual(LIVE_RAILS.filter((r) => r.burnPrice).map((r) => r.id), ["usdt-tron"]);
 });
 
@@ -515,4 +515,11 @@ test("a CCTP source with no row on a recent day is a gap", async (t) => {
   await runDaily({ day: "2026-12-08", readers: [], rails: RAILS, ...f, now, log: quietWarn, net: NET, cctp: [cctpReader("Ethereum")] });
   const r = await runDaily({ day: "2026-12-10", readers: [], rails: RAILS, ...f, now, log: quietWarn, net: NET, cctp: [cctpReader("Ethereum")] });
   assert.ok(r.gaps.some((g) => g.day === "2026-12-09" && g.rails.includes("Ethereum CCTP")));
+});
+
+// ---- new wallets on every chain (issue #8) ----
+test("every rail measures its new-wallet cost; only Tron's is est. until its method is checked", () => {
+  assert.ok(LIVE_RAILS.every((r) => r.measuresNewWallet), "EVM rails use the gas line from the new-wallet check, Solana and Tron their own");
+  assert.deepEqual(LIVE_RAILS.filter((r) => r.newWalletEst).map((r) => r.chain), ["Tron"]);
+  for (const chain of ["Ethereum", "BNB Chain", "Arbitrum", "Base", "Solana"]) assert.ok(LIVE_RAILS.some((r) => r.chain === chain && !r.newWalletEst), chain);
 });

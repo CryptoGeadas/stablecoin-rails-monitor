@@ -3,6 +3,8 @@
 // Every chain reader has the same interface, so the rest of the build never knows the source:
 //   reader.chain  → display name, e.g. "Ethereum"
 //   reader.rails  → [{ id, coin }]
+//   reader.measuresNewWallet = true: each transfer carries the new-wallet flag below, and the
+//     daily job keeps the cost to a new wallet (method chosen in the new-wallet check, issue #2)
 //   reader.readDay({ day: "YYYY-MM-DD", portal, priceOf(coinId, day) → USD }) →
 //     { fees: { [railId]: [{ usd, newWallet }] } }
 //   Any failed read throws: a chain's day is read whole or not at all.
@@ -62,6 +64,7 @@ export function makeEvmReader({ chain, dataset, gasCoin, rails, l1Fee = false, l
   return {
     chain,
     rails: rails.map(({ id, coin }) => ({ id, coin })),
+    measuresNewWallet: true,
     async readDay({ day, portal, priceOf }) {
       const price = await priceOf(gasCoin, day);
       if (!Number.isFinite(price) || price <= 0) throw new Error(`${chain}: no usable ${gasCoin} price for ${day} (${price})`);

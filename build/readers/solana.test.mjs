@@ -227,11 +227,9 @@ test("from the Portal to the page: both Solana rails show cost, band, high fee a
   const { buildPageData } = await import("../publish.mjs");
   const { railsTable } = await import("../../site/render.js");
   const { RAILS: ALL, READERS } = await import("../rails.mjs");
-  // the real rail list: Solana measures new wallets, Ethereum does not yet
+  // the real rail list: Solana measures new wallets
   const solRails = ALL.filter((r) => r.chain === "Solana");
   assert.deepEqual(solRails.map((r) => [r.id, r.measuresNewWallet]).sort(), [["usdc-solana", true], ["usdt-solana", true]]);
-  // Tron tells new wallets apart by their energy (issue #6)
-  assert.ok(ALL.filter((r) => !["Solana", "Tron"].includes(r.chain)).every((r) => !r.measuresNewWallet), "EVM chains: not proven yet");
   const reader = READERS.find((r) => r.chain === "Solana");
   // per sample: one existing-wallet and one new-wallet transfer per coin
   const portal = fakePortal(() => [
@@ -245,7 +243,7 @@ test("from the Portal to the page: both Solana rails show cost, band, high fee a
   const html = railsTable(buildPageData({ rails: ALL, history: rows, now: Date.parse("2026-12-10T04:00:00Z") }));
   for (const [coin, cost, newCost] of [["USDC", "$0.0005", usdOf(5000 + RENT)], ["USDT", "$0.0006", usdOf(6000 + RENT)]]) {
     const row = html.match(new RegExp(`<tr data-rail="${coin.toLowerCase()}-solana"[\\s\\S]*?</tr>`))[0];
-    const cells = row.split("<td").slice(1);
+    const cells = row.split("<td").slice(2); // after the monthly cost
     assert.match(cells[0], new RegExp(`<b>\\${cost}</b><span class="bd good">Good</span>`), coin);
     assert.match(cells[1], new RegExp(`<b>\\${cost}</b>`), "high fee");
     assert.match(cells[2], new RegExp(`<b>\\${newCost}</b>`), "new-wallet cost");

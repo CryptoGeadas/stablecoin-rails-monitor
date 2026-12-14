@@ -9,6 +9,46 @@
 .bd { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .bd::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--b); flex: none; }
 
+/* payout panel: the answer first (lowest and highest), then the form */
+.pay .res { padding: 14px 16px 12px; font-family: var(--font-body); }
+.res-l { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 10px; align-items: baseline; }
+.res-l + .res-l { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.res-k { grid-row: span 3; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); }
+.res-v { color: var(--muted); font-size: 14px; }
+.res-v b { font-size: 24px; font-weight: 500; letter-spacing: -0.03em; color: var(--fg); }
+.res-r { color: var(--fg); font-weight: 500; font-size: 15px; }
+.res-l small { color: var(--muted); font-size: 12.5px; }
+.res-out, .res-sent, .res-problem, .res-wait { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.res-problem, .res-wait { margin: 0; font-size: 14px; }
+.res-problem b { color: var(--warn); font-weight: 500; }
+.res-wait { display: flex; align-items: center; gap: 10px; }
+.pf { border-top: 1px solid var(--border); font-family: var(--font-body); }
+.pf label { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: 14.5px; color: var(--fg-2); }
+.pf .in { display: flex; align-items: center; width: 140px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); background: var(--bg); padding-left: 12px; }
+.pf .in:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+.pf .in i { font-style: normal; color: var(--muted); }
+.pf .in input { width: 100%; min-height: 44px; padding: 6px 10px 6px 4px; background: none; border: 0; outline: 0; color: var(--fg); font: 500 17px var(--font-body); }
+.pf label.rg { display: block; padding-bottom: 4px; }
+.pf .rg > span { display: flex; justify-content: space-between; }
+.pf .rg output { color: var(--fg); font-weight: 500; }
+/* the slider's touch area is 44px high */
+.pf .rg input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.pf .rg input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pay > .pf + .sum-f { border-top: 0; }
+.est { margin-left: 6px; padding: 0 5px; border: 1px dashed var(--warn); border-radius: 4px; color: var(--warn); font-size: 11.5px; font-weight: 500; letter-spacing: 0.02em; white-space: nowrap; }
+.res-v .est { vertical-align: 3px; }
+/* at phone width the answer must show without scrolling at 375x812: a tighter hero and result */
+@media (max-width: 720px) {
+  .tool-hero { gap: 20px; padding-top: 20px; padding-bottom: 28px; }
+  .tool-kicker { margin-top: 16px; }
+  .tool-hero .tool-links { margin-top: 16px; }
+  .pay .res { padding: 10px 14px; }
+  .res-l { grid-template-columns: 60px minmax(0, 1fr); }
+  .res-l + .res-l { margin-top: 8px; padding-top: 8px; }
+  .res-v { white-space: nowrap; }
+  .res-v b { font-size: 21px; }
+}
+
 /* coin filter */
 .bar-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); overflow: hidden; }
@@ -58,6 +98,9 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 .fp b { font-weight: 500; color: var(--warn); }
 .rails small.old { color: var(--warn); font-weight: 500; }
 .nm-cell b { font-weight: 500; color: var(--fg-2); }
+/* your monthly cost; at phone width the cost per transfer and its band show under it */
+.rails td.mo .ce b { font-weight: 600; }
+.rails .ph { display: none; }
 .nm-cell small { max-width: 30ch; white-space: normal; }
 
 /* a rail's notes, in its detail */
@@ -122,6 +165,10 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
   .rn b { display: block; }
   .coin { display: inline-block; margin: 4px 0 0; }
   .ce b { width: 100%; }
+  .rails .ph { display: block; }
+  .rails .ph.ce { display: flex; gap: 2px 8px; margin-top: 4px; }
+  .rails .ph.ce small { margin: 0; }
+  .rails td.mo .ce b { width: auto; }
   .strip { height: 18px; gap: 1px; }
 }
 

@@ -1,21 +1,49 @@
 // Loads data/latest.json and fills the page. States: loading (no numbers), loaded, and
 // "Data could not be loaded" with a retry button. Sorting, the coin filter and opening a row
 // redraw the table from the same data and put the focus back on the control that was used.
-import { railsTable, cctpSection, dataDate, panelStats, viewSay, esc, longDay, DEFAULT_VIEW } from "./render.js";
+// The payout form redraws the answer in the top panel and the table on every change. Its values
+// stay in this page: they are never sent, put in the address or saved.
+import { railsTable, cctpSection, dataDate, panelStats, viewSay, payoutPanel, esc, longDay, DEFAULT_VIEW } from "./render.js";
+import { EXAMPLE } from "./payout.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const box = $("#rails");
 const cctpBox = $("#cctp");
 const say = $("#rails-say");
-const view = { ...DEFAULT_VIEW };
+const result = $("[data-result]");
+const form = $("[data-form]");
+const inputs = { amount: $("#f-amount"), count: $("#f-count"), newPct: $("#f-new") };
+const newOut = $("#f-new-out");
+const view = { ...DEFAULT_VIEW, form: { ...EXAMPLE } };
 let current = null;
 
 function draw(focus) {
   for (const b of document.querySelectorAll("[data-coin]")) b.setAttribute("aria-pressed", String(b.dataset.coin === view.coin));
   if (!current) return;
+  result.innerHTML = payoutPanel(current, view.form);
   box.innerHTML = railsTable(current, view);
   if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
 }
+
+// an empty box reads as NaN (never 0), so it shows what to enter, not an amount
+const numberIn = (el) => (el.value.trim() === "" ? NaN : el.valueAsNumber);
+function readForm() {
+  view.form = { amount: numberIn(inputs.amount), count: numberIn(inputs.count), newPct: numberIn(inputs.newPct) };
+  const pct = `${inputs.newPct.value}%`;
+  newOut.textContent = pct;
+  inputs.newPct.setAttribute("aria-valuetext", pct);
+}
+// the page starts with the example values, whatever the browser kept in the boxes
+inputs.amount.value = String(EXAMPLE.amount);
+inputs.count.value = String(EXAMPLE.count);
+inputs.newPct.value = String(EXAMPLE.newPct);
+readForm();
+// a screen reader hears the answer once the form stops changing, not at every slider step
+let sayLater;
+const sayResult = () => { clearTimeout(sayLater); sayLater = setTimeout(() => { $("#pay-say").textContent = result.textContent.replace(/\s+/g, " ").trim(); }, 700); };
+form.addEventListener("input", () => { readForm(); draw(); sayResult(); });
+// Enter in a box must not submit the form: that would reload the page
+form.addEventListener("submit", (e) => e.preventDefault());
 
 // header buttons sort (a second press turns the order round), the rail's button opens its row
 box.addEventListener("click", (e) => {
@@ -45,6 +73,7 @@ for (const b of document.querySelectorAll("[data-coin]")) {
 }
 
 function showLoading() {
+  result.innerHTML = `<p class="res-wait"><span class="spin" aria-hidden="true"></span>Loading the rails</p>`;
   box.setAttribute("aria-busy", "true");
   box.innerHTML = `<p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the rails</p>`;
   if (cctpBox) {
@@ -54,6 +83,7 @@ function showLoading() {
 }
 
 function showError() {
+  result.innerHTML = `<p class="res-problem"><b>Data could not be loaded.</b> Use Retry under Rails.</p>`;
   box.setAttribute("aria-busy", "false");
   box.innerHTML = `<div class="state state-error" role="alert"><p><b>Data could not be loaded.</b> Please try again in a moment.</p><button type="button" class="btn btn-sm" data-retry>Retry</button></div>`;
   $("[data-age]").textContent = "Not loaded";

@@ -346,3 +346,15 @@ test("a broken CCTP row stops the publish", () => {
   const bad = cRow("2026-12-09", "Ethereum", { arb: cLine(5) }); bad.chosen = 99;
   assert.throws(() => buildPageData({ rails: RAILS, history: [], cctpHistory: [bad], now: NOW }), /cctp row 1/);
 });
+
+// ---- est. for a new-wallet method not proven yet (issue #8) ----
+test("a rail whose new-wallet method is not proven yet gets est. on its new-wallet cost, others do not", () => {
+  const rails = [{ ...SOL_RAILS[0], newWalletEst: true }, { id: "usdt-solana", chain: "Solana", coin: "USDT", measuresNewWallet: true }];
+  const history = [solRow("2026-12-09", 0.12), { ...row("2026-12-09", "usdt-solana", 0.0005), newWallet: 0.1, newTransfers: 60 }];
+  const d = buildPageData({ rails, history, now: NOW });
+  assert.deepEqual(d.rails[0].newWallet, { usd: 0.12, days: 1, est: true });
+  assert.deepEqual(d.rails[1].newWallet, { usd: 0.1, days: 1 });
+  // Not measured stays Not measured, with no est.
+  const none = buildPageData({ rails, history: [solRow("2026-12-09", null, 3)], now: NOW });
+  assert.equal(none.rails[0].newWallet.est, undefined);
+});

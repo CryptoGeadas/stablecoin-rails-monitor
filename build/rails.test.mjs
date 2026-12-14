@@ -16,9 +16,9 @@ async function asks(reader) {
 test("USDT on BNB Chain and USDC on Arbitrum and Base are read every day, next to Ethereum", () => {
   for (const id of ["usdt-ethereum", "usdc-ethereum", "usdt-bnb", "usdc-arbitrum", "usdc-base"]) assert.ok(RAILS.some((r) => r.id === id), id);
   assert.deepEqual(RAILS.filter((r) => ["usdt-bnb", "usdc-arbitrum", "usdc-base"].includes(r.id)), [
-    { id: "usdt-bnb", chain: "BNB Chain", coin: "USDT", outages: true },
-    { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", outages: true },
-    { id: "usdc-base", chain: "Base", coin: "USDC" },
+    { id: "usdt-bnb", chain: "BNB Chain", coin: "USDT", measuresNewWallet: true, outages: true },
+    { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC", measuresNewWallet: true, outages: true },
+    { id: "usdc-base", chain: "Base", coin: "USDC", measuresNewWallet: true },
   ]);
   assert.equal(new Set(RAILS.map((r) => r.id)).size, RAILS.length, "rail ids are unique");
 });

@@ -66,8 +66,9 @@ export const CCTP_READERS = [
   makeCctpReader({ source: "Base", dataset: "base-mainnet", windows: 24, windowSeconds: 600 }),
 ];
 
-// [{ id, chain, coin, measuresNewWallet?, burnPrice?, outages? }] in page order; measuresNewWallet
-// only on chains whose reader measures the cost to a new wallet with a proven method; burnPrice
+// [{ id, chain, coin, measuresNewWallet?, newWalletEst?, burnPrice?, outages? }] in page order;
+// measuresNewWallet on chains whose reader measures the cost to a new wallet; newWalletEst where
+// that method is not proven yet (the reader's own flag: Tron today), so the page marks it "est."; burnPrice
 // on Tron, whose cost is the full price, paid with no staked or rented energy; outages on chains
 // whose speed and outages are read
-export const RAILS = READERS.flatMap((r) => r.rails.map(({ id, coin }) => ({ id, chain: r.chain, coin, ...(r.measuresNewWallet ? { measuresNewWallet: true } : {}), ...(r.burnPrice ? { burnPrice: true } : {}), ...(r.readSpeed ? { outages: true } : {}) })));
+export const RAILS = READERS.flatMap((r) => r.rails.map(({ id, coin }) => ({ id, chain: r.chain, coin, ...(r.measuresNewWallet ? { measuresNewWallet: true } : {}), ...(r.measuresNewWallet && r.newWalletEst ? { newWalletEst: true } : {}), ...(r.burnPrice ? { burnPrice: true } : {}), ...(r.readSpeed ? { outages: true } : {}) })));
