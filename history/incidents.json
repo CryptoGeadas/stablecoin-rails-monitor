@@ -1,6 +1,6 @@
 {
  "Arbitrum": {
-  "day": "2026-12-12",
+  "day": "2026-12-13",
   "page": "https://status.arbitrum.io",
   "incidents": [
    {
@@ -26,7 +26,7 @@
   ]
  },
  "Base": {
-  "day": "2026-12-12",
+  "day": "2026-12-13",
   "page": "https://status.base.org",
   "incidents": [
    {
@@ -57,7 +57,7 @@
   ]
  },
  "Solana": {
-  "day": "2026-12-12",
+  "day": "2026-12-13",
   "page": "https://status.solana.com",
   "incidents": []
  }
