@@ -80,3 +80,23 @@ test("chain rows a run added are found again for the data commit", () => {
   const ours = mergeChainDay(base, [crow("2026-12-08", "Ethereum")]);
   assert.deepEqual(addedChainRows(base, ours).map((r) => r.day), ["2026-12-08"]);
 });
+
+import { serializeCctpHistory, mergeCctpDay, addedCctpRows } from "./history.mjs";
+const cctpRow = (day, source, secs = 30) => ({ day, source, windows: 1, seconds: 86400, burns: { routes: 1, other: 2 }, chosen: 1, notTimed: { notArrived: 0, notReadable: 0 },
+  routes: { Solana: { fast: { sent: 0, times: [], fees: [] }, standard: { sent: 0, times: [], fees: [] } }, Arbitrum: { fast: { sent: 1, times: [secs], fees: [0.0001] }, standard: { sent: 0, times: [], fees: [] } }, Base: { fast: { sent: 0, times: [], fees: [] }, standard: { sent: 0, times: [], fees: [] } } } });
+
+test("CCTP rows: writing the same day twice gives the same file, one row per source per day", () => {
+  const day = [cctpRow("2026-12-12", "Ethereum"), cctpRow("2026-12-12", "Arbitrum")];
+  const once = serializeCctpHistory(mergeCctpDay([], day));
+  const twice = serializeCctpHistory(mergeCctpDay(parseHistory(once), day));
+  assert.equal(twice, once);
+  assert.deepEqual(once.trim().split("\n").map((l) => JSON.parse(l).source), ["Arbitrum", "Ethereum"]);
+  assert.deepEqual(Object.keys(JSON.parse(once.split("\n")[0]).routes), ["Arbitrum", "Base", "Solana"]);
+});
+
+test("CCTP rows: a day read again replaces only that source's day; the rows a run added are found", () => {
+  const base = mergeCctpDay([], [cctpRow("2026-12-11", "Ethereum")]);
+  const ours = mergeCctpDay(base, [cctpRow("2026-12-12", "Ethereum", 40)]);
+  assert.deepEqual(addedCctpRows(base, ours).map((r) => r.day), ["2026-12-12"]);
+  assert.deepEqual(mergeCctpDay(ours, [cctpRow("2026-12-12", "Ethereum", 50)]).map((r) => r.routes.Arbitrum.fast.times[0]), [30, 50]);
+});

@@ -82,3 +82,44 @@ test("impossible chain rows are refused", () => {
   assert.match(checkChainRow(chainRow({ blocks: 0, blockSeconds: null, outages: [] })), /no block/);
   assert.match(checkChainRow(chainRow({ day: "2026-13-01" })), /day/);
 });
+
+import { checkCctpRow } from "./checks.mjs";
+const empty = () => ({ sent: 0, times: [], fees: [] });
+const good = () => ({ day: "2026-12-12", source: "Ethereum", windows: 1, seconds: 86400, burns: { routes: 3, other: 5 }, chosen: 3, notTimed: { notArrived: 1, notReadable: 0 },
+  routes: { Arbitrum: { fast: { sent: 2, times: [20, 25], fees: [0.0001, 0.0001] }, standard: empty() }, Base: { fast: empty(), standard: { sent: 1, times: [], fees: [] } }, Solana: { fast: empty(), standard: empty() } } });
+
+test("a good CCTP row may be written", () => assert.equal(checkCctpRow(good()), null));
+
+test("a CCTP row whose chosen transfers do not add up to timed plus not timed is refused", () => {
+  const r = good(); r.notTimed.notArrived = 2;
+  assert.match(checkCctpRow(r), /timed and not-timed transfers/);
+});
+
+test("a CCTP row with no transfer at all, a negative time or an impossible fee is refused", () => {
+  const none = good(); none.burns = { routes: 0, other: 0 }; none.chosen = 0; none.notTimed.notArrived = 0; none.routes.Arbitrum.fast = empty();
+  assert.match(checkCctpRow(none), /no CCTP transfer/);
+  const neg = good(); neg.routes.Arbitrum.fast.times = [-5, 25];
+  assert.match(checkCctpRow(neg), /impossible time/);
+  const fee = good(); fee.routes.Arbitrum.fast.fees = [1.5, 0.0001];
+  assert.match(checkCctpRow(fee), /impossible fee/);
+});
+
+test("a CCTP row for a source or route we do not read is refused", () => {
+  const src = good(); src.source = "Solana";
+  assert.match(checkCctpRow(src), /source/);
+  const route = good(); route.routes.Ethereum = { fast: empty(), standard: empty() };
+  assert.match(checkCctpRow(route), /routes/);
+});
+
+test("a CCTP row with counts that do not match, a time over a week or a bad read size is refused", () => {
+  const sent = good(); sent.burns.routes = 4;
+  assert.match(checkCctpRow(sent), /transfers by speed/);
+  const week = good(); week.routes.Arbitrum.fast.times = [20, 8 * 86400];
+  assert.match(checkCctpRow(week), /impossible time/);
+  const win = good(); win.windows = 0;
+  assert.match(checkCctpRow(win), /impossible read/);
+  const frac = good(); frac.burns.other = 1.5;
+  assert.match(checkCctpRow(frac), /whole number/);
+  const fees = good(); fees.routes.Arbitrum.fast.fees = [0.0001, 0.0001, 0.0001];
+  assert.match(checkCctpRow(fees), /more fees than timed/);
+});

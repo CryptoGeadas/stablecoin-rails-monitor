@@ -19,6 +19,7 @@
 //     2 to 5 times in a day, but a jump this large has always been a broken read so far.
 
 import { quantile } from "./fees.mjs";
+import { SOURCES, CHAINS } from "./cctp.mjs";
 
 export const MAX_USD = 100;
 export const MAX_HIGH_USD = 1000;
@@ -65,5 +66,36 @@ export function checkChainRow(r) {
   }
   if (total > DAY_S + 0.01) return `impossible value: ${total} s of outages in one day`;
   if (r.blocks === 0 && total < DAY_S - 0.01) return "no block in the day, but no outage over the whole day";
+  return null;
+}
+
+// A source chain's CCTP row for a day (readers/cctp.mjs, history/cctp.jsonl): null when it may be
+// written, else the reason it may not. Every chosen transfer is timed or counted as not timed.
+export const MAX_CCTP_SECONDS = 7 * DAY_S; // a transfer timed at over a week is a broken read
+export const MAX_CCTP_FEE = 1; // a fee can be a large share of a small transfer, but never more than all of it
+export function checkCctpRow(r) {
+  const d0 = Date.parse(`${r?.day}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r?.day ?? "") || !Number.isFinite(d0) || new Date(d0).toISOString().slice(0, 10) !== r.day) return `bad day: ${r?.day}`;
+  if (!SOURCES.includes(r.source)) return `not a CCTP source we read: ${r.source}`;
+  const int = (n) => Number.isInteger(n) && n >= 0;
+  if (!(Number.isInteger(r.windows) && r.windows >= 1) || !(r.seconds > 0 && r.seconds <= DAY_S)) return `impossible read: ${r.windows} windows, ${r.seconds} s`;
+  if (!int(r.burns?.routes) || !int(r.burns?.other) || !int(r.chosen) || !int(r.notTimed?.notArrived) || !int(r.notTimed?.notReadable)) return "impossible value: a transfer count is not a whole number of 0 or more";
+  if (r.burns.routes + r.burns.other === 0) return "no CCTP transfer at all in the blocks read";
+  if (r.chosen > r.burns.routes) return `impossible value: ${r.chosen} chosen of ${r.burns.routes} transfers on our routes`;
+  const want = CHAINS.filter((c) => c !== r.source);
+  const have = Object.keys(r.routes ?? {}).sort();
+  if (have.join() !== [...want].sort().join()) return `routes ${have.join(", ")}, not ${want.join(", ")}`;
+  let timed = 0, sent = 0;
+  for (const to of want) for (const speed of ["fast", "standard"]) {
+    const l = r.routes[to][speed];
+    if (!int(l?.sent) || !Array.isArray(l.times) || !Array.isArray(l.fees)) return `impossible line: ${r.source} to ${to} ${speed}`;
+    if (l.times.some((s) => !(Number.isFinite(s) && s >= 0 && s <= MAX_CCTP_SECONDS))) return `impossible time on ${r.source} to ${to} ${speed}`;
+    if (l.fees.some((f) => !(Number.isFinite(f) && f >= 0 && f <= MAX_CCTP_FEE))) return `impossible fee on ${r.source} to ${to} ${speed}`;
+    if (l.fees.length > l.times.length) return `more fees than timed transfers on ${r.source} to ${to} ${speed}`;
+    timed += l.times.length;
+    sent += l.sent;
+  }
+  if (sent !== r.burns.routes) return `impossible value: ${sent} transfers by speed, ${r.burns.routes} on our routes`;
+  if (timed + r.notTimed.notArrived + r.notTimed.notReadable !== r.chosen) return `timed and not-timed transfers (${timed} + ${r.notTimed.notArrived} + ${r.notTimed.notReadable}) do not add up to the ${r.chosen} chosen`;
   return null;
 }

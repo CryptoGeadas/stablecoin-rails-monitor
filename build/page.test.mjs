@@ -456,6 +456,12 @@ test("the data commit passes the chain rows to the merge as well", async () => {
   assert.match(yml, /git show HEAD:history\/chains\.jsonl/);
 });
 
+test("the data commit passes the CCTP rows to the merge as well", async () => {
+  const yml = await readFile(new URL(".github/workflows/daily.yml", ROOT), "utf8");
+  assert.match(yml, /node build\/merge-rows\.mjs .* "\$RUNNER_TEMP\/incidents-ours\.json" "\$RUNNER_TEMP\/cctp-base\.jsonl" "\$RUNNER_TEMP\/cctp-ours\.jsonl"/);
+  assert.match(yml, /git show HEAD:history\/cctp\.jsonl/);
+});
+
 test("the Arbitrum detail says Not measured with a reason when its block time is not read", () => {
   const d = detailOf(railsTable(speedData([]), { open: "usdc-arbitrum" }), "usdc-arbitrum");
   assert.match(d, /How soon a transfer shows up: <span class="nm-cell"><b>Not measured<\/b><small>No day read yet/);
@@ -516,4 +522,57 @@ test("a chain not read yet says so, in the same muted style as no page, never as
   const html = incHtml({}, "usdc-base");
   assert.match(html, /class="inc-state no-page"><b>Not read yet<\/b>/);
   assert.doesNotMatch(html, /No incident listed|Could not be read/);
+});
+
+// ── CCTP routes, under the rails ──
+import { cctpSection, feeText } from "../site/render.js";
+const ccLine = (n, secs = 30, fee = 0.0001) => ({ sent: n, times: Array(n).fill(secs), fees: Array(n).fill(fee) });
+const ccRow = (day, source, fast, standard = ccLine(0)) => {
+  const routes = Object.fromEntries(["Ethereum", "Arbitrum", "Base", "Solana"].filter((c) => c !== source).map((to) => [to, { fast: to === "Base" ? fast : ccLine(0), standard: to === "Base" ? standard : ccLine(0) }]));
+  const timed = fast.times.length + standard.times.length;
+  return { day, source, windows: 1, seconds: 86400, burns: { routes: fast.sent + standard.sent, other: 3 }, chosen: timed, notTimed: { notArrived: 0, notReadable: 0 }, routes };
+};
+const ccHtml = (cctpHistory, day = "2026-12-09") => cctpSection(buildPageData({ rails: [{ id: "usdc-base", chain: "Base", coin: "USDC" }], history: [{ day, rail: "usdc-base", median: 0.0004, high: 0.0007, transfers: 400 }], cctpHistory, now: NOW }));
+const routeRow = (html, from, to) => { const i = html.indexOf(`<b>${from}</b> to <b>${to}</b>`); return html.slice(i, html.indexOf("</tr>", i)); };
+
+test("a CCTP line with 9 timed transfers shows Too few transfers to time; one with 10 shows its median time and band", () => {
+  const nine = routeRow(ccHtml([ccRow("2026-12-09", "Ethereum", ccLine(9))]), "Ethereum", "Base");
+  assert.match(nine, /Too few transfers to time/);
+  assert.match(nine, /9 timed transfers in the last 7 days \(1 day read\); 10 needed/);
+  const ten = routeRow(ccHtml([ccRow("2026-12-09", "Ethereum", ccLine(10))]), "Ethereum", "Base");
+  assert.match(ten, /<b>30 s<\/b><span class="bd good">Good<\/span>/);
+  assert.match(ten, /10 timed transfers in the last 7 days \(1 day read\)/);
+});
+
+test("each route shows fast and standard apart: median with band, 90th percentile from 20, median fee, count, and the share sent as fast", () => {
+  const html = routeRow(ccHtml([ccRow("2026-12-09", "Ethereum", ccLine(20, 25, 0.0001), ccLine(12, 1128, 0))]), "Ethereum", "Base");
+  const [fast, standard] = html.split("<td>").slice(1);
+  assert.match(fast, /class="cl">Fast</);
+  assert.match(fast, /<b>25 s<\/b>.*Good/);
+  assert.match(fast, /90th percentile: <span class="nw">25 s<\/span>/);
+  assert.match(fast, /Median fee: 0\.010%/);
+  assert.match(standard, /class="cl">Standard</);
+  assert.match(standard, /<b>18 min 48 s<\/b><span class="bd weak">Weak<\/span>/);
+  assert.match(standard, /90th percentile: needs 20 timed transfers, 12 so far/);
+  assert.match(standard, /Median fee: No fee/);
+  assert.match(html, /Sent as fast: 63% of 32 transfers/);
+});
+
+test("a CCTP route not read in 7 days says Not measured with a reason, and an old route says how old", () => {
+  const html = ccHtml([ccRow("2026-12-07", "Ethereum", ccLine(10))]);
+  assert.match(routeRow(html, "Arbitrum", "Base"), /Not measured<\/b><small>No day read yet in the last 7 days/);
+  assert.match(routeRow(html, "Ethereum", "Base"), /Data from 7 Dec 2026/);
+  assert.match(html, /From Solana:<\/b> Routes from Solana are not read yet/);
+});
+
+test("the CCTP notes say what each source read and how many chosen transfers were not timed", () => {
+  const r = ccRow("2026-12-09", "Ethereum", ccLine(10)); r.notTimed = { notArrived: 2, notReadable: 1 }; r.chosen = 13; r.routes.Base.fast.sent = 13; r.burns.routes = 13;
+  const html = ccHtml([r]);
+  assert.match(html, /From Ethereum<\/b> \(1 day read, the whole day\): 13 transfers on these routes and 3 to other chains, which are counted but not timed\. Of 13 chosen, 10 were timed; 2 had not arrived and 1 could not be read/);
+});
+
+test("fee text: a share of the amount, never 0% for a small fee", () => {
+  assert.equal(feeText(0), "No fee");
+  assert.equal(feeText(0.00013), "0.013%");
+  assert.equal(feeText(0.000001), "under 0.001%");
 });

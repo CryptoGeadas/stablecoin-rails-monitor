@@ -246,3 +246,44 @@ export function panelStats(data) {
     ["Once a day", "read at 03:17 UTC"],
   ];
 }
+
+// ── CCTP: moving USDC between chains (under the rails) ──
+// Each route has a fast and a standard line. A line shows the median time with its band (on the
+// time-until-final lines), the 90th percentile, the median fee and the number of timed transfers;
+// under the minimum it says "Too few transfers to time". On a phone each route is a block with
+// fast and standard side by side (styles.css).
+export function feeText(share) {
+  if (share === 0) return "No fee";
+  const p = share * 100;
+  return p < 0.001 ? "under 0.001%" : `${p.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%`;
+}
+function cctpLine(l, c, name, days) {
+  const read = `in the last ${c.days} days (${plural(days, "day")} read)`;
+  const label = `<span class="cl">${name}</span>`;
+  if (l.tooFew) return `${label}<span class="few"><b>Too few transfers to time</b><small>${plural(l.timed, "timed transfer")} ${read}; ${c.minTimed} needed</small></span>`;
+  const p90 = l.p90.notMeasured ? `90th percentile: needs ${c.p90From} timed transfers, ${count(l.timed)} so far` : `90th percentile: <span class="nw">${esc(l.p90.text)}</span>`;
+  const fee = l.fee.notMeasured ? `Median fee: Not measured. ${esc(l.fee.notMeasured)}` : `Median fee: ${esc(feeText(l.fee.share))}`;
+  return `${label}<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label)}</span><small>${p90}</small><small>${fee}</small><small class="days">${plural(l.timed, "timed transfer")} ${read}</small>`;
+}
+const fastShareText = (fs) => (fs.notMeasured ? `Sent as fast: Not measured. ${esc(fs.notMeasured)}` : `Sent as fast: ${pct(fs.share)} of ${plural(fs.sent, "transfer")}`);
+function sourceNote(s, c) {
+  if (s.notMeasured) return `<li><b>From ${esc(s.chain)}:</b> Not measured. ${esc(s.notMeasured)}</li>`;
+  return `<li><b>From ${esc(s.chain)}</b> (${plural(s.days, "day")} read, ${esc(s.read)}): ${plural(s.burns.routes, "transfer")} on these routes and ${count(s.burns.other)} to other chains, which are counted but not timed. Of ${count(s.chosen)} chosen, ${count(s.timed)} were timed; ${count(s.notTimed.notArrived)} had not arrived and ${count(s.notTimed.notReadable)} could not be read, so they are left out, never counted as zero.</li>`;
+}
+export function cctpSection(data) {
+  const c = data.cctp;
+  if (!c) return `<p class="state">${notMeasured("The data file has no CCTP routes yet.")}</p>`;
+  const rows = c.routes.map((r) => {
+    const name = `<b>${esc(r.from)}</b> to <b>${esc(r.to)}</b>`;
+    if (r.notMeasured) return `<tr><th scope="row">${name}</th><td class="nm-route" colspan="2">${notMeasured(r.notMeasured)}</td></tr>`;
+    const old = r.lastDay && c.end && r.lastDay < c.end ? `<small class="old">Data from ${longDay(r.lastDay)}</small>` : "";
+    return `<tr><th scope="row">${name}<small>${fastShareText(r.fastShare)}</small>${old}</th><td>${cctpLine(r.fast, c, "Fast", r.days)}</td><td>${cctpLine(r.standard, c, "Standard", r.days)}</td></tr>`;
+  }).join("");
+  const notes = [...c.sources.map((s) => sourceNote(s, c)), ...(c.notRead ?? []).map((n) => `<li><b>From ${esc(n.chain)}:</b> ${esc(n.reason)}</li>`)].join("");
+  return `<table class="cctp">
+      <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes: for fast and standard transfers, the median time with its band, the 90th percentile, the median fee and the number of timed transfers over the last ${c.days} days.</caption>
+      <thead><tr><th scope="col">Route</th><th scope="col">Fast<span class="th-note">median time, 90th percentile, fee</span></th><th scope="col">Standard<span class="th-note">median time, 90th percentile, fee</span></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <ul class="cctp-notes">${notes}</ul>`;
+}

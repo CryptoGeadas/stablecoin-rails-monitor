@@ -88,6 +88,9 @@ jobs:
           if [ -f history/chains.jsonl ]; then cp history/chains.jsonl "$RUNNER_TEMP/chains-ours.jsonl"; else : > "$RUNNER_TEMP/chains-ours.jsonl"; fi
           # and the incidents read from the status pages (each chain keeps its later read)
           if [ -f history/incidents.json ]; then cp history/incidents.json "$RUNNER_TEMP/incidents-ours.json"; else : > "$RUNNER_TEMP/incidents-ours.json"; fi
+          # and the CCTP rows
+          if git cat-file -e HEAD:history/cctp.jsonl 2>/dev/null; then git show HEAD:history/cctp.jsonl > "$RUNNER_TEMP/cctp-base.jsonl"; else : > "$RUNNER_TEMP/cctp-base.jsonl"; fi
+          if [ -f history/cctp.jsonl ]; then cp history/cctp.jsonl "$RUNNER_TEMP/cctp-ours.jsonl"; else : > "$RUNNER_TEMP/cctp-ours.jsonl"; fi
           node build/check-data.mjs   # never commit a history or page data that does not pass the checks
           git commit -m "data: daily rails update ($(date -u +%FT%TZ))"
           # If main moved while the job ran, never text-merge the history: start again from the
@@ -98,7 +101,7 @@ jobs:
             echo "main moved while the job ran: adding this run's rows to the latest main (try $try)"
             git fetch origin main
             git reset --hard origin/main
-            node build/merge-rows.mjs "$RUNNER_TEMP/base.jsonl" "$RUNNER_TEMP/ours.jsonl" "$RUNNER_TEMP/chains-base.jsonl" "$RUNNER_TEMP/chains-ours.jsonl" "$RUNNER_TEMP/incidents-ours.json"
+            node build/merge-rows.mjs "$RUNNER_TEMP/base.jsonl" "$RUNNER_TEMP/ours.jsonl" "$RUNNER_TEMP/chains-base.jsonl" "$RUNNER_TEMP/chains-ours.jsonl" "$RUNNER_TEMP/incidents-ours.json" "$RUNNER_TEMP/cctp-base.jsonl" "$RUNNER_TEMP/cctp-ours.jsonl"
             git add -A history site/data
             if git diff --cached --quiet; then echo "the latest main already has these rows"; exit 0; fi
             git commit -m "data: daily rails update ($(date -u +%FT%TZ))"

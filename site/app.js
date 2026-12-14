@@ -1,10 +1,11 @@
 // Loads data/latest.json and fills the page. States: loading (no numbers), loaded, and
 // "Data could not be loaded" with a retry button. Sorting, the coin filter and opening a row
 // redraw the table from the same data and put the focus back on the control that was used.
-import { railsTable, dataDate, panelStats, viewSay, esc, longDay, DEFAULT_VIEW } from "./render.js";
+import { railsTable, cctpSection, dataDate, panelStats, viewSay, esc, longDay, DEFAULT_VIEW } from "./render.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const box = $("#rails");
+const cctpBox = $("#cctp");
 const say = $("#rails-say");
 const view = { ...DEFAULT_VIEW };
 let current = null;
@@ -46,12 +47,20 @@ for (const b of document.querySelectorAll("[data-coin]")) {
 function showLoading() {
   box.setAttribute("aria-busy", "true");
   box.innerHTML = `<p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the rails</p>`;
+  if (cctpBox) {
+    cctpBox.setAttribute("aria-busy", "true");
+    cctpBox.innerHTML = `<p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the routes</p>`;
+  }
 }
 
 function showError() {
   box.setAttribute("aria-busy", "false");
   box.innerHTML = `<div class="state state-error" role="alert"><p><b>Data could not be loaded.</b> Please try again in a moment.</p><button type="button" class="btn btn-sm" data-retry>Retry</button></div>`;
   $("[data-age]").textContent = "Not loaded";
+  if (cctpBox) {
+    cctpBox.setAttribute("aria-busy", "false");
+    cctpBox.innerHTML = `<p class="state state-error"><b>Data could not be loaded.</b></p>`;
+  }
   $("[data-retry]").addEventListener("click", load);
 }
 
@@ -66,6 +75,11 @@ function show(data) {
   current = data;
   draw();
   box.setAttribute("aria-busy", "false");
+  // a problem in the routes never hides the rails, which are already drawn
+  if (cctpBox) {
+    try { cctpBox.innerHTML = cctpSection(data); } catch (e) { console.error("CCTP routes:", e); cctpBox.innerHTML = `<p class="state state-error"><b>The routes could not be shown.</b></p>`; }
+    cctpBox.setAttribute("aria-busy", "false");
+  }
 
   const line = $("[data-tool-dataline]");
   if (line) line.textContent = `${data.dataDay ? `Data for ${longDay(data.dataDay)}` : "No data yet"} · Sources: SQD Portal, DefiLlama, Arbitrum node, status pages · Not financial advice`;

@@ -454,3 +454,65 @@ test("a run by hand for an old day leaves a later failed read alone", async (t) 
   assert.equal(fetchImpl.calls, 0);
   assert.equal((await pageRail(f, "usdc-base")).incidents.failedDay, "2026-12-09");
 });
+
+// ── the CCTP part ──
+const NET = { messages() {}, arrivalTime() {} };
+import { CCTP_PART } from "./job.mjs";
+const cLine = (n, secs = 30) => ({ sent: n, times: Array(n).fill(secs), fees: Array(n).fill(0.0001) });
+const cctpRowOf = (day, source) => {
+  const routes = Object.fromEntries(["Ethereum", "Arbitrum", "Base", "Solana"].filter((c) => c !== source).map((to, i) => [to, { fast: cLine(i === 0 ? 12 : 0), standard: cLine(0) }]));
+  return { day, source, windows: 1, seconds: 86400, burns: { routes: 12, other: 30 }, chosen: 12, notTimed: { notArrived: 0, notReadable: 0 }, routes };
+};
+const cctpReader = (source, fail) => { const calls = []; return { source, calls, readCctpDay: async ({ day, net }) => { calls.push({ day, net }); if (fail) throw new Error(fail); return cctpRowOf(day, source); } }; };
+
+test("each CCTP source is its own part: saved in history/cctp.jsonl and on the page, with Circle's and the RPCs' client passed in", async (t) => {
+  const f = await files(t);
+  const net = { messages() {}, arrivalTime() {} };
+  const eth = cctpReader("Ethereum");
+  const r = await runDaily({ day: "2026-12-09", readers: [], rails: RAILS, ...f, now: NOW, log: quietWarn, cctp: [eth], net });
+  assert.equal(eth.calls[0].net, net);
+  assert.deepEqual(r.cctpRead, ["Ethereum"]);
+  const lines = (await readFile(join(f.historyPath, "..", "cctp.jsonl"), "utf8")).trim().split("\n");
+  assert.equal(lines.length, 1);
+  const data = JSON.parse(await readFile(f.latestPath, "utf8"));
+  assert.equal(data.cctp.routes.find((x) => x.from === "Ethereum" && x.to === "Arbitrum").fast.timed, 12);
+});
+
+test("a failed CCTP source is reported as its own part and never stops the other parts or sources", async (t) => {
+  const f = await files(t);
+  const r = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, net: NET, cctp: [cctpReader("Base", "SQD Portal 0 out_of_time: the job's deadline was reached"), cctpReader("Arbitrum")] });
+  assert.deepEqual(r.failed, [{ chain: "Base", part: CCTP_PART, reason: "SQD Portal 0 out_of_time: the job's deadline was reached" }]);
+  assert.deepEqual(r.cctpRows.map((x) => x.source), ["Arbitrum"]);
+  assert.deepEqual(r.rows.map((x) => x.rail), ["usdt-ethereum"]);
+  const data = JSON.parse(await readFile(f.latestPath, "utf8"));
+  assert.match(data.cctp.sources.find((s) => s.chain === "Base").notMeasured, /No day read yet/);
+});
+
+test("the second slot reads only the CCTP sources still missing for the day, and nothing once all are in", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, net: NET, cctp: [cctpReader("Ethereum"), cctpReader("Base", "Circle down")] });
+  const again = [cctpReader("Ethereum"), cctpReader("Base")];
+  const r = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, net: NET, cctp: again });
+  assert.equal(again[0].calls.length, 0);
+  assert.equal(again[1].calls.length, 1);
+  assert.equal(r.nothingToDo, false);
+  const third = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, net: NET, cctp: [cctpReader("Ethereum"), cctpReader("Base")] });
+  assert.equal(third.nothingToDo, true);
+});
+
+test("a CCTP row that fails its checks is not written and is reported", async (t) => {
+  const f = await files(t);
+  const bad = { source: "Ethereum", readCctpDay: async ({ day }) => ({ ...cctpRowOf(day, "Ethereum"), chosen: 11 }) };
+  const r = await runDaily({ day: "2026-12-09", readers: [], rails: RAILS, ...f, now: NOW, log: quietWarn, net: NET, cctp: [bad] });
+  assert.equal(r.refused[0].rail, "Ethereum CCTP");
+  assert.match(r.refused[0].reason, /do not add up/);
+  assert.deepEqual(r.cctpRows, []);
+});
+
+test("a CCTP source with no row on a recent day is a gap", async (t) => {
+  const f = await files(t);
+  const now = Date.parse("2026-12-12T03:17:00Z");
+  await runDaily({ day: "2026-12-08", readers: [], rails: RAILS, ...f, now, log: quietWarn, net: NET, cctp: [cctpReader("Ethereum")] });
+  const r = await runDaily({ day: "2026-12-10", readers: [], rails: RAILS, ...f, now, log: quietWarn, net: NET, cctp: [cctpReader("Ethereum")] });
+  assert.ok(r.gaps.some((g) => g.day === "2026-12-09" && g.rails.includes("Ethereum CCTP")));
+});

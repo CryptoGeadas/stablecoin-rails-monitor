@@ -67,6 +67,14 @@
       </div>
     </section>
 
+    <section class="sec" aria-labelledby="cctp-h">
+      <h2 id="cctp-h">Moving USDC between chains</h2>
+      <p class="lede">Real USDC transfers moved by Circle's Cross-Chain Transfer Protocol (CCTP), from Ethereum, Arbitrum and Base to another USDC chain, over the last 7 days. Fast and standard transfers are on separate lines. The time runs from the block that sent the transfer to the block it arrived in.</p>
+      <div id="cctp" class="cctp-wrap" aria-busy="true">
+        <p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the routes</p>
+      </div>
+    </section>
+
     <div class="tool-legend">
       <p><strong>Cost bands.</strong> Good: under $0.01. Middle: $0.01 to $1. Weak: over $1. There is no overall score: which rail is best depends on your case.</p>
       <p><strong>Time until final.</strong> How long until a payment can no longer be reversed. It comes from each chain's published rules, not from a measurement; each rail's details link to the source. Good: under 2 minutes. Middle: 2 to 15 minutes. Weak: over 15 minutes. On Arbitrum a transfer is final once its batch is posted to Ethereum and that Ethereum block is final, so it takes longer than Ethereum itself.</p>
@@ -77,7 +85,8 @@
       <p><strong>Tron: full price.</strong> The Tron cost is the burn price: what a sender pays with no staked or rented energy, all in TRX. It is the energy of each transfer at that day's burn price, plus bandwidth, at the day's TRX price. Most senders pay less with staked or rented energy; the page shows their share. The cost with staked or rented energy is not measured.</p>
       <p><strong>Solana.</strong> 24 samples of 30 seconds a day. The fee is the transaction fee in SOL. A plain transfer may also set its priority fee, add a memo or create the receiver's token account; a transfer that calls any other program, or sends more than one token transfer, is left out.</p>
       <p><strong>Cost to a new wallet.</strong> The cost of paying a wallet that does not hold the coin yet. On Solana it is the fee plus the rent for the receiver's new token account, read from the transaction. A wallet counts as new only if that account is created in the same transaction. On Tron a transfer to a new wallet uses about twice the energy of a usual one (about 130,000 instead of 65,000), so it is counted as new when it uses at least 1.5 times the day's usual energy. Like the Tron cost, it is the full price. Where the method for a chain is not proven yet, it shows Not measured.</p>
-      <p><strong>Sources.</strong> Blocks and transfers from the SQD Portal, the time until final from each chain's own documentation, coin prices from DefiLlama, the L1 part of Arbitrum gas from a public Arbitrum node, and incidents from each chain's own status page. All are free and need no key. <a href="./data/latest.json">Raw data</a>.</p>
+      <p><strong>Moving USDC between chains.</strong> Transfers leaving Ethereum, Arbitrum and Base by CCTP are read from the SQD Portal: the whole day on Ethereum and Arbitrum, and 24 windows of 10 minutes a day, one each hour, on Base. Up to 200 transactions a day from each chain are chosen on these routes only, spread over the day (a transaction can hold more than one transfer); transfers to other chains are counted but not timed. Circle's public API gives each transfer's speed, fee and arrival transaction, and the arrival time comes from the destination chain. A line needs 10 timed transfers in the last 7 days, and the 90th percentile needs 20: 1 in 10 transfers took longer. The time band uses the time-until-final lines: Good under 2 minutes, Middle 2 to 15 minutes, Weak over 15 minutes. The fee is the median fee Circle took, as a share of the amount; fees have no band. A transfer that has not arrived, or whose arrival could not be read, is left out, never counted as zero. Routes from Solana are not read yet.</p>
+      <p><strong>Sources.</strong> Blocks and transfers from the SQD Portal, the time until final from each chain's own documentation, coin prices from DefiLlama, the L1 part of Arbitrum gas from a public Arbitrum node, incidents from each chain's own status page, CCTP transfer details from Circle's public API, and arrival times from public nodes of each chain. All are free and need no key. <a href="./data/latest.json">Raw data</a>.</p>
     </div>
 
     <nav class="tool-nav" aria-label="Other tools">

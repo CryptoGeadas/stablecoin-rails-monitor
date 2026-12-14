@@ -5,6 +5,7 @@ import { makeArbitrumL1Gas } from "./readers/arbitrum-l1.mjs";
 import { makeTronReader } from "./readers/tron.mjs";
 import { makeSolanaReader } from "./readers/solana.mjs";
 import { makeSpeedReader } from "./outages.mjs";
+import { makeCctpReader } from "./readers/cctp.mjs";
 
 // Speed and outages from every block header of the day (outages.mjs): Ethereum, Tron, BNB Chain
 // and Arbitrum. Base and Solana need sampled reads instead (a later reader).
@@ -54,6 +55,15 @@ export const READERS = [
       { id: "usdc-solana", coin: "USDC", mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" },
     ],
   }),
+];
+
+// CCTP: one reader per source chain (readers/cctp.mjs). Ethereum and Arbitrum are read for the
+// whole day; Base in 24 windows of 10 minutes, one each hour, because a full-day Base read is too
+// slow. Routes from Solana come later.
+export const CCTP_READERS = [
+  makeCctpReader({ source: "Ethereum", dataset: "ethereum-mainnet" }),
+  makeCctpReader({ source: "Arbitrum", dataset: "arbitrum-one" }),
+  makeCctpReader({ source: "Base", dataset: "base-mainnet", windows: 24, windowSeconds: 600 }),
 ];
 
 // [{ id, chain, coin, measuresNewWallet?, burnPrice?, outages? }] in page order; measuresNewWallet

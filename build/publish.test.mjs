@@ -304,3 +304,45 @@ test("incidents: a broken incidents file stops the publish", () => {
   for (const bad of [{ Base: { ...good, incidents: [{ day: "2026-12-05", title: 5, link: "https://status.base.org/x" }] } }, { Base: { ...good, incidents: [{ day: "x", title: "a", link: "https://status.base.org/x" }] } }, { Base: { ...good, incidents: [{ day: "2026-12-05", title: "a", link: "javascript:alert(1)" }] } }, { Base: { ...good, day: "soon" } }, { Base: { page: "https://status.base.org" } }, { Nowhere: good }, { Base: { ...good, page: "https://evil.example" } }, { Ethereum: good }, { Base: { ...good, since: "x" } }, { Base: { ...good, failed: { day: "2026-12-10", reason: "" } } }])
     assert.throws(() => incOf(bad), /incidents/, JSON.stringify(bad).slice(0, 80));
 });
+
+// ── CCTP ──
+const cLine = (n, secs = 30, fee = 0.0001) => ({ sent: n, times: Array(n).fill(secs), fees: Array(n).fill(fee) });
+const cRow = (day, source, { arb = cLine(0), notArrived = 0, notReadable = 0 } = {}) => {
+  const dests = ["Ethereum", "Arbitrum", "Base", "Solana"].filter((c) => c !== source);
+  const timed = arb.times.length, a = { ...arb, sent: timed + notArrived + notReadable };
+  const routes = Object.fromEntries(dests.map((to) => [to, { fast: to === "Arbitrum" ? a : cLine(0), standard: cLine(0) }]));
+  return { day, source, windows: 1, seconds: 86400, burns: { routes: a.sent, other: 7 }, chosen: timed + notArrived + notReadable, notTimed: { notArrived, notReadable }, routes };
+};
+
+test("the page data has the 9 CCTP routes, each Not measured with its reason before any day is read", () => {
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-09", "usdc-ethereum", 0.02)], now: NOW });
+  assert.equal(d.cctp.routes.length, 9);
+  assert.equal(d.cctp.days, 7);
+  for (const r of d.cctp.routes) assert.match(r.notMeasured, /No day read yet/);
+  assert.deepEqual(d.cctp.sources.map((s) => s.chain), ["Ethereum", "Arbitrum", "Base"]);
+  assert.match(d.cctp.sources[0].notMeasured, /No day read yet/);
+});
+
+test("CCTP lines pool the last 7 days up to the data day, and each source says what was read and what was not timed", () => {
+  const cctpHistory = [cRow("2026-12-08", "Ethereum", { arb: cLine(6), notArrived: 1 }), cRow("2026-12-09", "Ethereum", { arb: cLine(6, 40), notReadable: 2 })];
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-09", "usdc-ethereum", 0.02)], cctpHistory, now: NOW });
+  const r = d.cctp.routes.find((x) => x.from === "Ethereum" && x.to === "Arbitrum");
+  assert.equal(r.fast.timed, 12);
+  assert.equal(r.fast.median.seconds, 30);
+  assert.equal(d.cctp.end, "2026-12-09");
+  const s = d.cctp.sources[0];
+  assert.deepEqual({ days: s.days, lastDay: s.lastDay, burns: s.burns, chosen: s.chosen, timed: s.timed, notTimed: s.notTimed, read: s.read }, { days: 2, lastDay: "2026-12-09", burns: { routes: 15, other: 14 }, chosen: 15, timed: 12, notTimed: { notArrived: 1, notReadable: 2 }, read: "the whole day" });
+});
+
+test("the published CCTP data holds totals only: no list of times or fees, no address or hash", () => {
+  const cctpHistory = [cRow("2026-12-09", "Ethereum", { arb: cLine(25) })];
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-09", "usdc-ethereum", 0.02)], cctpHistory, now: NOW });
+  const text = JSON.stringify(d.cctp);
+  assert.doesNotMatch(text, /"times"|"fees"|0x[0-9a-f]{20,}/i);
+  assert.ok(!JSON.stringify(d.cctp).includes("[30,"));
+});
+
+test("a broken CCTP row stops the publish", () => {
+  const bad = cRow("2026-12-09", "Ethereum", { arb: cLine(5) }); bad.chosen = 99;
+  assert.throws(() => buildPageData({ rails: RAILS, history: [], cctpHistory: [bad], now: NOW }), /cctp row 1/);
+});

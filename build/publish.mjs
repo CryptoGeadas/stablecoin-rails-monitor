@@ -38,10 +38,18 @@
 //   { page, notRead: reason, failedDay?, last?: { day, list, since? } }: the feed could not be
 //     read; last = the last good read, if any
 //   { page, notYet: true }: not read yet (a new chain or a new page)
+//
+// CCTP (cctpHistory: the rows of history/cctp.jsonl, see readers/cctp.mjs and cctp.mjs):
+//   cctp = { days, minTimed, p90From, end, routes: routeLines (cctp.mjs), sources: [source], notRead: [{ chain, reason }] }
+//   end = the latest day of the rails or the CCTP rows; the lines pool the `days` days up to it.
+//   source = { chain, days, lastDay, read, burns: { routes, other }, chosen, timed, notTimed: { notArrived, notReadable } }
+//     summed over those days, or { chain, notMeasured: reason }. Totals only: the daily times
+//     and fees stay in the history.
 
 import { quantile, MIN_TRANSFERS } from "./fees.mjs";
 import { FINALITY, SHOWS_UP, finalBand, finalText } from "./finality.mjs";
-import { checkChainRow } from "./checks.mjs";
+import { checkChainRow, checkCctpRow } from "./checks.mjs";
+import { routeLines, SOURCES, LINE_DAYS, MIN_TIMED, P90_FROM } from "./cctp.mjs";
 import { checkIncidents, incidentsOf, INCIDENT_DAYS } from "./incidents.mjs";
 
 export const WINDOW_DAYS = 30;
@@ -136,8 +144,31 @@ function newWalletCost(measuresNewWallet, rows) {
   return { notMeasured: "New wallets were not measured on the days read." };
 }
 
-export function buildPageData({ rails, history, chainHistory = [], incidents = {}, now }) {
+// what a source's rows read: "the whole day", or "24 windows of 10 min a day"
+function readText(rows) {
+  const kinds = [...new Set(rows.map((r) => (r.windows === 1 ? "the whole day" : `${r.windows} windows of ${Math.round(r.seconds / r.windows / 60)} min a day`)))];
+  return kinds.join(" or ");
+}
+
+function cctpOf(cctpHistory, end) {
+  const from = end && shift(end, -(LINE_DAYS - 1));
+  const sources = SOURCES.map((chain) => {
+    const rows = end ? cctpHistory.filter((r) => r.source === chain && r.day >= from && r.day <= end) : [];
+    if (!rows.length) return { chain, notMeasured: `No day read yet in the last ${LINE_DAYS} days.` };
+    const sum = (f) => rows.reduce((s, r) => s + f(r), 0);
+    const timed = sum((r) => Object.values(r.routes).reduce((t, l) => t + l.fast.times.length + l.standard.times.length, 0));
+    return {
+      chain, days: rows.length, lastDay: rows.reduce((m, r) => (r.day > m ? r.day : m), rows[0].day), read: readText(rows),
+      burns: { routes: sum((r) => r.burns.routes), other: sum((r) => r.burns.other) }, chosen: sum((r) => r.chosen), timed,
+      notTimed: { notArrived: sum((r) => r.notTimed.notArrived), notReadable: sum((r) => r.notTimed.notReadable) },
+    };
+  });
+  return { days: LINE_DAYS, minTimed: MIN_TIMED, p90From: P90_FROM, end, routes: routeLines({ rows: cctpHistory, end }), sources, notRead: [{ chain: "Solana", reason: "Routes from Solana are not read yet." }] };
+}
+
+export function buildPageData({ rails, history, chainHistory = [], incidents = {}, cctpHistory = [], now }) {
   checkIncidents(incidents);
+  cctpHistory.forEach((r, i) => { const why = checkCctpRow(r); if (why) throw new Error(`cctp row ${i + 1} (${r?.day} ${r?.source}): ${why}`); });
   history.forEach(check);
   chainHistory.forEach((r, i) => { const why = checkChainRow(r); if (why) throw new Error(`chain row ${i + 1} (${r?.day} ${r?.chain}): ${why}`); });
   const burnRails = new Set(rails.filter((r) => r.burnPrice).map((r) => r.id));
@@ -146,6 +177,7 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
   // the outage window ends on the data day, like the cost; with no rail row yet, on the latest chain row
   const lastDay = dataDay ?? chainHistory.reduce((m, r) => (m === null || r.day > m ? r.day : m), null);
   const from = dataDay && shift(dataDay, -(WINDOW_DAYS - 1));
+  const cctpEnd = [dataDay, ...cctpHistory.map((r) => r.day)].reduce((m, d) => (d && (m === null || d > m) ? d : m), null);
   return {
     generatedAt: new Date(now).toISOString(),
     dataDay,
@@ -194,5 +226,6 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
       out.incidents = incidentsOf(chain, incidents);
       return out;
     }),
+    cctp: cctpOf(cctpHistory, cctpEnd),
   };
 }

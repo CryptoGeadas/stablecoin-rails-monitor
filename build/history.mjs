@@ -79,3 +79,34 @@ export function addedChainRows(base, ours) {
   const seen = new Set(serializeChainHistory(base).split("\n"));
   return ours.filter((r) => !seen.has(serializeChainHistory([r]).trim()));
 }
+
+// ── CCTP rows (history/cctp.jsonl) ──────────────────────────────────────────────────────
+// One row per source chain per day (readers/cctp.mjs). Times and fees are kept per day, sorted,
+// so the page can pool the last 7 days: totals only, no address and no transaction hash.
+//   { day, source, windows, seconds, burns: { routes, other }, chosen, notTimed: { notArrived, notReadable },
+//     routes: { [to]: { fast: { sent, times, fees }, standard: { sent, times, fees } } } }
+const CCTP_KEYS = ["day", "source", "windows", "seconds", "burns", "chosen", "notTimed", "routes"];
+const cctpKey = (r) => `${r.day} ${r.source}`;
+const cctpLine = (l) => ({ sent: l?.sent ?? null, times: l?.times ?? null, fees: l?.fees ?? null });
+export function serializeCctpHistory(rows) {
+  return rows.map((r) => JSON.stringify(Object.fromEntries(CCTP_KEYS.map((k) => [k,
+    k === "burns" ? { routes: r.burns?.routes ?? null, other: r.burns?.other ?? null }
+      : k === "notTimed" ? { notArrived: r.notTimed?.notArrived ?? null, notReadable: r.notTimed?.notReadable ?? null }
+        : k === "routes" ? Object.fromEntries(Object.keys(r.routes ?? {}).sort().map((to) => [to, { fast: cctpLine(r.routes[to].fast), standard: cctpLine(r.routes[to].standard) }]))
+          : r[k] ?? null])))).join("\n") + (rows.length ? "\n" : "");
+}
+export function mergeCctpDay(rows, dayRows) {
+  const map = new Map(rows.map((r) => [cctpKey(r), r]));
+  for (const r of dayRows) map.set(cctpKey(r), r);
+  return [...map.values()].sort((a, b) => (cctpKey(a) < cctpKey(b) ? -1 : cctpKey(a) > cctpKey(b) ? 1 : 0));
+}
+export const readCctpHistory = readHistory; // JSON lines; a missing file is empty
+export async function writeCctpHistory(path, rows) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(`${path}.tmp`, serializeCctpHistory(rows));
+  await rename(`${path}.tmp`, path);
+}
+export function addedCctpRows(base, ours) {
+  const seen = new Set(serializeCctpHistory(base).split("\n"));
+  return ours.filter((r) => !seen.has(serializeCctpHistory([r]).trim()));
+}

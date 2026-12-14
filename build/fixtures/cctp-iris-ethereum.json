@@ -1,0 +1,23 @@
+{
+ "_note": "A real Circle Iris v2 answer for one Ethereum to Arbitrum transfer on 2026-12-12, with addresses, hashes, the message and the attestation taken out.",
+ "messages": [
+  {
+   "cctpVersion": 2,
+   "status": "complete",
+   "delayReason": null,
+   "destinationMintTxHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+   "decodedMessage": {
+    "sourceDomain": "0",
+    "destinationDomain": "3",
+    "minFinalityThreshold": "1000",
+    "finalityThresholdExecuted": "1000",
+    "decodedMessageBody": {
+     "burnToken": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+     "amount": "21997800",
+     "maxFee": "2200",
+     "feeExecuted": "2199"
+    }
+   }
+  }
+ ]
+}
