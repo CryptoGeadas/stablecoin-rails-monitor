@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-15T19:24:12.280Z",
+ "generatedAt": "2026-12-15T19:46:16.579Z",
  "dataDay": "2026-12-14",
  "windowDays": 30,
  "bands": {
@@ -3649,19 +3649,19 @@
    },
    "blockTime": {
     "seconds": 0.2,
-    "days": 1
+    "days": 2
    },
    "showsUp": true,
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -4018,7 +4018,8 @@
      },
      {
       "day": "2026-12-13",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-14",
@@ -5269,19 +5270,19 @@
     "source": "https://docs.anza.xyz/consensus/commitments"
    },
    "blockTime": {
-    "seconds": 0.218,
-    "days": 1
+    "seconds": 0.215,
+    "days": 2
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -5638,7 +5639,8 @@
      },
      {
       "day": "2026-12-13",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-14",
@@ -6061,19 +6063,19 @@
     "source": "https://docs.anza.xyz/consensus/commitments"
    },
    "blockTime": {
-    "seconds": 0.218,
-    "days": 1
+    "seconds": 0.215,
+    "days": 2
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 1
+     "daysRead": 2
     },
     "strip": [
      {
@@ -6430,7 +6432,8 @@
      },
      {
       "day": "2026-12-13",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-12-14",
