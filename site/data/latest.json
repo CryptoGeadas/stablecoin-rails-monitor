@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-14T19:37:13.053Z",
- "dataDay": "2026-12-13",
+ "generatedAt": "2026-12-15T08:39:04.500Z",
+ "dataDay": "2026-12-14",
  "windowDays": 30,
  "bands": {
   "cost": {
@@ -26,25 +26,26 @@
    "id": "usdt-ethereum",
    "chain": "Ethereum",
    "coin": "USDT",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
     "usd": 0.020843984807542366,
     "band": "middle",
     "label": "Middle",
-    "days": 5
+    "days": 6
    },
    "high": {
     "usd": 0.12644267716575902,
-    "days": 5
+    "days": 6
    },
    "newWallet": {
-    "notMeasured": "New wallets were not measured on the days read."
+    "usd": 0.06110143382187492,
+    "days": 1
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 0.03694323328168403
+    "day": "2026-12-14",
+    "usd": 0.027207925520639175
    },
-   "transfers": 14076,
+   "transfers": 17299,
    "final": {
     "seconds": 900,
     "text": "15 min",
@@ -56,24 +57,20 @@
    },
    "blockTime": {
     "seconds": 12.033,
-    "days": 5
+    "days": 6
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "strip": [
-     {
-      "day": "2026-09-15",
-      "state": "notRead"
-     },
      {
       "day": "2026-09-16",
       "state": "notRead"
@@ -432,6 +429,11 @@
      },
      {
       "day": "2026-12-13",
+      "state": "clear",
+      "minutes": 0
+     },
+     {
+      "day": "2026-12-14",
       "state": "clear",
       "minutes": 0
      }
@@ -450,25 +452,26 @@
    "id": "usdc-ethereum",
    "chain": "Ethereum",
    "coin": "USDC",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
     "usd": 0.015826043597036855,
     "band": "middle",
     "label": "Middle",
-    "days": 5
+    "days": 6
    },
    "high": {
     "usd": 0.12956366094530197,
-    "days": 5
+    "days": 6
    },
    "newWallet": {
-    "notMeasured": "New wallets were not measured on the days read."
+    "usd": 0.0334465728552685,
+    "days": 1
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 0.015826043597036855
+    "day": "2026-12-14",
+    "usd": 0.02055043030889932
    },
-   "transfers": 5643,
+   "transfers": 8228,
    "final": {
     "seconds": 900,
     "text": "15 min",
@@ -480,24 +483,20 @@
    },
    "blockTime": {
     "seconds": 12.033,
-    "days": 5
+    "days": 6
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "strip": [
-     {
-      "day": "2026-09-15",
-      "state": "notRead"
-     },
      {
       "day": "2026-09-16",
       "state": "notRead"
@@ -856,6 +855,11 @@
      },
      {
       "day": "2026-12-13",
+      "state": "clear",
+      "minutes": 0
+     },
+     {
+      "day": "2026-12-14",
       "state": "clear",
       "minutes": 0
      }
@@ -874,25 +878,26 @@
    "id": "usdt-bnb",
    "chain": "BNB Chain",
    "coin": "USDT",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
     "usd": 0.0007763666418596436,
     "band": "good",
     "label": "Good",
-    "days": 5
+    "days": 6
    },
    "high": {
     "usd": 0.0017068193627301305,
-    "days": 5
+    "days": 6
    },
    "newWallet": {
-    "notMeasured": "New wallets were not measured on the days read."
+    "usd": 0.0023011318830137013,
+    "days": 1
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 0.000787909238705354
+    "day": "2026-12-14",
+    "usd": 0.0008080416379796601
    },
-   "transfers": 88601,
+   "transfers": 107636,
    "final": {
     "seconds": 1.125,
     "text": "1.1 s",
@@ -904,24 +909,20 @@
    },
    "blockTime": {
     "seconds": 0.45,
-    "days": 5
+    "days": 6
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "strip": [
-     {
-      "day": "2026-09-15",
-      "state": "notRead"
-     },
      {
       "day": "2026-09-16",
       "state": "notRead"
@@ -1280,6 +1281,11 @@
      },
      {
       "day": "2026-12-13",
+      "state": "clear",
+      "minutes": 0
+     },
+     {
+      "day": "2026-12-14",
       "state": "clear",
       "minutes": 0
      }
@@ -1298,25 +1304,26 @@
    "id": "usdc-arbitrum",
    "chain": "Arbitrum",
    "coin": "USDC",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
-    "usd": 0.0013684944232355552,
+    "usd": 0.0013662165709545857,
     "band": "good",
     "label": "Good",
-    "days": 5
+    "days": 6
    },
    "high": {
-    "usd": 0.0019858584866620215,
-    "days": 5
+    "usd": 0.001979166966333367,
+    "days": 6
    },
    "newWallet": {
-    "notMeasured": "New wallets were not measured on the days read."
+    "usd": 0.0018403893975678747,
+    "days": 1
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 0.0013684944232355552
+    "day": "2026-12-14",
+    "usd": 0.0013662165709545857
    },
-   "transfers": 1451,
+   "transfers": 2331,
    "final": {
     "seconds": 900,
     "over": true,
@@ -1329,25 +1336,21 @@
    },
    "blockTime": {
     "seconds": 0.276,
-    "days": 5
+    "days": 6
    },
    "showsUp": true,
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "strip": [
-     {
-      "day": "2026-09-15",
-      "state": "notRead"
-     },
      {
       "day": "2026-09-16",
       "state": "notRead"
@@ -1708,13 +1711,18 @@
       "day": "2026-12-13",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2026-12-14",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
    },
    "incidents": {
     "page": "https://status.arbitrum.io",
-    "day": "2026-12-13",
+    "day": "2026-12-14",
     "list": [
      {
       "day": "2026-11-30",
@@ -1743,37 +1751,419 @@
    "id": "usdc-base",
    "chain": "Base",
    "coin": "USDC",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
-    "usd": 0.0003844085615117351,
+    "usd": 0.0003764650137765639,
     "band": "good",
     "label": "Good",
-    "days": 5
+    "days": 6
    },
    "high": {
     "usd": 0.0007284107941340865,
-    "days": 5
+    "days": 6
    },
    "newWallet": {
-    "notMeasured": "New wallets were not measured on the days read."
+    "usd": 0.0005877191220646943,
+    "days": 1
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 0.00039912214721955286
+    "day": "2026-12-14",
+    "usd": 0.0003764650137765639
    },
-   "transfers": 10234,
+   "transfers": 13163,
    "final": {
-    "notMeasured": "The time until final for this chain is not added yet."
+    "seconds": 1200,
+    "text": "20 min",
+    "band": "weak",
+    "label": "Weak",
+    "from": "chain rules",
+    "rule": "A transaction is final once its batch is posted to Ethereum, after about 2 minutes, and that Ethereum block is final: about 20 minutes in all.",
+    "source": "https://docs.base.org/base-chain/network-information/transaction-finality"
    },
    "blockTime": {
-    "notMeasured": "Block times on this chain are not read yet."
+    "seconds": 0.2,
+    "days": 1
    },
+   "showsUp": true,
    "outages": {
-    "notMeasured": "Outages on this chain are not read yet."
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-14",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
    },
    "incidents": {
     "page": "https://status.base.org",
-    "day": "2026-12-13",
+    "day": "2026-12-14",
     "list": [
      {
       "day": "2026-12-05",
@@ -1807,30 +2197,30 @@
    "id": "usdt-tron",
    "chain": "Tron",
    "coin": "USDT",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
     "usd": 1.836353144696066,
     "band": "weak",
     "label": "Weak",
-    "days": 5
+    "days": 6
    },
    "high": {
     "usd": 1.836353144696066,
-    "days": 5
+    "days": 6
    },
    "newWallet": {
     "usd": 3.625668971815581,
-    "days": 5,
+    "days": 6,
     "est": true
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 1.8629811077389002
+    "day": "2026-12-14",
+    "usd": 1.8842340552213432
    },
-   "transfers": 132509,
+   "transfers": 162205,
    "fullPrice": {
-    "stakedShare": 0.9233770340281663,
-    "days": 5
+    "stakedShare": 0.9230743384325905,
+    "days": 6
    },
    "final": {
     "seconds": 57,
@@ -1843,24 +2233,20 @@
    },
    "blockTime": {
     "seconds": 3.001,
-    "days": 5
+    "days": 6
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 5
+     "daysRead": 6
     },
     "strip": [
-     {
-      "day": "2026-09-15",
-      "state": "notRead"
-     },
      {
       "day": "2026-09-16",
       "state": "notRead"
@@ -2221,6 +2607,11 @@
       "day": "2026-12-13",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2026-12-14",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
@@ -2237,38 +2628,418 @@
    "id": "usdt-solana",
    "chain": "Solana",
    "coin": "USDT",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
-    "usd": 0.0005746374510819332,
+    "usd": 0.00037328382999415313,
     "band": "good",
     "label": "Good",
-    "days": 5
+    "days": 6
    },
    "high": {
-    "usd": 0.004581913682180104,
-    "days": 5
+    "usd": 0.004570384838278766,
+    "days": 6
    },
    "newWallet": {
-    "usd": 0.045338192566866775,
-    "days": 5
+    "usd": 0.044413717057505894,
+    "days": 6
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 0.0005746374510819332
+    "day": "2026-12-14",
+    "usd": 0.0003049095842095206
    },
-   "transfers": 1075,
+   "transfers": 1013,
    "final": {
-    "notMeasured": "The time until final for this chain is not added yet."
+    "seconds": 12.8,
+    "text": "13 s",
+    "band": "good",
+    "label": "Good",
+    "from": "chain rules",
+    "rule": "A block is final once 31 more confirmed blocks are built on it: 32 slots, at most about 13 s with slots of 0.4 s or shorter.",
+    "source": "https://docs.anza.xyz/consensus/commitments"
    },
    "blockTime": {
-    "notMeasured": "Block times on this chain are not read yet."
+    "seconds": 0.218,
+    "days": 1
    },
    "outages": {
-    "notMeasured": "Outages on this chain are not read yet."
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-14",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
    },
    "incidents": {
     "page": "https://status.solana.com",
-    "day": "2026-12-13",
+    "day": "2026-12-14",
     "list": []
    }
   },
@@ -2276,38 +3047,418 @@
    "id": "usdc-solana",
    "chain": "Solana",
    "coin": "USDC",
-   "lastDay": "2026-12-13",
+   "lastDay": "2026-12-14",
    "cost": {
-    "usd": 0.0005746374510819332,
+    "usd": 0.0005742828153756203,
     "band": "good",
     "label": "Good",
-    "days": 5
+    "days": 6
    },
    "high": {
-    "usd": 0.006033693236360299,
-    "days": 5
+    "usd": 0.0047940343179554345,
+    "days": 6
    },
    "newWallet": {
-    "usd": 0.044395676801928484,
-    "days": 5
+    "usd": 0.0439804157064742,
+    "days": 6
    },
    "latest": {
-    "day": "2026-12-13",
-    "usd": 0.0005746374510819332
+    "day": "2026-12-14",
+    "usd": 0.00045058924304429627
    },
-   "transfers": 3165,
+   "transfers": 3579,
    "final": {
-    "notMeasured": "The time until final for this chain is not added yet."
+    "seconds": 12.8,
+    "text": "13 s",
+    "band": "good",
+    "label": "Good",
+    "from": "chain rules",
+    "rule": "A block is final once 31 more confirmed blocks are built on it: 32 slots, at most about 13 s with slots of 0.4 s or shorter.",
+    "source": "https://docs.anza.xyz/consensus/commitments"
    },
    "blockTime": {
-    "notMeasured": "Block times on this chain are not read yet."
+    "seconds": 0.218,
+    "days": 1
    },
    "outages": {
-    "notMeasured": "Outages on this chain are not read yet."
+    "days90": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "days30": {
+     "minutes": 0,
+     "count": 0,
+     "daysRead": 1
+    },
+    "strip": [
+     {
+      "day": "2026-09-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-09-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-10-31",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-14",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-15",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-16",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-17",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-18",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-19",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-20",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-21",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-22",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-23",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-24",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-25",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-26",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-27",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-28",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-29",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-11-30",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-01",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-02",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-03",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-04",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-05",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-06",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-07",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-08",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-09",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-10",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-11",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-12",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-13",
+      "state": "notRead"
+     },
+     {
+      "day": "2026-12-14",
+      "state": "clear",
+      "minutes": 0
+     }
+    ],
+    "list": []
    },
    "incidents": {
     "page": "https://status.solana.com",
-    "day": "2026-12-13",
+    "day": "2026-12-14",
     "list": []
    }
   }
@@ -2316,245 +3467,19 @@
   "days": 7,
   "minTimed": 10,
   "p90From": 20,
-  "end": "2026-12-13",
+  "end": "2026-12-14",
   "routes": [
    {
     "from": "Ethereum",
     "to": "Arbitrum",
-    "days": 1,
-    "lastDay": "2026-12-13",
+    "days": 2,
+    "lastDay": "2026-12-14",
     "fastShare": {
-     "share": 0.44545454545454544,
-     "sent": 110
+     "share": 0.40498442367601245,
+     "sent": 321
     },
     "fast": {
-     "timed": 14,
-     "median": {
-      "seconds": 22,
-      "text": "22 s",
-      "band": "good",
-      "label": "Good"
-     },
-     "p90": {
-      "notMeasured": "Needs 20 timed transfers; 14 so far."
-     },
-     "fee": {
-      "share": 0.00009999988293687306
-     }
-    },
-    "standard": {
-     "timed": 25,
-     "median": {
-      "seconds": 1025,
-      "text": "17 min 5 s",
-      "band": "weak",
-      "label": "Weak"
-     },
-     "p90": {
-      "seconds": 1322,
-      "text": "22 min 2 s"
-     },
-     "fee": {
-      "share": 0
-     }
-    }
-   },
-   {
-    "from": "Ethereum",
-    "to": "Base",
-    "days": 1,
-    "lastDay": "2026-12-13",
-    "fastShare": {
-     "share": 0.7158273381294964,
-     "sent": 278
-    },
-    "fast": {
-     "timed": 72,
-     "median": {
-      "seconds": 24,
-      "text": "24 s",
-      "band": "good",
-      "label": "Good"
-     },
-     "p90": {
-      "seconds": 119,
-      "text": "119 s"
-     },
-     "fee": {
-      "share": 0.00009999460478735203
-     }
-    },
-    "standard": {
-     "timed": 25,
-     "median": {
-      "seconds": 1076,
-      "text": "17 min 56 s",
-      "band": "weak",
-      "label": "Weak"
-     },
-     "p90": {
-      "seconds": 1403,
-      "text": "23 min 23 s"
-     },
-     "fee": {
-      "share": 0
-     }
-    }
-   },
-   {
-    "from": "Ethereum",
-    "to": "Solana",
-    "days": 1,
-    "lastDay": "2026-12-13",
-    "fastShare": {
-     "share": 0.7070707070707071,
-     "sent": 198
-    },
-    "fast": {
-     "timed": 23,
-     "median": {
-      "seconds": 20,
-      "text": "20 s",
-      "band": "good",
-      "label": "Good"
-     },
-     "p90": {
-      "seconds": 28,
-      "text": "28 s"
-     },
-     "fee": {
-      "share": 0.00009999975842904123
-     }
-    },
-    "standard": {
-     "timed": 5,
-     "tooFew": true
-    }
-   },
-   {
-    "from": "Arbitrum",
-    "to": "Ethereum",
-    "days": 1,
-    "lastDay": "2026-12-13",
-    "fastShare": {
-     "share": 0.6217765042979942,
-     "sent": 349
-    },
-    "fast": {
-     "timed": 53,
-     "median": {
-      "seconds": 30,
-      "text": "30 s",
-      "band": "good",
-      "label": "Good"
-     },
-     "p90": {
-      "seconds": 78,
-      "text": "78 s"
-     },
-     "fee": {
-      "share": 0.00013999833669244295
-     }
-    },
-    "standard": {
-     "timed": 36,
-     "median": {
-      "seconds": 1234,
-      "text": "20 min 34 s",
-      "band": "weak",
-      "label": "Weak"
-     },
-     "p90": {
-      "seconds": 1858,
-      "text": "30 min 58 s"
-     },
-     "fee": {
-      "share": 0
-     }
-    }
-   },
-   {
-    "from": "Arbitrum",
-    "to": "Base",
-    "days": 1,
-    "lastDay": "2026-12-13",
-    "fastShare": {
-     "share": 0.5300353356890459,
-     "sent": 283
-    },
-    "fast": {
-     "timed": 44,
-     "median": {
-      "seconds": 9,
-      "text": "9 s",
-      "band": "good",
-      "label": "Good"
-     },
-     "p90": {
-      "seconds": 31,
-      "text": "31 s"
-     },
-     "fee": {
-      "share": 0.0001399879975995199
-     }
-    },
-    "standard": {
-     "timed": 37,
-     "median": {
-      "seconds": 1201,
-      "text": "20 min 1 s",
-      "band": "weak",
-      "label": "Weak"
-     },
-     "p90": {
-      "seconds": 1977,
-      "text": "32 min 57 s"
-     },
-     "fee": {
-      "share": 0
-     }
-    }
-   },
-   {
-    "from": "Arbitrum",
-    "to": "Solana",
-    "days": 1,
-    "lastDay": "2026-12-13",
-    "fastShare": {
-     "share": 0.7053571428571429,
-     "sent": 112
-    },
-    "fast": {
-     "timed": 10,
-     "median": {
-      "seconds": 6,
-      "text": "6 s",
-      "band": "good",
-      "label": "Good"
-     },
-     "p90": {
-      "notMeasured": "Needs 20 timed transfers; 10 so far."
-     },
-     "fee": {
-      "share": 0.00013999947122501875
-     }
-    },
-    "standard": {
-     "timed": 5,
-     "tooFew": true
-    }
-   },
-   {
-    "from": "Base",
-    "to": "Ethereum",
-    "days": 1,
-    "lastDay": "2026-12-13",
-    "fastShare": {
-     "share": 0.5121951219512195,
-     "sent": 41
-    },
-    "fast": {
-     "timed": 21,
+     "timed": 33,
      "median": {
       "seconds": 23,
       "text": "23 s",
@@ -2562,18 +3487,102 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 78,
-      "text": "78 s"
+      "seconds": 36,
+      "text": "36 s"
      },
      "fee": {
-      "share": 0.00012999451989446827
+      "share": 0.00009999995030138877
+     }
+    },
+    "standard": {
+     "timed": 58,
+     "median": {
+      "seconds": 1025,
+      "text": "17 min 5 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1610,
+      "text": "26 min 50 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Ethereum",
+    "to": "Base",
+    "days": 2,
+    "lastDay": "2026-12-14",
+    "fastShare": {
+     "share": 0.7003012048192772,
+     "sent": 664
+    },
+    "fast": {
+     "timed": 137,
+     "median": {
+      "seconds": 24,
+      "text": "24 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 183,
+      "text": "3 min 3 s"
+     },
+     "fee": {
+      "share": 0.00009999461861021983
+     }
+    },
+    "standard": {
+     "timed": 52,
+     "median": {
+      "seconds": 1063,
+      "text": "17 min 43 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1324,
+      "text": "22 min 4 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Ethereum",
+    "to": "Solana",
+    "days": 2,
+    "lastDay": "2026-12-14",
+    "fastShare": {
+     "share": 0.7371794871794872,
+     "sent": 468
+    },
+    "fast": {
+     "timed": 51,
+     "median": {
+      "seconds": 23,
+      "text": "23 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 27,
+      "text": "27 s"
+     },
+     "fee": {
+      "share": 0.00009999986632075156
      }
     },
     "standard": {
      "timed": 20,
      "median": {
-      "seconds": 1144,
-      "text": "19 min 4 s",
+      "seconds": 960,
+      "text": "16 min 0 s",
       "band": "weak",
       "label": "Weak"
      },
@@ -2587,19 +3596,186 @@
     }
    },
    {
-    "from": "Base",
-    "to": "Arbitrum",
-    "days": 1,
-    "lastDay": "2026-12-13",
+    "from": "Arbitrum",
+    "to": "Ethereum",
+    "days": 2,
+    "lastDay": "2026-12-14",
     "fastShare": {
-     "share": 0.4107142857142857,
-     "sent": 56
+     "share": 0.628421052631579,
+     "sent": 950
     },
     "fast": {
-     "timed": 23,
+     "timed": 134,
      "median": {
-      "seconds": 10,
-      "text": "10 s",
+      "seconds": 29,
+      "text": "29 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 76,
+      "text": "76 s"
+     },
+     "fee": {
+      "share": 0.00013999966666666667
+     }
+    },
+    "standard": {
+     "timed": 84,
+     "median": {
+      "seconds": 1189,
+      "text": "19 min 49 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1834,
+      "text": "30 min 34 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Arbitrum",
+    "to": "Base",
+    "days": 2,
+    "lastDay": "2026-12-14",
+    "fastShare": {
+     "share": 0.4983108108108108,
+     "sent": 592
+    },
+    "fast": {
+     "timed": 57,
+     "median": {
+      "seconds": 9,
+      "text": "9 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 44,
+      "text": "44 s"
+     },
+     "fee": {
+      "share": 0.0001399882963302174
+     }
+    },
+    "standard": {
+     "timed": 75,
+     "median": {
+      "seconds": 1169,
+      "text": "19 min 29 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1777,
+      "text": "29 min 37 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Arbitrum",
+    "to": "Solana",
+    "days": 2,
+    "lastDay": "2026-12-14",
+    "fastShare": {
+     "share": 0.7,
+     "sent": 220
+    },
+    "fast": {
+     "timed": 21,
+     "median": {
+      "seconds": 6,
+      "text": "6 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 19,
+      "text": "19 s"
+     },
+     "fee": {
+      "share": 0.00013999965529127887
+     }
+    },
+    "standard": {
+     "timed": 10,
+     "median": {
+      "seconds": 1123,
+      "text": "18 min 43 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "notMeasured": "Needs 20 timed transfers; 10 so far."
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Base",
+    "to": "Ethereum",
+    "days": 2,
+    "lastDay": "2026-12-14",
+    "fastShare": {
+     "share": 0.6666666666666666,
+     "sent": 120
+    },
+    "fast": {
+     "timed": 70,
+     "median": {
+      "seconds": 19,
+      "text": "19 s",
+      "band": "good",
+      "label": "Good"
+     },
+     "p90": {
+      "seconds": 73,
+      "text": "73 s"
+     },
+     "fee": {
+      "share": 0.00012999838756449806
+     }
+    },
+    "standard": {
+     "timed": 38,
+     "median": {
+      "seconds": 1154,
+      "text": "19 min 14 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "seconds": 1560,
+      "text": "26 min 0 s"
+     },
+     "fee": {
+      "share": 0
+     }
+    }
+   },
+   {
+    "from": "Base",
+    "to": "Arbitrum",
+    "days": 2,
+    "lastDay": "2026-12-14",
+    "fastShare": {
+     "share": 0.42452830188679247,
+     "sent": 106
+    },
+    "fast": {
+     "timed": 39,
+     "median": {
+      "seconds": 8,
+      "text": "8 s",
       "band": "good",
       "label": "Good"
      },
@@ -2608,20 +3784,20 @@
       "text": "18 s"
      },
      "fee": {
-      "share": 0.00012999931776369253
+      "share": 0.00012999846304175813
      }
     },
     "standard": {
-     "timed": 33,
+     "timed": 62,
      "median": {
-      "seconds": 1171,
-      "text": "19 min 31 s",
+      "seconds": 1145,
+      "text": "19 min 5 s",
       "band": "weak",
       "label": "Weak"
      },
      "p90": {
-      "seconds": 1778,
-      "text": "29 min 38 s"
+      "seconds": 1381,
+      "text": "23 min 1 s"
      },
      "fee": {
       "share": 0
@@ -2631,14 +3807,14 @@
    {
     "from": "Base",
     "to": "Solana",
-    "days": 1,
-    "lastDay": "2026-12-13",
+    "days": 2,
+    "lastDay": "2026-12-14",
     "fastShare": {
-     "share": 0.8857142857142857,
-     "sent": 35
+     "share": 0.8656716417910447,
+     "sent": 134
     },
     "fast": {
-     "timed": 16,
+     "timed": 71,
      "median": {
       "seconds": 6,
       "text": "6 s",
@@ -2646,65 +3822,77 @@
       "label": "Good"
      },
      "p90": {
-      "notMeasured": "Needs 20 timed transfers; 16 so far."
+      "seconds": 11,
+      "text": "11 s"
      },
      "fee": {
-      "share": 0.0001299962833163539
+      "share": 0.00012999976855625694
      }
     },
     "standard": {
-     "timed": 4,
-     "tooFew": true
+     "timed": 14,
+     "median": {
+      "seconds": 1059,
+      "text": "17 min 39 s",
+      "band": "weak",
+      "label": "Weak"
+     },
+     "p90": {
+      "notMeasured": "Needs 20 timed transfers; 14 so far."
+     },
+     "fee": {
+      "share": 0
+     }
     }
    }
   ],
   "sources": [
    {
     "chain": "Ethereum",
-    "days": 1,
-    "lastDay": "2026-12-13",
+    "days": 2,
+    "lastDay": "2026-12-14",
     "read": "the whole day",
     "burns": {
-     "routes": 586,
-     "other": 673
+     "routes": 1453,
+     "other": 1796
     },
-    "chosen": 200,
-    "timed": 164,
+    "chosen": 400,
+    "timed": 351,
     "notTimed": {
-     "notArrived": 0,
-     "notReadable": 36
+     "notArrived": 1,
+     "notReadable": 48
     }
    },
    {
     "chain": "Arbitrum",
-    "days": 1,
-    "lastDay": "2026-12-13",
+    "days": 2,
+    "lastDay": "2026-12-14",
     "read": "the whole day",
     "burns": {
-     "routes": 744,
-     "other": 3075
+     "routes": 1762,
+     "other": 7935
     },
-    "chosen": 200,
-    "timed": 185,
+    "chosen": 400,
+    "timed": 381,
     "notTimed": {
      "notArrived": 0,
-     "notReadable": 15
+     "notReadable": 19
     }
    },
    {
     "chain": "Base",
-    "days": 1,
-    "lastDay": "2026-12-13",
+    "days": 2,
+    "lastDay": "2026-12-14",
     "read": "24 windows of 10 min a day",
     "burns": {
-     "routes": 132,
-     "other": 251
+     "routes": 360,
+     "other": 537
     },
-    "chosen": 132,
-    "timed": 117,
+    "chosen": 333,
+    "timed": 294,
     "notTimed": {
-     "notArrived": 0,
-     "notReadable": 15
+     "notArrived": 3,
+     "notReadable": 36
     }
    }
   ],
