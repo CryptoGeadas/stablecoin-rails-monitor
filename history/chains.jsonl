@@ -1,3 +1,9 @@
+{"day":"2026-12-08","chain":"Arbitrum","blocks":308768,"blockSeconds":0.28,"outages":[]}
+{"day":"2026-12-08","chain":"BNB Chain","blocks":191872,"blockSeconds":0.45,"outages":[]}
+{"day":"2026-12-08","chain":"Base","blocks":432000,"blockSeconds":0.2,"outages":[]}
+{"day":"2026-12-08","chain":"Ethereum","blocks":7119,"blockSeconds":12.137,"outages":[]}
+{"day":"2026-12-08","chain":"Solana","blocks":404346,"blockSeconds":0.214,"outages":[]}
+{"day":"2026-12-08","chain":"Tron","blocks":28787,"blockSeconds":3.001,"outages":[]}
 {"day":"2026-12-09","chain":"Arbitrum","blocks":313372,"blockSeconds":0.276,"outages":[]}
 {"day":"2026-12-09","chain":"BNB Chain","blocks":191881,"blockSeconds":0.45,"outages":[]}
 {"day":"2026-12-09","chain":"Base","blocks":432000,"blockSeconds":0.2,"outages":[]}
