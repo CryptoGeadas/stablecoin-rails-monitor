@@ -25,13 +25,13 @@ test("USDT on BNB Chain and USDC on Arbitrum and Base are read every day, next t
 
 test("each new chain reads its own dataset and token, priced in its gas coin", async () => {
   const by = Object.fromEntries(READERS.map((r) => [r.chain, r]));
-  const bnb = await asks(by["BNB Chain"]);
+  const bnb = await asks(by["BNB Chain"].only(["usdt-bnb"]));
   assert.deepEqual([...bnb.datasets], ["binance-mainnet"]);
   assert.deepEqual([...bnb.tokens], ["0x55d398326f99059ff775485246999027b3197955"]);
   assert.deepEqual(bnb.coins, ["coingecko:binancecoin"]);
   assert.equal(bnb.fields.l1Fee, undefined);
 
-  const arb = await asks(by.Arbitrum);
+  const arb = await asks(by.Arbitrum.only(["usdc-arbitrum"]));
   assert.deepEqual([...arb.datasets], ["arbitrum-one"]);
   assert.deepEqual([...arb.tokens], ["0xaf88d065e77c8cc2239327c5edb3a432268e5831"]);
   assert.deepEqual(arb.coins, ["coingecko:ethereum"]);
@@ -42,6 +42,13 @@ test("each new chain reads its own dataset and token, priced in its gas coin", a
   assert.deepEqual([...base.tokens], ["0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"]);
   assert.deepEqual(base.coins, ["coingecko:ethereum"]);
   assert.equal(base.fields.l1Fee, true, "the cost on Base includes the L1 fee");
+});
+
+test("a rail waiting to join is read only when it is on the list, with its own token", async () => {
+  const by = Object.fromEntries(READERS.map((r) => [r.chain, r]));
+  assert.deepEqual(RAILS.filter((r) => r.waiting).map((r) => r.id), ["usdc-bnb", "usdt-arbitrum"]);
+  assert.deepEqual([...(await asks(by["BNB Chain"].only(["usdc-bnb"]))).tokens], ["0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d"]);
+  assert.deepEqual([...(await asks(by.Arbitrum.only(["usdt-arbitrum"]))).tokens], ["0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"]);
 });
 
 test("speed and outages are read on all six chains, each with its time until final", async () => {

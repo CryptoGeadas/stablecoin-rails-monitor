@@ -68,7 +68,7 @@ test("published data holds totals only: no addresses, no transaction hashes, no 
   const text = JSON.stringify(d) + serializeHistory(mergeDay([], history)) + serializeChainHistory(chainHistory);
   assert.doesNotMatch(text, /0x[0-9a-fA-F]{40}/);
   assert.doesNotMatch(text, /score|21962149/i);
-  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["blockTime", "chain", "coin", "cost", "final", "high", "id", "incidents", "lastDay", "latest", "newWallet", "outages", "transfers"]);
+  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["best", "blockTime", "chain", "coin", "cost", "final", "high", "id", "incidents", "lastDay", "latest", "newWallet", "outages", "supply", "transfers"]);
   // an incidents file with extra fields never passes them to the page
   const inc = buildPageData({ rails: [{ id: "usdc-base", chain: "Base", coin: "USDC" }], history: [], incidents: { Base: { day: "2026-12-09", page: "https://status.base.org", incidents: [{ day: "2026-12-05", title: "a", link: "https://status.base.org/incidents/x", ...leak }], ...leak } }, now: NOW });
   assert.doesNotMatch(JSON.stringify(inc), /0x[0-9a-fA-F]{40}/);
@@ -376,4 +376,87 @@ test("a rail whose new-wallet method is not proven yet gets est. on its new-wall
   // Not measured stays Not measured, with no est.
   const none = buildPageData({ rails, history: [solRow("2026-12-09", null, 3)], now: NOW });
   assert.equal(none.rails[0].newWallet.est, undefined);
+});
+
+// ---- rail list, supply, best tags (issue #12) ----
+const supplyRow = (day, chains, total = 100e9) => ({ day, coins: { USDT: { total, chains: chains.USDT ?? {} }, USDC: { total, chains: chains.USDC ?? {} } } });
+const daysOf = (n, f, end = "2026-12-09") => Array.from({ length: n }, (_, i) => f(shift(end, i + 1 - n), n - 1 - i));
+const BOTH = { USDT: { Ethereum: 60e9 }, USDC: { Ethereum: 40e9 } };
+
+test("a rail that leaves the list keeps its history, and the page drops it", () => {
+  const history = [row("2026-12-09", "usdt-ethereum", 0.03), row("2026-12-09", "usdc-ethereum", 0.02)];
+  const below = (n) => daysOf(n, (d) => supplyRow(d, { USDT: { Ethereum: 60e9 }, USDC: { Ethereum: 1.9e9 } }));
+  const d29 = buildPageData({ rails: RAILS, history, supplyHistory: below(29), now: NOW });
+  assert.deepEqual(d29.rails.map((r) => r.id), ["usdt-ethereum", "usdc-ethereum"]);
+  const before = structuredClone(history);
+  const d30 = buildPageData({ rails: RAILS, history, supplyHistory: below(30), now: NOW });
+  assert.deepEqual(d30.rails.map((r) => r.id), ["usdt-ethereum"]);
+  assert.deepEqual(history, before);
+});
+
+test("a burn-price rail that left the list does not break the publish with its old rows", () => {
+  const rails = [...RAILS, { id: "usdt-tron", chain: "Tron", coin: "USDT", burnPrice: true }];
+  const history = [{ ...row("2026-12-09", "usdt-tron", 1.8), stakedShare: 0.9 }, row("2026-12-09", "usdt-ethereum", 0.03)];
+  const d = buildPageData({ rails, history, supplyHistory: daysOf(30, (x) => supplyRow(x, { USDT: { Ethereum: 60e9, Tron: 1e9 }, USDC: { Ethereum: 40e9 } })), now: NOW });
+  assert.ok(!d.rails.some((r) => r.id === "usdt-tron"));
+});
+
+test("a rail without a reader is Not measured on every measure, with the reason, and keeps its supply", () => {
+  const d = buildPageData({ rails: RAILS, history: [row("2026-12-09", "usdt-ethereum", 0.03)], supplyHistory: [supplyRow("2026-12-09", { ...BOTH, USDC: { Ethereum: 40e9, Hyperliquid: 5.6e9 } })], now: NOW });
+  const r = d.rails.at(-1);
+  assert.equal(r.id, "usdc-hyperliquid");
+  assert.match(r.noReader, /trading venue/);
+  for (const k of ["cost", "high", "newWallet", "latest", "final", "blockTime", "outages", "incidents"]) assert.ok(r[k].notMeasured.length > 10, k);
+  assert.equal(r.transfers, null);
+  assert.equal(r.supply.usd, 5.6e9);
+});
+
+test("the page data gives the rule and the share of all USDT and USDC on the measured rails only", () => {
+  const supplyHistory = [supplyRow("2026-12-09", { USDT: { Ethereum: 60e9 }, USDC: { Ethereum: 40e9, Hyperliquid: 5e9 } })];
+  const one = buildPageData({ rails: RAILS, history: [row("2026-12-09", "usdt-ethereum", 0.03)], supplyHistory, now: NOW });
+  assert.deepEqual(one.rule, { joinUsd: 2e9, exitDays: 30 });
+  assert.deepEqual(one.hold, { day: "2026-12-09", rails: 1, usd: 60e9, total: 200e9, share: 0.3 });
+  const none = buildPageData({ rails: RAILS, history: [row("2026-12-10", "usdt-ethereum", 0.03)], supplyHistory, now: NOW });
+  assert.match(none.hold.notMeasured, /could not be read/);
+  assert.ok(none.rails.every((r) => r.supply.notMeasured && r.supply.usd === undefined), "supply not read is never 0");
+  assert.equal(none.rails.length, 3, "and the list stays as it was");
+});
+
+test("a broken supply row stops the publish", () => {
+  const bad = supplyRow("2026-12-09", BOTH); bad.coins.USDT.chains.Ethereum = -1;
+  assert.throws(() => buildPageData({ rails: RAILS, history: [], supplyHistory: [bad], now: NOW }), /supply row 1/);
+});
+
+const TAGS = [{ id: "a", chain: "Ethereum", coin: "USDT", outages: true }, { id: "b", chain: "Solana", coin: "USDT", outages: true }, { id: "c", chain: "Solana", coin: "USDC", outages: true }];
+const tagged = (history, chainHistory = []) => Object.fromEntries(buildPageData({ rails: TAGS, history, chainHistory, now: NOW }).rails.map((r) => [r.id, r.best]));
+const clean = (chain, n, out = () => []) => daysOf(n, (day, ago) => ({ day, chain, blocks: 7000, blockSeconds: 12, outages: out(day, ago) }));
+
+test("the best rail on a measure gets its tag; one that is not measured is never the best", () => {
+  const t = tagged([row("2026-12-09", "a", 0.03), row("2026-12-09", "b", 0.002)]);
+  assert.deepEqual(t, { a: [], b: ["cost", "final"], c: ["final"] });
+});
+
+test("a tag is shared when some rails tie, also when they only show the same price, and left out when all tie", () => {
+  const r = (x) => ["a", "b", "c"].map((id, i) => row("2026-12-09", id, x[i]));
+  const cost = (x) => Object.entries(tagged(r(x))).filter(([, b]) => b.includes("cost")).map(([id]) => id);
+  assert.deepEqual(cost([0.03, 0.002, 0.002]), ["b", "c"]);
+  assert.deepEqual(cost([0.03, 0.000373, 0.000376]), ["b", "c"], "both show $0.0004");
+  assert.deepEqual(cost([0.002, 0.002, 0.002]), []);
+  assert.deepEqual(cost([0.03, 0.002, 0.003]), ["b"]);
+});
+
+test("a rail without a reader never gets a tag, also on a chain whose outages are read", () => {
+  const rails = [{ id: "usdt-ethereum", chain: "Ethereum", coin: "USDT", outages: true }, { id: "usdc-solana", chain: "Solana", coin: "USDC", outages: true }];
+  const d = buildPageData({ rails, history: [row("2026-12-09", "usdt-ethereum", 0.03), row("2026-12-09", "usdc-solana", 0.002)], supplyHistory: [supplyRow("2026-12-09", { USDT: { Ethereum: 60e9, Solana: 2.1e9 }, USDC: { Solana: 6e9 } })], now: NOW });
+  assert.deepEqual(d.rails.map((r) => [r.id, r.best]), [["usdt-ethereum", []], ["usdc-solana", ["cost", "final"]], ["usdt-solana", []]]);
+});
+
+test("with all rails at zero outages there is no outage tag; with one outage the others share it", () => {
+  const h = ["a", "b", "c"].map((id) => row("2026-12-09", id, 0.03));
+  const out = (t) => Object.entries(t).filter(([, b]) => b.includes("outages")).map(([id]) => id);
+  assert.deepEqual(out(tagged(h, [...clean("Ethereum", 90), ...clean("Solana", 90)])), []);
+  const one = (day, ago) => (ago === 5 ? [{ start: `${day}T10:00:00.000Z`, seconds: 600, inDay: 600 }] : []);
+  assert.deepEqual(out(tagged(h, [...clean("Ethereum", 90, one), ...clean("Solana", 90)])), ["b", "c"]);
+  // not all 90 days read: the minutes cannot be compared, so no tag
+  assert.deepEqual(out(tagged(h, [...clean("Ethereum", 90, one), ...clean("Solana", 3)])), []);
 });

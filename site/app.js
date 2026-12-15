@@ -3,7 +3,7 @@
 // redraw the table from the same data and put the focus back on the control that was used.
 // The payout form redraws the answer in the top panel and the table on every change. Its values
 // stay in this page: they are never sent, put in the address or saved.
-import { railsTable, cctpSection, dataDate, panelStats, viewSay, payoutPanel, esc, longDay, DEFAULT_VIEW } from "./render.js";
+import { railsTable, cctpSection, dataDate, panelStats, holdText, viewSay, payoutPanel, esc, longDay, DEFAULT_VIEW } from "./render.js";
 import { EXAMPLE } from "./payout.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -101,6 +101,8 @@ function show(data) {
   age.classList.toggle("stale", when.late);
   age.title = when.late ? "The last daily update did not finish on time." : "The UTC day the figures come from.";
   $("[data-stats]").innerHTML = panelStats(data).map(([v, k]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
+  const hold = $("[data-hold]");
+  if (hold) hold.textContent = holdText(data);
 
   current = data;
   draw();

@@ -110,3 +110,25 @@ export function addedCctpRows(base, ours) {
   const seen = new Set(serializeCctpHistory(base).split("\n"));
   return ours.filter((r) => !seen.has(serializeCctpHistory([r]).trim()));
 }
+
+// ── supply rows (history/supply.jsonl) ──────────────────────────────────────────────────
+// One row per day with the supply of both coins, per chain and in all (raillist.mjs).
+export function serializeSupplyHistory(rows) {
+  const coin = (c) => ({ total: c?.total ?? null, chains: Object.fromEntries(Object.keys(c?.chains ?? {}).sort().map((k) => [k, c.chains[k]])) });
+  return rows.map((r) => JSON.stringify({ day: r.day, coins: { USDT: coin(r.coins?.USDT), USDC: coin(r.coins?.USDC) } })).join("\n") + (rows.length ? "\n" : "");
+}
+export function mergeSupplyDays(rows, dayRows) {
+  const map = new Map(rows.map((r) => [r.day, r]));
+  for (const r of dayRows) map.set(r.day, r);
+  return [...map.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
+}
+export const readSupplyHistory = readHistory; // JSON lines; a missing file is empty
+export async function writeSupplyHistory(path, rows) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(`${path}.tmp`, serializeSupplyHistory(rows));
+  await rename(`${path}.tmp`, path);
+}
+export function addedSupplyRows(base, ours) {
+  const seen = new Set(serializeSupplyHistory(base).split("\n"));
+  return ours.filter((r) => !seen.has(serializeSupplyHistory([r]).trim()));
+}

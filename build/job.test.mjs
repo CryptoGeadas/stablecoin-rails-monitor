@@ -531,3 +531,97 @@ test("every rail measures its new-wallet cost; only Tron's is est. until its met
   assert.deepEqual(LIVE_RAILS.filter((r) => r.newWalletEst).map((r) => r.chain), ["Tron"]);
   for (const chain of ["Ethereum", "BNB Chain", "Arbitrum", "Base", "Solana"]) assert.ok(LIVE_RAILS.some((r) => r.chain === chain && !r.newWalletEst), chain);
 });
+
+// ---- supply and the rail list (issue #12) ----
+import { supplyPathOf } from "./job.mjs";
+const supRow = (day, tron, bnb = 1.5e9) => ({ day, coins: { USDT: { total: 170e9, chains: { Ethereum: 60e9, Tron: tron } }, USDC: { total: 70e9, chains: { Ethereum: 40e9, "BNB Chain": bnb } } } });
+const supDays = (day, n, tron, bnb) => Array.from({ length: n }, (_, i) => supRow(new Date(Date.parse(day) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10), tron, bnb));
+const supplyOk = (f) => ({ calls: 0, async readSupply({ day }) { this.calls++; return f(day); } });
+const supplyDown = { readSupply: async () => { throw new Error("HTTP 503"); } };
+const RAILS4 = [...RAILS3, { id: "usdc-bnb", chain: "BNB Chain", coin: "USDC", waiting: true }];
+const bnbOk = () => counted(reader("BNB Chain", ["usdc-bnb"], { "usdc-bnb": transfers(0.001) }));
+const page = async (f) => JSON.parse(await readFile(f.latestPath, "utf8"));
+
+test("the supply is read once a day and kept in history/supply.jsonl; a second run reads nothing", async (t) => {
+  const f = await files(t), s = supplyOk((d) => supDays(d, 31, 90e9));
+  const go = () => runDaily({ day: "2026-12-09", readers: [eth2(), tronOk(), bnbOk()], rails: RAILS4, supply: s, ...f, now: NOW, log: quietWarn });
+  const r = await go();
+  assert.equal(r.supplyRows.length, 31);
+  assert.equal((await readFile(supplyPathOf(f.historyPath), "utf8")).trim().split("\n").length, 31);
+  assert.equal((await page(f)).rails.find((x) => x.id === "usdt-tron").supply.usd, 90e9);
+  assert.equal((await go()).nothingToDo, true);
+  assert.equal(s.calls, 1);
+});
+
+test("only a rail on the list is read: one that joins is read the same day, one that left keeps its history", async (t) => {
+  const f = await files(t), tr = tronOk(), b = bnbOk();
+  await runDaily({ day: "2026-12-08", readers: [eth2(), tr, b], rails: RAILS4, supply: supplyOk((d) => [supRow(d, 90e9)]), ...f, now: NOW, log: quietWarn });
+  assert.deepEqual([tr.calls, b.calls], [1, 0]);
+  // the next day USDC on BNB Chain is over the line; Tron is below it, but not yet for 30 days
+  const r = await runDaily({ day: "2026-12-09", readers: [eth2(), tr, b], rails: RAILS4, supply: supplyOk((d) => [...supDays("2026-12-07", 29, 1e9), supRow(d, 1e9, 2e9)]), ...f, now: NOW, log: quietWarn });
+  assert.deepEqual([tr.calls, b.calls], [2, 1], "one day at $90 billion is still among Tron's last 30 days, so it is still read");
+  assert.ok((await page(f)).rails.some((x) => x.id === "usdc-bnb"));
+  assert.deepEqual(r.failed, []);
+
+  const g = await files(t), tr2 = tronOk();
+  await runDaily({ day: "2026-12-08", readers: [eth2(), tr2], rails: RAILS3, ...g, now: NOW, log: quietWarn });
+  const r2 = await runDaily({ day: "2026-12-09", readers: [eth2(), tr2], rails: RAILS3, supply: supplyOk((d) => supDays(d, 31, 1.9e9)), ...g, now: NOW, log: quietWarn });
+  assert.equal(tr2.calls, 1, "off the list, so not read");
+  assert.ok(!(await page(g)).rails.some((x) => x.id === "usdt-tron"));
+  assert.match(await readFile(g.historyPath, "utf8"), /"day":"2026-12-08","rail":"usdt-tron"/);
+  assert.deepEqual(r2.gaps, []);
+});
+
+test("if supply cannot be read, the rail list stays as it was, supply shows as not read and the other parts still save", async (t) => {
+  const f = await files(t);
+  await runDaily({ day: "2026-12-08", readers: [eth2(), tronOk(), bnbOk()], rails: RAILS4, supply: supplyOk((d) => supDays(d, 31, 90e9, 2.5e9)), ...f, now: NOW, log: quietWarn });
+  const before = (await page(f)).rails.map((r) => r.id);
+  assert.deepEqual(before, RAILS4.map((r) => r.id));
+  const r = await runDaily({ day: "2026-12-09", readers: [eth2(), tronOk(), bnbOk()], rails: RAILS4, supply: supplyDown, ...f, now: NOW, log: quietWarn });
+  const d = await page(f);
+  assert.deepEqual(d.rails.map((x) => x.id), before);
+  assert.deepEqual(r.failed, [{ chain: "Supply", reason: "HTTP 503" }]);
+  assert.equal(r.rows.length, 4);
+  for (const x of d.rails) { assert.equal(x.supply.usd, undefined); assert.match(x.supply.notMeasured, /could not be read/); }
+});
+
+test("a figure DefiLlama corrected replaces the one on file, unless a rail over the line is gone from it; an older bad day is not reported", async (t) => {
+  const f = await files(t);
+  const go = (day, s) => runDaily({ day, readers: [eth2(), tronOk()], rails: RAILS3, supply: s, ...f, now: NOW, log: quietWarn });
+  await go("2026-12-08", supplyOk((d) => [supRow(d, 90e9)]));
+  const onFile = async () => (await readFile(supplyPathOf(f.historyPath), "utf8")).trim().split("\n").map((l) => JSON.parse(l)).map((x) => [x.day, x.coins.USDT.chains.Tron]);
+  const bad = await go("2026-12-09", supplyOk((d) => [supRow("2026-12-08", 80e9), supRow(d, -1)]));
+  assert.equal(bad.refused[0].rail, "Supply");
+  assert.deepEqual(await onFile(), [["2026-12-08", 80e9]]);
+  const lost = supRow("2026-12-08", 70e9);
+  delete lost.coins.USDC.chains.Ethereum;
+  const r = await go("2026-12-09", supplyOk((d) => [supRow("2026-12-07", -1), lost, supRow(d, 81e9)]));
+  assert.deepEqual(r.refused, []);
+  assert.deepEqual(await onFile(), [["2026-12-08", 80e9], ["2026-12-09", 81e9]]);
+});
+
+test("the daily job runs on the live list: 8 rails start on it, and the supply reader is set up", async () => {
+  assert.equal(LIVE_RAILS.filter((r) => !r.waiting).length, 8);
+  const { READERS } = await import("./rails.mjs");
+  const bnb = READERS.find((r) => r.chain === "BNB Chain");
+  assert.deepEqual(bnb.only(["usdt-bnb"]).rails.map((r) => r.id), ["usdt-bnb"]);
+  assert.match(await readFile(new URL("./daily.mjs", import.meta.url), "utf8"), /supply: makeSupplyReader\(/);
+});
+
+test("a rail on the list that loses its figure stays listed and is reported on every run", async (t) => {
+  const f = await files(t);
+  const go = (supply) => runDaily({ day: "2026-12-09", readers: [eth2(), tronOk()], rails: RAILS3, supply, ...f, now: NOW, log: quietWarn });
+  const noTron = supplyOk((d) => { const l = supDays(d, 31, 90e9); delete l.at(-1).coins.USDT.chains.Tron; return l; });
+  for (const r of [await go(noTron), await go(noTron)]) assert.match(r.failed.find((x) => x.chain === "Supply").reason, /no supply for USDT on Tron on 2026-12-09/);
+  assert.ok((await page(f)).rails.some((x) => x.id === "usdt-tron"));
+});
+
+test("days on which a chain had no rail on the list are not gaps of its speed and outages", async (t) => {
+  const f = await files(t);
+  const tr = () => ({ ...tronOk(), readSpeed: async () => ({ blocks: 100, blockSeconds: 3, outages: [] }) });
+  const go = (day, supply) => runDaily({ day, readers: [tr()], rails: RAILS3, supply, ...f, now: NOW, log: quietWarn });
+  await go("2026-12-03", undefined);
+  // below the line for 30 days up to 7 December, over it again from 8 December
+  const r = await go("2026-12-09", supplyOk(() => [...supDays("2026-12-07", 35, 1e9), ...supDays("2026-12-09", 2, 3e9)]));
+  assert.deepEqual(r.gaps.flatMap((g) => g.rails.filter((x) => /tron/i.test(x)).map((x) => [g.day, x])), [["2026-12-08", "usdt-tron"], ["2026-12-08", "Tron speed and outages"]]);
+});

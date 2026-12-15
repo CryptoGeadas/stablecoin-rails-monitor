@@ -100,3 +100,14 @@ test("CCTP rows: a day read again replaces only that source's day; the rows a ru
   assert.deepEqual(addedCctpRows(base, ours).map((r) => r.day), ["2026-12-12"]);
   assert.deepEqual(mergeCctpDay(ours, [cctpRow("2026-12-12", "Ethereum", 50)]).map((r) => r.routes.Arbitrum.fast.times[0]), [30, 50]);
 });
+
+// ---- supply rows (issue #12) ----
+import { serializeSupplyHistory, mergeSupplyDays, addedSupplyRows } from "./history.mjs";
+const sup = (day, x) => ({ day, coins: { USDT: { total: 172e9, chains: { Tron: x } }, USDC: { total: 69e9, chains: { Solana: 6e9, Ethereum: 43e9 } } } });
+test("supply rows: one line per day, sorted, the same bytes when written twice; added rows are the new or changed ones", () => {
+  const a = mergeSupplyDays([sup("2026-12-14", 90e9)], [sup("2026-12-13", 91e9)]);
+  assert.deepEqual(a.map((r) => r.day), ["2026-12-13", "2026-12-14"]);
+  const text = serializeSupplyHistory(a);
+  assert.equal(serializeSupplyHistory(mergeSupplyDays(parseHistory(text), [sup("2026-12-14", 90e9)])), text);
+  assert.deepEqual(addedSupplyRows([sup("2026-12-13", 91e9)], a).map((r) => r.day), ["2026-12-14"]);
+});

@@ -10,8 +10,9 @@ import { writeFile, mkdir, rename } from "node:fs/promises";
 import { dirname } from "node:path";
 import { feeStats, newWalletStats, stakedShare } from "./fees.mjs";
 import { join } from "node:path";
-import { readHistory, writeHistory, mergeDay, readChainHistory, writeChainHistory, mergeChainDay, readCctpHistory, writeCctpHistory, mergeCctpDay } from "./history.mjs";
+import { readHistory, writeHistory, mergeDay, readChainHistory, writeChainHistory, mergeChainDay, readCctpHistory, writeCctpHistory, mergeCctpDay, readSupplyHistory, writeSupplyHistory, mergeSupplyDays, addedSupplyRows } from "./history.mjs";
 import { buildPageData } from "./publish.mjs";
+import { railList, checkSupplyRow, missingSupply, mayReplace } from "./raillist.mjs";
 import { checkRow, checkChainRow, checkCctpRow } from "./checks.mjs";
 import { readStatusPage, recordRead, recordFailure, needsRead, readIncidentsFile, writeIncidentsFile } from "./incidents.mjs";
 
@@ -25,6 +26,9 @@ export const incidentsPathOf = (historyPath) => join(dirname(historyPath), "inci
 // a source chain's CCTP part (readers/cctp.mjs): one row per source per day, in history/cctp.jsonl
 export const CCTP_PART = "CCTP";
 export const cctpPathOf = (historyPath) => join(dirname(historyPath), "cctp.jsonl");
+// the supply of both coins on every large chain (readers/supply.mjs): one row per day, in history/supply.jsonl
+export const SUPPLY_PART = "Supply";
+export const supplyPathOf = (historyPath) => join(dirname(historyPath), "supply.jsonl");
 
 export const previousDay = (now) => new Date(Date.parse(new Date(now).toISOString().slice(0, 10) + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
 
@@ -52,10 +56,10 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 
 // The whole daily run on files.
 //   runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath?, now, log, acceptJump,
-//              statusPages?, fetchImpl?, feedWait?, incidentsPath?, cctp?, net?, cctpPath?, deadline? })
+//              statusPages?, fetchImpl?, feedWait?, incidentsPath?, cctp?, net?, cctpPath?, supply?, supplyPath?, deadline? })
 //     incidentsRead: the chains whose status page was read (a failed one is in failed)
 //     cctpRead: the CCTP sources read
-//     → { day, nothingToDo, read: [chain], cctpRead, rows, chainRows, cctpRows, failed: [{ chain, part?, reason }],
+//     → { day, nothingToDo, read: [chain], cctpRead, rows, chainRows, cctpRows, supplyRows, failed: [{ chain, part?, reason }],
 //         refused: [{ rail, reason }], gaps: [{ day, rails }], data }
 //   • A chain has two parts, read and saved on their own: its fees (one row per rail, in
 //     historyPath) and, for readers with readSpeed, its speed and outages (one row per chain, in
@@ -83,13 +87,21 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 //     own in cctpPath (history/cctp.jsonl by default). Its Portal reads share `portal` and its
 //     limit; Circle's details and the arrival times come from net, off the Portal. A failed or
 //     cut-off source gives no row and never stops the other parts.
+//   • supply (readers/supply.mjs): read first, when the day has no supply row yet, because the
+//     rail list follows from it (raillist.mjs): only rails on the list are read, and one that
+//     joins is read the same day. The read also brings the 30 days before it: days missing on file
+//     are added, and a figure that DefiLlama has corrected since replaces the one on file, so a
+//     wrong figure does not keep a rail on the list. A rail on the list with no figure on the
+//     last day read stays on it and is reported on every run until it has one. A failed read leaves the list as it was and never stops the
+//     other parts.
+//   • rails: every rail that has a reader; the page shows the ones on the list.
 //   • deadline (ms, Date.now clock): passed to readSpeed, for speed readers that read off the
 //     Portal (Base's public RPC), so they stop on time like the Portal does.
 //   • acceptJump: rail ids whose very large jump the owner has checked and accepts (a real change
 //     in fees); every other check still applies.
 //   • A day that has not ended yet is refused. A broken history stops the run before any read.
 export const GAP_DAYS = 7;
-export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [], statusPages = {}, fetchImpl, feedWait, incidentsPath = incidentsPathOf(historyPath), cctp = [], net, cctpPath = cctpPathOf(historyPath), deadline = Infinity }) {
+export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [], statusPages = {}, fetchImpl, feedWait, incidentsPath = incidentsPathOf(historyPath), cctp = [], net, cctpPath = cctpPathOf(historyPath), supply, supplyPath = supplyPathOf(historyPath), deadline = Infinity }) {
   if (cctp.length && !net) throw new Error("the CCTP part needs net (createCctpNet) for Circle's details and the arrival times");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Error(`not a day: "${day}"`);
   if (day > previousDay(now)) throw new Error(`${day} has not ended yet (last full UTC day: ${previousDay(now)})`);
@@ -98,37 +110,70 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
   if (!history.length) log.warn?.("::warning::the history is empty: starting a new one");
   let incidents = await readIncidentsFile(incidentsPath, log);
   let cctpHistory = await readCctpHistory(cctpPath);
-  let data = buildPageData({ rails, history, chainHistory, incidents, cctpHistory, now }); // a broken history stops the run before any read
+  let supplyHistory = await readSupplyHistory(supplyPath);
+  let data = buildPageData({ rails, history, chainHistory, incidents, cctpHistory, supplyHistory, now }); // a broken history stops the run before any read
   const have = new Set(history.filter((r) => r.day === day).map((r) => r.rail));
   const haveChain = new Set(chainHistory.filter((r) => r.day === day).map((r) => r.chain));
-  const needFees = (r) => r.rails.some(({ id }) => !have.has(id));
-  const needSpeed = (r) => typeof r.readSpeed === "function" && !haveChain.has(r.chain);
-  const todo = readers.filter((r) => needFees(r) || needSpeed(r));
-  const haveCctp = new Set(cctpHistory.filter((r) => r.day === day).map((r) => r.source));
-  const cctpTodo = cctp.filter((r) => !haveCctp.has(r.source));
-  const feeds = [...new Set(rails.map((r) => r.chain))].filter((c) => statusPages[c]?.feed && needsRead(incidents, c, day));
-  const rows = [], chainRows = [], cctpRows = [], failed = [], refused = [];
-  const nothing = !todo.length && !feeds.length && !cctpTodo.length;
-  if (nothing) log.log(`${day} is complete: every rail and chain has its row. Nothing to read.`);
+  const rows = [], chainRows = [], cctpRows = [], supplyRows = [], failed = [], refused = [];
   // one save at a time, each on the history as the last save left it; a failed save refuses
   // only that part's rows
   let saving = Promise.resolve();
-  const save = (what, rowsToSave, chainRowsToSave, cctpRowsToSave = []) => {
+  const save = (what, rowsToSave, chainRowsToSave, cctpRowsToSave = [], supplyRowsToSave = []) => {
     saving = saving.then(async () => {
       try {
-        ({ history, chainHistory, cctpHistory, data } = await saveRows({ rows: rowsToSave, chainRows: chainRowsToSave, cctpRows: cctpRowsToSave, rails, historyPath, latestPath, chainsPath, cctpPath, now, history, chainHistory, cctpHistory, incidents, incidentsPath }));
+        ({ history, chainHistory, cctpHistory, supplyHistory, data } = await saveRows({ rows: rowsToSave, chainRows: chainRowsToSave, cctpRows: cctpRowsToSave, supplyRows: supplyRowsToSave, supplyPath, supplyHistory, rails, historyPath, latestPath, chainsPath, cctpPath, now, history, chainHistory, cctpHistory, incidents, incidentsPath }));
         rows.push(...rowsToSave);
         chainRows.push(...chainRowsToSave);
         cctpRows.push(...cctpRowsToSave);
+        supplyRows.push(...supplyRowsToSave);
       } catch (e) {
         for (const g of rowsToSave) refused.push({ rail: g.rail, reason: `not saved: ${e.message}` });
         for (const g of chainRowsToSave) refused.push({ rail: `${g.chain} ${SPEED_PART}`, reason: `not saved: ${e.message}` });
         for (const g of cctpRowsToSave) refused.push({ rail: `${g.source} ${CCTP_PART}`, reason: `not saved: ${e.message}` });
+        if (supplyRowsToSave.length) refused.push({ rail: SUPPLY_PART, reason: `not saved: ${e.message}` });
         log.error(`${what}: NOT WRITTEN for ${day}: ${e.message}`);
       }
     });
     return saving;
   };
+  const needSupply = !!supply && !supplyHistory.some((r) => r.day === day);
+  if (needSupply) await supplyPart();
+  // the list as the supply on file now gives it
+  const listed = railList({ rails, supplyHistory }), onList = new Set(listed.map((r) => r.id));
+  const active = readers.flatMap((r) => {
+    const ids = r.rails.map((x) => x.id).filter((id) => onList.has(id));
+    return !ids.length ? [] : ids.length === r.rails.length ? [r] : [{ ...r, rails: r.rails.filter((x) => ids.includes(x.id)), ...r.only?.(ids) }];
+  });
+  const needFees = (r) => r.rails.some(({ id }) => !have.has(id));
+  const needSpeed = (r) => typeof r.readSpeed === "function" && !haveChain.has(r.chain);
+  const todo = active.filter((r) => needFees(r) || needSpeed(r));
+  const haveCctp = new Set(cctpHistory.filter((r) => r.day === day).map((r) => r.source));
+  const cctpTodo = cctp.filter((r) => !haveCctp.has(r.source));
+  const feeds = [...new Set(listed.map((r) => r.chain))].filter((c) => statusPages[c]?.feed && needsRead(incidents, c, day));
+  const nothing = !needSupply && !todo.length && !feeds.length && !cctpTodo.length;
+  if (nothing) log.log(`${day} is complete: every rail and chain has its row. Nothing to read.`);
+  // the supply of the day, and of the days before it that are not on file
+  async function supplyPart() {
+    const t0 = Date.now();
+    let read;
+    try {
+      read = await supply.readSupply({ day });
+    } catch (e) {
+      failed.push({ chain: SUPPLY_PART, reason: e.message });
+      log.error(`${SUPPLY_PART}: NOT READ for ${day}: ${e.message}`);
+      return;
+    }
+    const onFile = new Map(supplyHistory.map((r) => [r.day, r]));
+    const good = addedSupplyRows(supplyHistory, read).filter((r) => {
+      const why = checkSupplyRow(r);
+      // only the day being read is a problem to report: an older day gets no new chance by a retry
+      if (why && r.day === day) { refused.push({ rail: SUPPLY_PART, reason: why }); log.error(`${SUPPLY_PART}: NOT WRITTEN for ${day}: ${why}`); }
+      else if (why) log.warn?.(`${SUPPLY_PART}: ${r.day} left as it was: ${why}`);
+      return !why && mayReplace(onFile.get(r.day), r);
+    });
+    if (good.length) await save(SUPPLY_PART, [], [], [], good);
+    log.log(`${SUPPLY_PART}: ${good.length} days new or corrected · ${Math.round((Date.now() - t0) / 1000)} s`);
+  }
   async function fees(reader) {
     const r = await runDay({ day, readers: [reader], portal, priceOf, log });
     failed.push(...r.failed);
@@ -189,7 +234,7 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
       const before = incidents;
       try {
         incidents = next(incidents);
-        ({ data } = await saveRows({ rows: [], rails, historyPath, latestPath, chainsPath, cctpPath, now, history, chainHistory, cctpHistory, incidents, incidentsPath, writeIncidents: true }));
+        ({ data } = await saveRows({ rows: [], rails, historyPath, latestPath, chainsPath, cctpPath, supplyPath, now, history, chainHistory, cctpHistory, supplyHistory, incidents, incidentsPath, writeIncidents: true }));
       } catch (e) {
         incidents = before;
         refused.push({ rail: `${chain} ${INCIDENTS_PART}`, reason: `not saved: ${e.message}` });
@@ -199,18 +244,23 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
     return saving;
   }
   await Promise.all([...todo.flatMap((reader) => [needFees(reader) ? fees(reader) : null, needSpeed(reader) ? speed(reader) : null].filter(Boolean)), ...feeds.map(statusPage), ...cctpTodo.map(cctpPart)]);
+  const lost = missingSupply({ rails, supplyHistory });
+  if (lost) { failed.push({ chain: SUPPLY_PART, reason: lost }); log.error(`${SUPPLY_PART}: ${lost}`); }
   const order = readers.flatMap((r) => r.rails.map((x) => x.id));
   rows.sort((a, b) => order.indexOf(a.rail) - order.indexOf(b.rail));
   const last = shiftDay(previousDay(now), -1);
-  const speedGaps = historyGaps(chainHistory.map((r) => ({ day: r.day, rail: `${r.chain} ${SPEED_PART}` })), readers.filter((r) => typeof r.readSpeed === "function").map((r) => ({ id: `${r.chain} ${SPEED_PART}` })), last);
+  // a day on which a rail, or every rail of a chain, was off the list is not a gap
+  const listOn = (d) => railList({ rails, supplyHistory: supplyHistory.filter((r) => r.day <= d) });
+  const speedGaps = historyGaps(chainHistory.map((r) => ({ day: r.day, rail: `${r.chain} ${SPEED_PART}` })), active.filter((r) => typeof r.readSpeed === "function").map((r) => ({ id: `${r.chain} ${SPEED_PART}` })), last)
+    .map((g) => ({ ...g, rails: g.rails.filter((id) => listOn(g.day).some((r) => `${r.chain} ${SPEED_PART}` === id)) })).filter((g) => g.rails.length);
   const cctpGaps = historyGaps(cctpHistory.map((r) => ({ day: r.day, rail: `${r.source} ${CCTP_PART}` })), cctp.map((r) => ({ id: `${r.source} ${CCTP_PART}` })), last);
-  const gaps = historyGaps(history, rails, last);
+  const gaps = historyGaps(history, listed, last).map((g) => ({ ...g, rails: g.rails.filter((id) => listOn(g.day).some((r) => r.id === id)) })).filter((g) => g.rails.length);
   for (const g of [...speedGaps, ...cctpGaps]) {
     const same = gaps.find((x) => x.day === g.day);
     if (same) same.rails.push(...g.rails); else gaps.push(g);
   }
   gaps.sort((a, b) => (a.day < b.day ? -1 : 1));
-  return { day, nothingToDo: nothing, read: todo.map((r) => r.chain), cctpRead: cctpRows.map((r) => r.source), cctpRows, incidentsRead: feeds.filter((c) => !failed.some((f) => f.chain === c && f.part === INCIDENTS_PART)), rows, chainRows, failed, refused, gaps, data };
+  return { day, nothingToDo: nothing, read: todo.map((r) => r.chain), cctpRead: cctpRows.map((r) => r.source), cctpRows, supplyRows, incidentsRead: feeds.filter((c) => !failed.some((f) => f.chain === c && f.part === INCIDENTS_PART)), rows, chainRows, failed, refused, gaps, data };
 }
 
 // The days from GAP_DAYS before `last` up to `last` on which a rail has no row, counted only from
@@ -230,26 +280,28 @@ export function historyGaps(history, rails, last) {
 
 // Adds rows to the history on file (in place of any row of the same day and rail, or day and
 // chain) and rewrites the page data from it. Checks everything before writing anything.
-//   saveRows({ rows, chainRows?, cctpRows?, rails, historyPath, latestPath, chainsPath?, cctpPath?, now, history?,
-//              chainHistory?, cctpHistory?, incidents?, incidentsPath?, writeIncidents? })
-//     → { history, chainHistory, cctpHistory, data }
+//   saveRows({ rows, chainRows?, cctpRows?, supplyRows?, rails, historyPath, latestPath, chainsPath?, cctpPath?, supplyPath?,
+//              now, history?, chainHistory?, cctpHistory?, supplyHistory?, incidents?, incidentsPath?, writeIncidents? })
+//     → { history, chainHistory, cctpHistory, supplyHistory, data }
 // history / chainHistory: the rows already on file, if the caller has them; else the files are
 // read. The data commit uses this to add its run's rows to a main branch that moved while the
 // job ran. A file is only rewritten when it has rows to add.
-export async function saveRows({ rows, chainRows = [], cctpRows = [], rails, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), cctpPath = cctpPathOf(historyPath), now = Date.now(), history, chainHistory, cctpHistory, incidents, incidentsPath = incidentsPathOf(historyPath), writeIncidents = false }) {
+export async function saveRows({ rows, chainRows = [], cctpRows = [], supplyRows = [], rails, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), cctpPath = cctpPathOf(historyPath), supplyPath = supplyPathOf(historyPath), now = Date.now(), history, chainHistory, cctpHistory, supplyHistory, incidents, incidentsPath = incidentsPathOf(historyPath), writeIncidents = false }) {
   const merged = mergeDay(history ?? (await readHistory(historyPath)), rows);
   const mergedChains = mergeChainDay(chainHistory ?? (await readChainHistory(chainsPath)), chainRows);
   const mergedCctp = mergeCctpDay(cctpHistory ?? (await readCctpHistory(cctpPath)), cctpRows);
+  const mergedSupply = mergeSupplyDays(supplyHistory ?? (await readSupplyHistory(supplyPath)), supplyRows);
   const inc = incidents ?? (await readIncidentsFile(incidentsPath)); // the incidents file: rewritten only with writeIncidents
-  const data = buildPageData({ rails, history: merged, chainHistory: mergedChains, incidents: inc, cctpHistory: mergedCctp, now }); // checks every row before anything is written
+  const data = buildPageData({ rails, history: merged, chainHistory: mergedChains, incidents: inc, cctpHistory: mergedCctp, supplyHistory: mergedSupply, now }); // checks every row before anything is written
   if (rows.length || !history) await writeHistory(historyPath, merged);
   if (chainRows.length) await writeChainHistory(chainsPath, mergedChains);
   if (cctpRows.length) await writeCctpHistory(cctpPath, mergedCctp);
+  if (supplyRows.length) await writeSupplyHistory(supplyPath, mergedSupply);
   await mkdir(dirname(latestPath), { recursive: true });
   // a new file put in place in one step: a job stopped part-way never leaves a cut-off file
   await writeFile(`${latestPath}.tmp`, JSON.stringify(data, null, 1) + "\n");
   await rename(`${latestPath}.tmp`, latestPath);
   // last: if a write above fails, the file still lacks this read, so the next slot reads it again
   if (writeIncidents) await writeIncidentsFile(incidentsPath, inc);
-  return { history: merged, chainHistory: mergedChains, cctpHistory: mergedCctp, data };
+  return { history: merged, chainHistory: mergedChains, cctpHistory: mergedCctp, supplyHistory: mergedSupply, data };
 }

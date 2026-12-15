@@ -30,6 +30,33 @@ const payouts = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 // "est.": a new-wallet cost whose method is not proven yet, and anything using it
 export const EST = `<span class="est" title="Estimate: the method for new wallets on this chain is not proven yet.">est.</span>`;
 
+// ── supply, the rail list and best tags ──
+// $90.7B · $2.08B · $421M. A figure under $2 billion, the line for the rail list, never shows as $2.00B.
+export function bigUsd(x) {
+  if (x < 999.5e6) return `$${Math.round(x / 1e6)}M`;
+  const d = x < 9.995e9 ? 2 : 1, b = x / 1e9;
+  return `$${(b < 2 && Number(b.toFixed(d)) >= 2 ? 1.99 : b).toFixed(d)}B`;
+}
+function changeText(c) {
+  if (c.notMeasured) return `${c.days ?? 30}-day change Not measured: ${c.notMeasured}`;
+  const p = Math.abs(c.share) * 100;
+  if (p < 0.05) return `under 0.1% change in ${c.days} days`;
+  return `${c.share > 0 ? "+" : "−"}${p.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% in ${c.days} days`;
+}
+function supplyCell(s) {
+  if (!s) return notMeasured("Not in this data file.");
+  if (s.notMeasured) return notMeasured(`${s.notMeasured}${s.last ? ` Last read: ${bigUsd(s.last.usd)} on ${longDay(s.last.day)}.` : ""}`);
+  return `<b>${bigUsd(s.usd)}</b><small class="days">${esc(changeText(s.change))}</small>`;
+}
+// How much of all USDT and USDC the measured rails hold, in words (under the rule for the list).
+export function holdText(data) {
+  const h = data.hold;
+  if (!h || h.notMeasured) return `Share of all USDT and USDC on the measured rails: Not measured. ${h?.notMeasured ?? "Not in this data file."}`;
+  return `The ${h.rails} measured rail${h.rails === 1 ? " holds" : "s hold"} ${pct(h.share)} of all USDT and USDC: ${bigUsd(h.usd)} of ${bigUsd(h.total)} on ${longDay(h.day)}.`;
+}
+const TAGS = { cost: "Lowest", final: "Fastest", outages: "Fewest" };
+const tag = (r, key) => (r.best?.includes(key) ? `<span class="tag">${TAGS[key]}</span>` : "");
+
 // The date of the data for the top panel: late (amber) once the day ended over 36 h ago.
 export function dataDate(data, now) {
   const start = /^\d{4}-\d{2}-\d{2}$/.test(data?.dataDay ?? "") ? Date.parse(`${data.dataDay}T00:00:00Z`) : NaN;
@@ -59,7 +86,7 @@ function costCell(r) {
   const { cost } = r;
   if (cost.notMeasured) return notMeasured(cost.notMeasured);
   const full = r.fullPrice ? `<small class="fp"><b>Full price</b></small>` : "";
-  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}</span>${full}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
+  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}${tag(r, "cost")}</span>${full}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
 }
 
 // Your monthly cost (no band). On Tron, "Full price" and the staked or rented share sit directly
@@ -69,10 +96,10 @@ function costCell(r) {
 function monthlyCell(r, form, dataDay) {
   const m = monthlyCost(r, form);
   const fp = r.fullPrice && !r.cost.notMeasured ? fullPriceNote(r.fullPrice) : ""; // no figure, so no "Full price" next to it
-  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${bandChip(r.cost.band, r.cost.label)}</span>`;
+  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${bandChip(r.cost.band, r.cost.label)}${tag(r, "cost")}</span>`;
   const main = !m
     ? `<span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span>`
-    : m.notMeasured ? notMeasured(m.notMeasured)
+    : m.notMeasured ? notMeasured(r.noReader ?? m.notMeasured) // why the whole rail is missing comes first
       : `<span class="ce"><b>${money(m.usd)}</b>${m.est ? EST : ""}</span>`;
   const share = m && !m.notMeasured ? `<small>${shareText(m.share)} of the money sent</small>` : "";
   return `${main}${fp}${share}${per}${oldData(r, dataDay)}`;
@@ -92,7 +119,7 @@ const notes = (r) => { const n = railNotes(r); return n.length ? `<ul class="not
 const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
 // fee plus the rent for the receiver's new token account; no band (the bands are for the cost)
 const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b>${nw.est ? ` ${EST}` : ""}<small class="days">median of ${nw.days} day${nw.days === 1 ? "" : "s"}</small>`);
-const transfersCell = (n, dataDay) => (n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
+const transfersCell = (n, dataDay, noReader) => (n === null && noReader ? notMeasured("No reader for this rail.") : n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
 
 // ── speed and outages ──
 // minutes with one decimal; a figure that is not 0 never shows as 0.0, and one under the 60-minute
@@ -106,17 +133,19 @@ export const secondsText = (s) => (s < 10 ? `${(Math.round(s * 100) / 100).toLoc
 const plural = (n, w) => `${count(n)} ${w}${n === 1 ? "" : "s"}`;
 
 // time until final: from the chain's rules, with its band; never a measurement
-function finalCell(f) {
+function finalCell(r) {
+  const f = r.final;
   if (!f || f.notMeasured) return notMeasured(f?.notMeasured ?? "Not in this data file.");
-  return `<span class="ce"><b>${esc(f.text)}</b>${bandChip(f.band, f.label)}</span><small class="days">from chain rules</small>`;
+  return `<span class="ce"><b>${esc(f.text)}</b>${bandChip(f.band, f.label)}${tag(r, "final")}</span><small class="days">from chain rules</small>`;
 }
 
 // outages over 90 days: the band only with all 90 days read; until then minutes and days read
-function outageCell(o, outageDays = 90) {
+function outageCell(r, outageDays = 90) {
+  const o = r.outages;
   if (!o || o.notMeasured) return notMeasured(o?.notMeasured ?? "Not in this data file.");
   const w = o.days90;
   if (!w.daysRead) return notMeasured("No day read yet.");
-  if (w.band) return `<span class="ce"><b>${minutesText(w.minutes)}</b>${bandChip(w.band, w.label)}</span><small class="days">${outageDays} days</small>`;
+  if (w.band) return `<span class="ce"><b>${minutesText(w.minutes)}</b>${bandChip(w.band, w.label)}${tag(r, "outages")}</span><small class="days">${outageDays} days</small>`;
   return `<b>${minutesText(w.minutes)}</b><small class="days">${w.daysRead} of ${outageDays} days read</small>`;
 }
 const outageLine = (w, days) => (!w.daysRead ? notMeasured(`No day read yet in the last ${days} days.`) : `${minutesText(w.minutes)} <small class="days">${plural(w.count, "outage")} · ${w.daysRead} of ${days} days read</small>`);
@@ -174,6 +203,7 @@ export const SORTS = {
   // "over 15 min" sorts after "15 min"
   final: { name: "time until final", value: (r) => (!r.final || r.final.notMeasured ? null : r.final.seconds + (r.final.over ? 0.5 : 0)) },
   outages: { name: "outage minutes", value: (r) => (!r.outages || r.outages.notMeasured || !r.outages.days90.daysRead ? null : r.outages.days90.minutes) },
+  supply: { name: "supply", value: (r) => r.supply?.usd ?? null },
 };
 export const DEFAULT_VIEW = { sort: "monthly", dir: 1, coin: "all", open: null, form: EXAMPLE };
 const COINS = ["USDT", "USDC"];
@@ -198,7 +228,7 @@ export function viewSay(data, view = {}) {
   return `Sorted by ${(SORTS[v.sort] ?? SORTS.cost).name}, ${v.dir === -1 ? "highest" : "lowest"} first. Showing ${showing}.`;
 }
 
-const COLS = 8;
+const COLS = 9;
 const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd) + (x.est ? ` ${EST}` : ""));
 // the monthly cost split between wallets that hold the coin and new wallets
 function monthSplit(r, form) {
@@ -210,7 +240,10 @@ function monthSplit(r, form) {
           <dt>${payouts(m.fresh.payouts)} payout${m.fresh.payouts === 1 ? "" : "s"} to new wallets</dt><dd>${money(m.fresh.usd)}${est}</dd>
           <dt>Your monthly cost${r.fullPrice ? ", full price" : ""}</dt><dd>${money(m.usd)}${est}</dd>`;
 }
+const supplyLine = (r) => `<dt>Supply${r.supply?.day ? ` on ${longDay(r.supply.day)}` : ""}</dt><dd>${supplyCell(r.supply)}</dd>`;
 function detail(r, data, open, form) {
+  // a rail without a reader: the reason once, and its supply, not a list of missing figures
+  if (r.noReader) return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}"><p class="final-note">Not measured: ${esc(r.noReader)} It is listed because of its supply.</p><dl>${supplyLine(r)}</dl></td></tr>`;
   const day = r.latest?.day ?? r.lastDay;
   const latestName = day ? `Median on ${longDay(day)}` : "Latest daily median";
   const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
@@ -235,11 +268,12 @@ function detail(r, data, open, form) {
           <dt>Cost to a new wallet</dt><dd>${detailValue(r.newWallet ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
+          ${supplyLine(r)}
           ${speed}
         </dl>${finalNote}${showsUp}${outages}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}${notes(r)}</td></tr>`;
 }
 
-// view = { sort: "monthly" | "cost" | "high" | "newWallet" | "final" | "outages" | "transfers", dir: 1 | -1,
+// view = { sort: "monthly" | "cost" | "high" | "newWallet" | "final" | "outages" | "supply" | "transfers", dir: 1 | -1,
 //   coin: "all" | "USDT" | "USDC", open: railId | null, form: the payout form (payout.js) }
 export function railsTable(data, view = {}) {
   const v = { ...DEFAULT_VIEW, ...view };
@@ -257,14 +291,15 @@ export function railsTable(data, view = {}) {
         <td class="hs">${costCell(r)}</td>
         <td class="q hs">${highCell(r.high)}</td>
         <td class="q hs">${newWalletCell(r.newWallet)}</td>
-        <td>${finalCell(r.final)}</td>
-        <td class="q hs">${outageCell(r.outages, data.outageDays)}</td>
-        <td class="q r hs">${transfersCell(r.transfers, data.dataDay)}</td>
+        <td>${finalCell(r)}</td>
+        <td class="q hs">${outageCell(r, data.outageDays)}</td>
+        <td class="q hs">${supplyCell(r.supply)}</td>
+        <td class="q r hs">${transfersCell(r.transfers, data.dataDay, r.noReader)}</td>
       </tr>
       ${detail(r, data, open, v.form)}`;
   }).join("");
   return `<table class="rails">
-      <caption class="sr-only">Stablecoin rails with your monthly cost for the payouts above, the cost of one transfer, the time until a payment is final and the minutes without new blocks. Column headers sort the table; a rail's name opens its details.</caption>
+      <caption class="sr-only">Stablecoin rails with your monthly cost for the payouts above, the cost of one transfer, the time until a payment is final, the minutes without new blocks and the supply. Column headers sort the table; a rail's name opens its details.</caption>
       <thead><tr>
         <th scope="col">Rail</th>
         ${head("monthly", "Your monthly cost", "for the payouts above")}
@@ -273,6 +308,7 @@ export function railsTable(data, view = {}) {
         ${head("newWallet", "Cost to a new wallet", "a wallet without the coin yet", "hs")}
         ${head("final", "Time until final", "until a payment can no longer be reversed")}
         ${head("outages", "Outages", `minutes without new blocks, ${data.outageDays ?? 90} days`, "hs")}
+        ${head("supply", "Supply", "with its 30-day change", "hs")}
         ${head("transfers", "Transfers measured", "last day", "hs r")}
       </tr></thead>
       <tbody>${list.length ? rows : empty}</tbody>

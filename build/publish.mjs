@@ -46,11 +46,22 @@
 //   source = { chain, days, lastDay, read, burns: { routes, other }, chosen, timed, notTimed: { notArrived, notReadable } }
 //     summed over those days, or { chain, notMeasured: reason }. Totals only: the daily times
 //     and fees stay in the history.
+//
+// Rail list, supply and best tags (supplyHistory: the rows of history/supply.jsonl, raillist.mjs):
+//   rails goes in as every rail that has a reader and comes out as the rails on the list.
+//   noReader: the reason a rail on the list cannot be read; each of its measures is Not measured.
+//   supply = supplyOf, rule = { joinUsd, exitDays }, hold = holdOf: the share of all USDT and USDC
+//     on the measured rails
+//   best = the measures a rail is the best on: "cost", "final", "outages" (the ones with bands).
+//     Rails that tie share it; when all measured rails tie, none has it. Two figures that the page
+//     shows the same way are a tie. For outages only rails with all 90 days read compete.
 
 import { quantile, MIN_TRANSFERS } from "./fees.mjs";
 import { FINALITY, SHOWS_UP, finalBand, finalText } from "./finality.mjs";
 import { checkChainRow, checkCctpRow } from "./checks.mjs";
 import { routeLines, SOURCES, LINE_DAYS, MIN_TIMED, P90_FROM } from "./cctp.mjs";
+import { railList, supplyOf, holdOf, checkSupplyRow, JOIN_USD, EXIT_DAYS } from "./raillist.mjs";
+import { usd as usdText, minutesText } from "../site/render.js"; // figures as the page shows them, for ties
 import { checkIncidents, incidentsOf, INCIDENT_DAYS } from "./incidents.mjs";
 
 export const WINDOW_DAYS = 30;
@@ -97,6 +108,23 @@ function outagesOf(rows, lastDay) {
     return { day: before ? from90 : o.start.slice(0, 10), start: before ? "before 00:00 UTC" : `${o.start.slice(11, 16)} UTC`, minutes: r3(o.seconds / 60) };
   });
   return { days90, days30: outageWindow(rows, from30, lastDay), strip, list };
+}
+
+// measure → { value: lower is better, null when it cannot compete; text: the same text is a tie }
+const BEST = {
+  cost: { value: (r) => r.cost.usd ?? null, text: usdText },
+  final: { value: (r) => (r.final.notMeasured ? null : r.final.seconds + (r.final.over ? 0.5 : 0)), text: String },
+  outages: { value: (r) => (r.outages.days90?.band ? r.outages.days90.minutes : null), text: minutesText },
+};
+function setBest(rails) {
+  for (const r of rails) r.best = [];
+  for (const [key, { value, text }] of Object.entries(BEST)) {
+    const all = rails.filter((r) => !r.noReader).map((rail) => ({ rail, x: value(rail) })).filter(({ x }) => x !== null);
+    if (!all.length) continue;
+    const low = text(Math.min(...all.map(({ x }) => x)));
+    const best = all.filter(({ x }) => text(x) === low);
+    if (best.length < all.length) for (const { rail } of best) rail.best.push(key);
+  }
 }
 
 export const costBand = (usd) => (usd < COST_LINES.good ? "good" : usd <= COST_LINES.weak ? "middle" : "weak");
@@ -167,7 +195,8 @@ function cctpOf(cctpHistory, end) {
   return { days: LINE_DAYS, minTimed: MIN_TIMED, p90From: P90_FROM, end, routes: routeLines({ rows: cctpHistory, end }), sources, notRead: [{ chain: "Solana", reason: "Routes from Solana are not read yet." }] };
 }
 
-export function buildPageData({ rails, history, chainHistory = [], incidents = {}, cctpHistory = [], now }) {
+export function buildPageData({ rails, history, chainHistory = [], incidents = {}, cctpHistory = [], supplyHistory = [], now }) {
+  supplyHistory.forEach((r, i) => { const why = checkSupplyRow(r); if (why) throw new Error(`supply row ${i + 1} (${r?.day}): ${why}`); });
   checkIncidents(incidents);
   cctpHistory.forEach((r, i) => { const why = checkCctpRow(r); if (why) throw new Error(`cctp row ${i + 1} (${r?.day} ${r?.source}): ${why}`); });
   history.forEach(check);
@@ -179,6 +208,49 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
   const lastDay = dataDay ?? chainHistory.reduce((m, r) => (m === null || r.day > m ? r.day : m), null);
   const from = dataDay && shift(dataDay, -(WINDOW_DAYS - 1));
   const cctpEnd = [dataDay, ...cctpHistory.map((r) => r.day)].reduce((m, d) => (d && (m === null || d > m) ? d : m), null);
+  const listed = railList({ rails, supplyHistory }).map(({ id, chain, coin, measuresNewWallet, newWalletEst, burnPrice, outages, noReader }) => {
+    const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
+    const measured = rows.filter((r) => r.median !== null);
+    const latest = rows.at(-1);
+    let cost, high;
+    if (measured.length) {
+      const usd = quantile(measured.map((r) => r.median), 0.5);
+      cost = { usd, band: costBand(usd), label: BAND_LABELS[costBand(usd)], days: measured.length };
+      high = { usd: quantile(measured.map((r) => r.high), 0.5), days: measured.length };
+    } else {
+      const why = rows.length
+        ? "Too few plain transfers in the samples to give a cost."
+        : `No day read yet in the last ${WINDOW_DAYS} days.`;
+      cost = { notMeasured: why };
+      high = { notMeasured: why };
+    }
+    const latestValue = !latest
+      ? { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` }
+      : latest.median === null
+        ? { day: latest.day, notMeasured: "Too few plain transfers in the samples on its last day." }
+        : { day: latest.day, usd: latest.median };
+    // the count is for the data day only; a rail not read that day has no count
+    const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows, newWalletEst), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
+    if (noReader) {
+      out.noReader = noReader;
+      for (const k of ["cost", "high", "newWallet", "latest"]) out[k] = { notMeasured: "No reader for this rail." };
+    }
+    out.supply = supplyOf({ chain, coin }, supplyHistory, dataDay);
+    if (burnPrice) out.fullPrice = fullPrice(rows);
+    out.final = finalOf(chain);
+    const chainRows = chainHistory.filter((r) => r.chain === chain && r.day <= lastDay).sort((a, b) => (a.day < b.day ? -1 : 1));
+    const timed = chainRows.filter((r) => r.day >= shift(lastDay, -(WINDOW_DAYS - 1)) && r.blockSeconds != null);
+    out.blockTime = !outages
+      ? { notMeasured: "Block times on this chain are not read yet." }
+      : timed.length
+        ? { seconds: r3(quantile(timed.map((r) => r.blockSeconds), 0.5)), days: timed.length }
+        : { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
+    if (SHOWS_UP.includes(chain)) out.showsUp = true;
+    out.outages = outages ? outagesOf(chainRows, lastDay) : { notMeasured: "Outages on this chain are not read yet." };
+    out.incidents = incidentsOf(chain, incidents);
+    return out;
+  });
+  setBest(listed);
   return {
     generatedAt: new Date(now).toISOString(),
     dataDay,
@@ -190,43 +262,9 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
     },
     outageDays: OUTAGE_DAYS,
     incidentDays: INCIDENT_DAYS,
-    rails: rails.map(({ id, chain, coin, measuresNewWallet, newWalletEst, burnPrice, outages }) => {
-      const rows = history.filter((r) => r.rail === id && r.day >= from && r.day <= dataDay).sort((a, b) => (a.day < b.day ? -1 : 1));
-      const measured = rows.filter((r) => r.median !== null);
-      const latest = rows.at(-1);
-      let cost, high;
-      if (measured.length) {
-        const usd = quantile(measured.map((r) => r.median), 0.5);
-        cost = { usd, band: costBand(usd), label: BAND_LABELS[costBand(usd)], days: measured.length };
-        high = { usd: quantile(measured.map((r) => r.high), 0.5), days: measured.length };
-      } else {
-        const why = rows.length
-          ? "Too few plain transfers in the samples to give a cost."
-          : `No day read yet in the last ${WINDOW_DAYS} days.`;
-        cost = { notMeasured: why };
-        high = { notMeasured: why };
-      }
-      const latestValue = !latest
-        ? { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` }
-        : latest.median === null
-          ? { day: latest.day, notMeasured: "Too few plain transfers in the samples on its last day." }
-          : { day: latest.day, usd: latest.median };
-      // the count is for the data day only; a rail not read that day has no count
-      const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows, newWalletEst), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
-      if (burnPrice) out.fullPrice = fullPrice(rows);
-      out.final = finalOf(chain);
-      const chainRows = chainHistory.filter((r) => r.chain === chain && r.day <= lastDay).sort((a, b) => (a.day < b.day ? -1 : 1));
-      const timed = chainRows.filter((r) => r.day >= shift(lastDay, -(WINDOW_DAYS - 1)) && r.blockSeconds != null);
-      out.blockTime = !outages
-        ? { notMeasured: "Block times on this chain are not read yet." }
-        : timed.length
-          ? { seconds: r3(quantile(timed.map((r) => r.blockSeconds), 0.5)), days: timed.length }
-          : { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
-      if (SHOWS_UP.includes(chain)) out.showsUp = true;
-      out.outages = outages ? outagesOf(chainRows, lastDay) : { notMeasured: "Outages on this chain are not read yet." };
-      out.incidents = incidentsOf(chain, incidents);
-      return out;
-    }),
+    rule: { joinUsd: JOIN_USD, exitDays: EXIT_DAYS },
+    hold: holdOf(listed, supplyHistory),
+    rails: listed,
     cctp: cctpOf(cctpHistory, cctpEnd),
   };
 }

@@ -9,6 +9,9 @@
 .bd { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .bd::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--b); flex: none; }
 
+/* the best rail on a measure */
+.tag { padding: 0 6px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); font-size: 11.5px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
+
 /* payout panel: the answer first (lowest and highest), then the form */
 .pay .res { padding: 14px 16px 12px; font-family: var(--font-body); }
 .res-l { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 10px; align-items: baseline; }
@@ -110,6 +113,7 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 /* speed and outages, in a rail's detail */
 .rails .final-note { margin: 12px 0 0; max-width: 72ch; color: var(--muted); font-size: 13px; }
 .rails .final-note a { color: var(--fg-2); }
+.rails .final-note + dl { margin-top: 12px; }
 .strip-wrap { margin-top: 16px; }
 .strip-h { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
 .strip { display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: 2px; max-width: 720px; height: 22px; }

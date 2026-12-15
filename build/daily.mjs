@@ -21,6 +21,7 @@ import { makePriceOf } from "./prices.mjs";
 import { runDaily, previousDay } from "./job.mjs";
 import { READERS, RAILS, CCTP_READERS } from "./rails.mjs";
 import { createCctpNet } from "./readers/cctp.mjs";
+import { makeSupplyReader } from "./readers/supply.mjs";
 import { STATUS_PAGES } from "./incidents.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,21 +40,21 @@ async function main() {
   const forced = async () => { throw new Error("failure forced by hand to test the alert issue (FAIL_CHAIN)"); };
   const failFeed = STATUS_PAGES[FAIL_CHAIN]?.feed;
   const fetchImpl = (url, opts) => (failFeed && url === failFeed ? forced() : fetch(url, opts));
-  const readers = READERS.map((r) => (r.chain === FAIL_CHAIN ? { ...r, readDay: forced, ...(r.readSpeed ? { readSpeed: forced } : {}) } : r));
+  const readers = READERS.map((r) => (r.chain === FAIL_CHAIN ? { ...r, only: undefined, readDay: forced, ...(r.readSpeed ? { readSpeed: forced } : {}) } : r));
   const cctp = CCTP_READERS.map((r) => (r.source === FAIL_CHAIN ? { ...r, readCctpDay: forced } : r));
   const deadline = t0 + minutes * 60_000;
   console.log(`Day ${day} · chains ${readers.map((r) => r.chain).join(", ")} · reading deadline ${minutes} min${FAIL_CHAIN ? ` · forced failure: ${FAIL_CHAIN}` : ""}${acceptJump.length ? ` · jump accepted: ${acceptJump.join(", ")}` : ""}`);
 
   const r = await runDaily({
     day, readers, rails: RAILS, portal: createPortal({ deadline }), priceOf: makePriceOf(),
-    cctp, net: createCctpNet({ deadline }),
+    cctp, net: createCctpNet({ deadline }), supply: makeSupplyReader(),
     historyPath: join(ROOT, "history", "rails.jsonl"), latestPath: join(ROOT, "site", "data", "latest.json"), acceptJump,
     statusPages: STATUS_PAGES, fetchImpl, deadline,
   });
   const took = Math.round((Date.now() - t0) / 1000);
   await report({ nothingToDo: r.nothingToDo, read: r.read, failed: r.failed, refused: r.refused, gaps: r.gaps });
   if (r.nothingToDo) console.log(`Nothing to do for ${day} (${took} s)`);
-  else console.log(`Read ${[...r.read, ...r.incidentsRead.map((c) => `${c} incidents`), ...r.cctpRead.map((c) => `${c} CCTP`)].join(", ")}: wrote ${r.rows.length} rail rows, ${r.chainRows.length} chain rows and ${r.cctpRows.length} CCTP rows for ${day} and the page data (data day ${r.data.dataDay}) in ${took} s`);
+  else console.log(`Read ${[...r.read, ...r.incidentsRead.map((c) => `${c} incidents`), ...r.cctpRead.map((c) => `${c} CCTP`), ...(r.supplyRows.length ? [`supply (${r.supplyRows.length} days)`] : [])].join(", ")}: wrote ${r.rows.length} rail rows, ${r.chainRows.length} chain rows and ${r.cctpRows.length} CCTP rows for ${day} and the page data (data day ${r.data.dataDay}) in ${took} s`);
   for (const g of r.gaps) console.error(`::warning::${g.day}: still no data for ${g.rails.join(", ")}`);
   if (r.failed.length || r.refused.length) {
     console.error(`::error::${day}: ${[...r.failed.map((f) => `${f.chain}${f.part ? ` ${f.part}` : ""} not read (${f.reason})`), ...r.refused.map((x) => `${x.rail} not written (${x.reason})`)].join("; ")}`);

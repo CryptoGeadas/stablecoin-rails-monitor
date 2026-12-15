@@ -4,7 +4,7 @@
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { readFile } from "node:fs/promises";
-import { readHistory, readChainHistory, readCctpHistory } from "./history.mjs";
+import { readHistory, readChainHistory, readCctpHistory, readSupplyHistory } from "./history.mjs";
 import { buildPageData } from "./publish.mjs";
 import { RAILS } from "./rails.mjs";
 import { readIncidentsFile } from "./incidents.mjs";
@@ -14,7 +14,9 @@ const history = await readHistory(join(ROOT, "history", "rails.jsonl")); // a cu
 const chainHistory = await readChainHistory(join(ROOT, "history", "chains.jsonl"));
 const incidents = await readIncidentsFile(join(ROOT, "history", "incidents.json")); // a broken file throws
 const cctpHistory = await readCctpHistory(join(ROOT, "history", "cctp.jsonl"));
-buildPageData({ rails: RAILS, history, chainHistory, incidents, cctpHistory, now: Date.now() }); // every row is checked
+const supplyHistory = await readSupplyHistory(join(ROOT, "history", "supply.jsonl"));
+const built = buildPageData({ rails: RAILS, history, chainHistory, incidents, cctpHistory, supplyHistory, now: Date.now() }); // every row is checked
+const ids = (d) => d.rails.map((r) => r.id).join(", "); // the rails on the list, by the supply on file
 const latest = JSON.parse(await readFile(join(ROOT, "site", "data", "latest.json"), "utf8")); // a cut-off file throws
-if (!Array.isArray(latest.rails) || latest.rails.length !== RAILS.length) throw new Error(`site/data/latest.json has ${latest.rails?.length} rails, not ${RAILS.length}`);
-console.log(`Data checked: ${history.length} history rows, ${chainHistory.length} chain rows, ${cctpHistory.length} CCTP rows, ${latest.rails.length} rails on the page`);
+if (!Array.isArray(latest.rails) || ids(latest) !== ids(built)) throw new Error(`site/data/latest.json has the rails ${Array.isArray(latest.rails) ? ids(latest) : "(none)"}, not ${ids(built)}`);
+console.log(`Data checked: ${history.length} history rows, ${chainHistory.length} chain rows, ${cctpHistory.length} CCTP rows, ${supplyHistory.length} supply days, ${latest.rails.length} rails on the page`);

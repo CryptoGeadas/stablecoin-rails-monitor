@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-15T08:39:04.500Z",
+ "generatedAt": "2026-12-15T14:51:33.884Z",
  "dataDay": "2026-12-14",
  "windowDays": 30,
  "bands": {
@@ -21,6 +21,17 @@
  },
  "outageDays": 90,
  "incidentDays": 90,
+ "rule": {
+  "joinUsd": 2000000000,
+  "exitDays": 30
+ },
+ "hold": {
+  "day": "2026-12-14",
+  "rails": 8,
+  "usd": 223382921766,
+  "total": 242090810697,
+  "share": 0.9227236718438904
+ },
  "rails": [
   {
    "id": "usdt-ethereum",
@@ -46,6 +57,14 @@
     "usd": 0.027207925520639175
    },
    "transfers": 17299,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 64944539113,
+    "change": {
+     "share": -0.025771769982823944,
+     "days": 30
+    }
+   },
    "final": {
     "seconds": 900,
     "text": "15 min",
@@ -446,7 +465,8 @@
      "https://ethereum.org/en/",
      "https://ethereum.org/en/developers/docs/"
     ]
-   }
+   },
+   "best": []
   },
   {
    "id": "usdc-ethereum",
@@ -472,6 +492,14 @@
     "usd": 0.02055043030889932
    },
    "transfers": 8228,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 43745232687,
+    "change": {
+     "share": 0.05965484847112592,
+     "days": 30
+    }
+   },
    "final": {
     "seconds": 900,
     "text": "15 min",
@@ -872,7 +900,8 @@
      "https://ethereum.org/en/",
      "https://ethereum.org/en/developers/docs/"
     ]
-   }
+   },
+   "best": []
   },
   {
    "id": "usdt-bnb",
@@ -898,6 +927,14 @@
     "usd": 0.0008080416379796601
    },
    "transfers": 107636,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 9185084201,
+    "change": {
+     "share": 0.00006430447076504179,
+     "days": 30
+    }
+   },
    "final": {
     "seconds": 1.125,
     "text": "1.1 s",
@@ -1298,7 +1335,10 @@
      "https://www.bnbchain.org/en",
      "https://docs.bnbchain.org/"
     ]
-   }
+   },
+   "best": [
+    "final"
+   ]
   },
   {
    "id": "usdc-arbitrum",
@@ -1324,6 +1364,14 @@
     "usd": 0.0013662165709545857
    },
    "transfers": 2331,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 2089827636,
+    "change": {
+     "share": -0.19874961596620658,
+     "days": 30
+    }
+   },
    "final": {
     "seconds": 900,
     "over": true,
@@ -1745,7 +1793,8 @@
       "link": "https://status.arbitrum.io/incident/cmwmb4jwp01yx13ntullyvg70"
      }
     ]
-   }
+   },
+   "best": []
   },
   {
    "id": "usdc-base",
@@ -1771,6 +1820,14 @@
     "usd": 0.0003764650137765639
    },
    "transfers": 13163,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 4113139070,
+    "change": {
+     "share": -0.03969034184066211,
+     "days": 30
+    }
+   },
    "final": {
     "seconds": 1200,
     "text": "20 min",
@@ -2191,7 +2248,10 @@
       "link": "https://status.base.org/incidents/3sryt3zgjxxk"
      }
     ]
-   }
+   },
+   "best": [
+    "cost"
+   ]
   },
   {
    "id": "usdt-tron",
@@ -2218,6 +2278,14 @@
     "usd": 1.8842340552213432
    },
    "transfers": 162205,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 90767723112,
+    "change": {
+     "share": -0.013134530793737042,
+     "days": 30
+    }
+   },
    "fullPrice": {
     "stakedShare": 0.9230743384325905,
     "days": 6
@@ -2622,7 +2690,8 @@
      "https://tron.network/",
      "https://developers.tron.network/"
     ]
-   }
+   },
+   "best": []
   },
   {
    "id": "usdt-solana",
@@ -2648,6 +2717,14 @@
     "usd": 0.0003049095842095206
    },
    "transfers": 1013,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 2139924432,
+    "change": {
+     "share": 0.04141429612315814,
+     "days": 30
+    }
+   },
    "final": {
     "seconds": 12.8,
     "text": "13 s",
@@ -3041,7 +3118,10 @@
     "page": "https://status.solana.com",
     "day": "2026-12-14",
     "list": []
-   }
+   },
+   "best": [
+    "cost"
+   ]
   },
   {
    "id": "usdc-solana",
@@ -3067,6 +3147,14 @@
     "usd": 0.00045058924304429627
    },
    "transfers": 3579,
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 6397451515,
+    "change": {
+     "share": -0.12514347357484643,
+     "days": 30
+    }
+   },
    "final": {
     "seconds": 12.8,
     "text": "13 s",
@@ -3460,7 +3548,49 @@
     "page": "https://status.solana.com",
     "day": "2026-12-14",
     "list": []
-   }
+   },
+   "best": []
+  },
+  {
+   "id": "usdc-hyperliquid",
+   "chain": "Hyperliquid",
+   "coin": "USDC",
+   "lastDay": null,
+   "cost": {
+    "notMeasured": "No reader for this rail."
+   },
+   "high": {
+    "notMeasured": "No reader for this rail."
+   },
+   "newWallet": {
+    "notMeasured": "No reader for this rail."
+   },
+   "latest": {
+    "notMeasured": "No reader for this rail."
+   },
+   "transfers": null,
+   "noReader": "Hyperliquid is a trading venue, and this page cannot read transfers on it.",
+   "supply": {
+    "day": "2026-12-14",
+    "usd": 5601995790,
+    "change": {
+     "share": -0.09060092921314308,
+     "days": 30
+    }
+   },
+   "final": {
+    "notMeasured": "The time until final for this chain is not added yet."
+   },
+   "blockTime": {
+    "notMeasured": "Block times on this chain are not read yet."
+   },
+   "outages": {
+    "notMeasured": "Outages on this chain are not read yet."
+   },
+   "incidents": {
+    "notMeasured": "Status pages for this chain are not checked yet."
+   },
+   "best": []
   }
  ],
  "cctp": {
