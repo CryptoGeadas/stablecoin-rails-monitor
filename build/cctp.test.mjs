@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ROUTES, DEPOSIT_FOR_BURN, decodeBurn, chooseSpread, parseMessages, routeLines, timeText, MIN_TIMED, P90_FROM } from "./cctp.mjs";
+import { createHash } from "node:crypto";
+import { ROUTES, DEPOSIT_FOR_BURN, SOLANA_BURNS, decodeBurn, decodeSolanaBurn, delayText, chooseSpread, parseMessages, routeLines, timeText, MIN_TIMED, P90_FROM } from "./cctp.mjs";
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 const word = (n) => BigInt(n).toString(16).padStart(64, "0");
@@ -12,10 +13,10 @@ const burnLog = ({ dest = 3, threshold = 1000, tx = "0xaa", logIndex = 0 } = {})
   data: "0x" + [word(21997800), word(0), word(dest), word(0), word(0), word(2200), word(224), word(0)].join(""),
 });
 
-test("there are 9 routes: from Ethereum, Arbitrum and Base to the other 3 USDC chains", () => {
-  assert.equal(ROUTES.length, 9);
+test("there are 12 routes: from each of the 4 USDC chains to the other 3", () => {
+  assert.equal(ROUTES.length, 12);
   assert.ok(!ROUTES.some((r) => r.from === r.to));
-  assert.ok(!ROUTES.some((r) => r.from === "Solana"));
+  assert.deepEqual(ROUTES.filter((r) => r.from === "Solana").map((r) => r.to), ["Ethereum", "Arbitrum", "Base"]);
   assert.deepEqual(ROUTES.filter((r) => r.from === "Base").map((r) => r.to), ["Ethereum", "Arbitrum", "Solana"]);
 });
 
@@ -126,7 +127,7 @@ test("the share sent as fast counts every transfer on the route in the blocks re
 
 test("a route whose source has no day read in the last 7 days is Not measured, never zero", () => {
   const r = routeLines({ rows: [], end: "2026-12-12" });
-  assert.equal(r.length, 9);
+  assert.equal(r.length, 12);
   for (const x of r) assert.match(x.notMeasured, /No day read yet in the last 7 days/);
 });
 
@@ -134,4 +135,59 @@ test("a route keeps the last day its source was read, for the old-data label", (
   const r = lineOf([row("2026-12-10", "Arbitrum", line(10))]);
   assert.equal(r.lastDay, "2026-12-10");
   assert.equal(r.days, 1);
+});
+
+// ── transfers leaving Solana ──
+const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const to58 = (bytes) => { let n = BigInt("0x" + Buffer.from(bytes).toString("hex")), s = ""; while (n > 0n) { s = ALPHABET[Number(n % 58n)] + s; n /= 58n; } return s; };
+const disc = (name) => "0x" + createHash("sha256").update(`global:${name}`).digest("hex").slice(0, 16);
+// a burn instruction's data (all keys zero): discriminator, amount, domain, recipient, caller, max fee, threshold, hook
+const solData = ({ kind = "plain", dest = 0, threshold = 1000, hook = 0 } = {}) => {
+  const b = Buffer.alloc(96 + (kind === "hook" ? 4 + hook : 0));
+  Buffer.from((SOLANA_BURNS[kind] ?? kind).slice(2), "hex").copy(b, 0);
+  b.writeBigUInt64LE(1_000_000n, 8); b.writeUInt32LE(dest, 16); b.writeBigUInt64LE(100n, 84); b.writeUInt32LE(threshold, 92);
+  if (kind === "hook") b.writeUInt32LE(hook, 96);
+  return to58(b);
+};
+
+test("a Solana burn, plain or with a hook, gives its destination chain and the speed asked for", () => {
+  assert.deepEqual(decodeSolanaBurn(solData({ dest: 0, threshold: 1000 }), "sig", 100), { tx: "sig", ts: 100, dest: "Ethereum", fast: true });
+  assert.deepEqual(decodeSolanaBurn(solData({ kind: "hook", dest: 6, threshold: 2000, hook: 32 }), "sig", 100), { tx: "sig", ts: 100, dest: "Base", fast: false });
+  assert.equal(decodeSolanaBurn(solData({ dest: 19 }), "sig", 100).dest, null); // another chain: only counted
+  assert.equal(decodeSolanaBurn(solData({ dest: 5 }), "sig", 100).dest, null); // Solana itself: not a route
+});
+
+test("an arrival on Solana, or a burn that is cut off, is an error, never a transfer that leaves", () => {
+  assert.throws(() => decodeSolanaBurn(solData({ kind: disc("handle_receive_finalized_message") }), "sig", 100), /not a burn/);
+  assert.throws(() => decodeSolanaBurn(to58(Buffer.from(SOLANA_BURNS.plain.slice(2) + "0102", "hex")), "sig", 100), /cut off/);
+});
+
+test("the two Solana burn instructions are the ones the program names", () => {
+  assert.deepEqual(SOLANA_BURNS, { plain: disc("deposit_for_burn"), hook: disc("deposit_for_burn_with_hook") });
+});
+
+// ── delays ──
+test("Circle's details give the delay reason as Circle sends it, or null", () => {
+  const j = fixture("cctp-iris-ethereum.json");
+  j.messages[0].delayReason = "insufficient_fee";
+  assert.equal(parseMessages(j, "Ethereum")[0].delay, "insufficient_fee");
+  for (const no of [null, undefined, ""]) { j.messages[0].delayReason = no; assert.equal(parseMessages(j, "Ethereum")[0].delay, null); }
+});
+
+test("the delayed share names each known reason in plain words; an unknown one is shown as given", () => {
+  assert.equal(delayText("insufficient_fee"), "fee set too low for a fast transfer");
+  assert.equal(delayText("amount_above_max"), "amount over the limit for a fast transfer");
+  assert.equal(delayText("insufficient_allowance_available"), "not enough fast capacity left at Circle");
+  assert.equal(delayText("new_reason_x"), "new_reason_x");
+  const withDelays = (day, details, delays) => { const r = row(day, "Arbitrum", line(10)); Object.assign(r.routes.Arbitrum, { details, delays }); return r; };
+  const r = lineOf([withDelays("2026-12-11", 20, { insufficient_fee: 2 }), withDelays("2026-12-12", 30, { insufficient_fee: 1, new_reason_x: 2, insufficient_allowance_available: 1 })]);
+  assert.deepEqual(r.delayed, { share: 6 / 50, delayed: 6, checked: 50, reasons: [
+    { text: "fee set too low for a fast transfer", count: 3 }, { text: "new_reason_x", count: 2, asGiven: true }, { text: "not enough fast capacity left at Circle", count: 1 }] });
+});
+
+test("days read before the reasons were kept are left out of the delayed share; with none it is Not measured, never 0", () => {
+  const old = row("2026-12-11", "Arbitrum", line(10));
+  assert.match(lineOf([old]).delayed.notMeasured, /not read/);
+  const now = row("2026-12-12", "Arbitrum", line(10)); Object.assign(now.routes.Arbitrum, { details: 10, delays: {} });
+  assert.deepEqual(lineOf([old, now]).delayed, { share: 0, delayed: 0, checked: 10, reasons: [] });
 });

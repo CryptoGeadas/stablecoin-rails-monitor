@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { makeCctpReader, createCctpNet, NetError } from "./cctp.mjs";
 const fail = (m) => new NetError("http_503", m);
-import { DEPOSIT_FOR_BURN, TOKEN_MESSENGER_V2 } from "../cctp.mjs";
+import { DEPOSIT_FOR_BURN, TOKEN_MESSENGER_V2, SOLANA_BURNS, SOLANA_TOKEN_MESSENGER_V2, SOLANA_USDC } from "../cctp.mjs";
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), "utf8"));
 const word = (n) => BigInt(n).toString(16).padStart(64, "0");
@@ -201,7 +201,7 @@ test("a Solana arrival is the block time of the mint transaction, in one request
 
 test("a mint transaction the destination chain does not know is null, not a time", async () => {
   assert.equal(await net([res(200, { result: null })]).n.arrivalTime("Base", "0xmint"), null);
-  assert.equal(await net([res(200, { result: null })]).n.arrivalTime("Solana", "sig"), null);
+  assert.equal(await net([res(200, { result: null }), res(200, { result: null })]).n.arrivalTime("Solana", "sig"), null);
 });
 
 test("an RPC error answer is an error, never a time", async () => {
@@ -303,4 +303,128 @@ test("a Solana arrival falls back to the second public RPC when the first keeps 
   assert.equal(await n.arrivalTime("Solana", "sig"), 1797076900);
   assert.equal(new URL(urls[0][0]).host, "solana-rpc.publicnode.com");
   assert.equal(new URL(urls.at(-1)[0]).host, "api.mainnet-beta.solana.com");
+});
+
+// ── transfers leaving Solana ──
+const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const to58 = (bytes) => { let n = BigInt("0x" + Buffer.from(bytes).toString("hex")), s = ""; while (n > 0n) { s = ALPHABET[Number(n % 58n)] + s; n /= 58n; } return s; };
+const solIns = ({ kind = "plain", dest, threshold = 1000 }, transactionIndex) => {
+  const b = Buffer.alloc(kind === "plain" ? 96 : 132);
+  Buffer.from(SOLANA_BURNS[kind].slice(2), "hex").copy(b, 0);
+  b.writeBigUInt64LE(1_000_000n, 8); b.writeUInt32LE(DOMAIN[dest], 16); b.writeUInt32LE(threshold, 92);
+  return { transactionIndex, data: to58(b) };
+};
+// burns: [{ tx, kind?, dest, threshold?, err?, ins?: [burn], slot }] → a fake Portal for Solana's slots
+function solPortal(burns, change = () => {}) {
+  const calls = [], first = 10_000, slots = 216_000; // 0.4 s a slot
+  return {
+    calls,
+    async blockAt(dataset, t) { return t === D0 ? first : first + slots; },
+    async stream(dataset, query, from, to, opts) {
+      calls.push({ dataset, query, from, to, opts });
+      const blocks = burns.filter((b) => b.slot >= from && b.slot <= to).map((b) => ({
+        header: { number: b.slot, timestamp: D0 + Math.floor((b.slot - first) * 0.4) },
+        transactions: [{ transactionIndex: 7, signatures: [b.tx], err: b.err ?? null }],
+        instructions: (b.ins ?? [b]).map((x) => solIns(x, 7)),
+      }));
+      blocks.forEach(change);
+      return blocks;
+    },
+  };
+}
+const solReader = () => makeCctpReader({ source: "Solana", dataset: "solana-mainnet", windows: 24, windowSeconds: 180 });
+
+test("from Solana, only transfers that leave are asked for and counted, plain and with a hook; arrivals are not", async () => {
+  const portal = solPortal([{ tx: "s1", dest: "Ethereum", slot: 10_000 }, { tx: "s2", kind: "hook", dest: "Base", threshold: 2000, slot: 10_001 }, { tx: "s3", kind: "hook", dest: "Optimism", slot: 10_002 }]);
+  const answers = { s1: { messages: [msg("Solana", "Ethereum")] }, s2: { messages: [msg("Solana", "Base", { executed: 2000, fee: 0 })] } };
+  const net = fakeNet({ answers });
+  const row = await read(solReader(), portal, net);
+  // the query names the CCTP program, USDC and the two burn instructions: no arrival instruction
+  assert.deepEqual(portal.calls[0].query.instructions, [{ programId: [SOLANA_TOKEN_MESSENGER_V2], d8: [SOLANA_BURNS.plain, SOLANA_BURNS.hook], a10: [SOLANA_USDC], isCommitted: true, transaction: true }]);
+  assert.deepEqual(row.burns, { routes: 2, other: 1 });
+  assert.deepEqual(net.asked, ["s1", "s2"]);
+  assert.deepEqual(row.routes.Ethereum.fast.times, [20]);
+  assert.deepEqual(row.routes.Base.standard.times, [20]);
+  assert.deepEqual(Object.keys(row.routes), ["Ethereum", "Arbitrum", "Base"]);
+  const { checkCctpRow } = await import("../checks.mjs");
+  assert.equal(checkCctpRow(row), null);
+});
+
+test("an arrival on Solana that comes back anyway fails the part, never counts as a transfer that left", async () => {
+  const portal = solPortal([{ tx: "s1", dest: "Ethereum", slot: 10_000 }], (b) => { b.instructions[0].data = to58(Buffer.concat([Buffer.alloc(8, 9), Buffer.alloc(100)])); });
+  await assert.rejects(read(solReader(), portal, fakeNet({ answers: {} })), /not a burn/);
+});
+
+test("Solana is read in 24 windows of 3 minutes, which may end on skipped slots", async () => {
+  const portal = solPortal([{ tx: "s1", dest: "Base", slot: 10_000 }]);
+  const row = await read(solReader(), portal, fakeNet({ answers: { s1: { messages: [msg("Solana", "Base")] } } }));
+  assert.equal(portal.calls.length, 24);
+  assert.deepEqual([portal.calls[0].from, portal.calls[0].to, portal.calls[1].from], [10_000, 10_449, 19_000]);
+  assert.ok(portal.calls[0].opts.maxMissingTail > 0);
+  assert.equal(row.windows, 24);
+  assert.equal(row.seconds, 24 * 180);
+});
+
+test("a failed Solana transaction is not a transfer; two burns in one transaction are two", async () => {
+  const portal = solPortal([{ tx: "bad", dest: "Base", err: { InstructionError: [0] }, slot: 10_000 }, { tx: "s2", ins: [{ dest: "Base" }, { kind: "hook", dest: "Base" }], slot: 10_001 }]);
+  const net = fakeNet({ answers: { s2: { messages: [msg("Solana", "Base"), msg("Solana", "Base")] } } });
+  const row = await read(solReader(), portal, net);
+  assert.deepEqual(net.asked, ["s2"]);
+  assert.equal(row.burns.routes, 2);
+  assert.deepEqual(row.routes.Base.fast.times, [20, 20]);
+});
+
+test("a Solana burn that comes with no transaction, signature, result or time is a broken answer", async () => {
+  for (const breakIt of [(b) => { b.transactions = []; }, (b) => { b.transactions[0].signatures = []; }, (b) => { delete b.transactions[0].err; }, (b) => { b.header.timestamp = null; }]) {
+    const portal = solPortal([{ tx: "s1", dest: "Base", slot: 10_000 }], breakIt);
+    await assert.rejects(read(solReader(), portal, fakeNet({ answers: { s1: { messages: [msg("Solana", "Base")] } } })), /Solana CCTP: a burn in slot 10000/);
+  }
+});
+
+// ── delays and fast capacity ──
+test("each route counts the transfers Circle gave details for and the delay reasons, also for ones not timed", async () => {
+  const late = (m, delayReason) => ({ messages: [{ ...m, delayReason }] });
+  const burns = ["0x01", "0x02", "0x03", "0x04", "0x05", "0x06"].map((tx) => ({ tx, dest: "Base" }));
+  const ok = { messages: [msg("Ethereum", "Base")] };
+  const answers = { "0x01": late(msg("Ethereum", "Base", { executed: 2000 }), "insufficient_fee"), "0x02": late(msg("Ethereum", "Base", { status: "pending_confirmations", mint: null }), "something_new"), "0x03": fail("Circle 503"), "0x04": ok, "0x05": ok, "0x06": ok };
+  const row = await read(makeCctpReader({ source: "Ethereum", dataset: "ethereum-mainnet" }), fakePortal(burns), fakeNet({ answers }));
+  assert.equal(row.routes.Base.details, 5); // the one Circle could not be asked about is not counted as on time
+  assert.deepEqual(row.routes.Base.delays, { insufficient_fee: 1, something_new: 1 });
+  assert.equal(row.routes.Arbitrum.details, 0);
+});
+
+test("a delay reason with an address or hash in it, or a very long one, is cleaned before it is kept", async () => {
+  const m = { ...msg("Ethereum", "Base"), delayReason: `held 0x${"ab".repeat(32)} ${"x y ".repeat(100)}` };
+  const row = await read(makeCctpReader({ source: "Ethereum", dataset: "ethereum-mainnet" }), fakePortal([{ tx: "0x01", dest: "Base" }]), fakeNet({ answers: { "0x01": { messages: [m] } } }));
+  const [reason] = Object.keys(row.routes.Base.delays);
+  assert.ok(reason.startsWith("held [left out]"));
+  assert.ok(reason.length <= 100);
+});
+
+const AT = Date.parse("2026-12-15T03:20:00Z");
+test("the fast capacity is Circle's figure in USDC with the time it was read", async () => {
+  const { n, urls } = net([res(200, { allowance: 53853810.05, lastUpdated: "2026-12-15T03:19:38.718Z" })], { now: () => AT });
+  assert.deepEqual(await n.capacity(), { day: "2026-12-15", usdc: 53853810.05, at: "2026-12-15T03:20:00.000Z" });
+  assert.equal(urls[0][0], "https://iris-api.circle.com/v2/fastBurn/USDC/allowance");
+});
+
+test("a fast capacity that is missing, not a number, below 0 or old is an error, never 0", async () => {
+  const lastUpdated = "2026-12-15T03:19:00Z";
+  for (const body of [{}, null, { allowance: null, lastUpdated }, { allowance: "5", lastUpdated }, { allowance: -1, lastUpdated }, { allowance: 5 }, { allowance: 5, lastUpdated: "2026-12-13T00:00:00Z" }])
+    await assert.rejects(net([res(200, body)], { now: () => AT }).n.capacity(), NetError);
+  await assert.rejects(net([res(404, {})], { now: () => AT }).n.capacity(), /HTTP 404/);
+});
+
+test("a transaction the first public RPC no longer keeps is asked of the next one; unknown to all is null", async () => {
+  const { n, urls } = net([res(200, { result: null }), res(200, { result: { blockTime: 1797076900 } })]);
+  assert.equal(await n.arrivalTime("Solana", "sig"), 1797076900);
+  assert.deepEqual(urls.map((u) => new URL(u[0]).host), ["solana-rpc.publicnode.com", "api.mainnet-beta.solana.com"]);
+  const none = net([res(200, { result: null }), res(200, { result: null })]);
+  assert.equal(await none.n.arrivalTime("Solana", "sig"), null);
+  assert.equal(none.urls.length, 2);
+});
+
+test("Solana's own public RPC is asked under its limit of 10 lookups in 10 s", async () => {
+  const { RPCS } = await import("./cctp.mjs");
+  assert.ok(RPCS.Solana.find((r) => r.url.includes("mainnet-beta")).gap > 1000);
 });

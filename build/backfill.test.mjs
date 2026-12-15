@@ -246,3 +246,18 @@ test("the workflow: by hand only, in the daily job's group, under 5 hours, and i
   assert.match(job("after"), /if: always\(\)/);
   assert.match(job("part"), /if: always\(\) && steps\.tests\.outcome == 'success'\s+run: bash build\/commit-backfill\.sh/);
 });
+
+test("sending a part's days to main passes the supply and fast capacity rows to the merge, as the daily job does", async () => {
+  const sh = await readFile(new URL("./commit-backfill.sh", import.meta.url), "utf8");
+  assert.match(sh, /for f in rails chains cctp supply capacity; do/);
+  assert.match(sh, /node build\/merge-rows\.mjs .* "\$tmp\/cctp-ours\.jsonl" "\$tmp\/supply-base\.jsonl" "\$tmp\/supply-ours\.jsonl" "\$tmp\/capacity-base\.jsonl" "\$tmp\/capacity-ours\.jsonl"/);
+});
+
+test("the backfill reads CCTP from all 4 chains, so all 12 routes, and never writes a fast capacity", async (t) => {
+  const { CCTP_READERS } = await import("./rails.mjs");
+  assert.deepEqual(CCTP_READERS.map((r) => r.source).sort(), [...CHAINS].sort());
+  assert.match(await readFile(new URL("./run-backfill.mjs", import.meta.url), "utf8"), /cctp: CCTP_READERS/);
+  const w = await world(t);
+  await w.part();
+  await assert.rejects(w.file("capacity.jsonl"), { code: "ENOENT" }); // it is a figure of today only
+});

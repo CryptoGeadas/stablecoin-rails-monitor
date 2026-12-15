@@ -625,3 +625,46 @@ test("days on which a chain had no rail on the list are not gaps of its speed an
   const r = await go("2026-12-09", supplyOk(() => [...supDays("2026-12-07", 35, 1e9), ...supDays("2026-12-09", 2, 3e9)]));
   assert.deepEqual(r.gaps.flatMap((g) => g.rails.filter((x) => /tron/i.test(x)).map((x) => [g.day, x])), [["2026-12-08", "usdt-tron"], ["2026-12-08", "Tron speed and outages"]]);
 });
+
+// ── Circle's fast capacity ──
+import { capacityPathOf, CAPACITY_PART } from "./job.mjs";
+const capRow = (day = "2026-12-10", usdc = 5e7) => ({ day, usdc, at: `${day}T03:17:05.000Z` });
+test("the fast capacity is read once a day: saved in history/capacity.jsonl and on the page, and not read again that day", async (t) => {
+  const f = await files(t);
+  let reads = 0;
+  const capacity = async () => { reads++; return capRow(); };
+  const r = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, capacity });
+  assert.deepEqual(r.capacityRows, [capRow()]);
+  assert.equal(await readFile(capacityPathOf(f.historyPath), "utf8"), JSON.stringify(capRow()) + "\n");
+  assert.deepEqual(JSON.parse(await readFile(f.latestPath, "utf8")).cctp.capacity, capRow());
+  const again = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW + 8 * 3600e3, log: quietWarn, capacity });
+  assert.equal(again.nothingToDo, true);
+  assert.equal(reads, 1);
+  await runDaily({ day: "2026-12-10", readers: [eth], rails: RAILS, ...f, now: NOW + 86_400e3, log: quietWarn, capacity: async () => capRow("2026-12-11", 4e7) });
+  assert.equal(JSON.parse(await readFile(f.latestPath, "utf8")).cctp.capacity.usdc, 4e7);
+});
+
+test("a fast capacity that cannot be read is reported, stops nothing else, shows no figure for the day, and is tried again by the next run", async (t) => {
+  const f = await files(t);
+  const r = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, capacity: async () => { throw new Error("Circle: HTTP 503"); } });
+  assert.deepEqual(r.failed, [{ chain: "Circle", part: CAPACITY_PART, reason: "today's figure (2026-12-10): Circle: HTTP 503" }]);
+  assert.deepEqual(r.rows.map((x) => x.rail), ["usdt-ethereum"]);
+  assert.match(JSON.parse(await readFile(f.latestPath, "utf8")).cctp.capacity.notMeasured, /Not read on 2026-12-10/);
+  const second = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, capacity: async () => capRow() });
+  assert.equal(second.nothingToDo, false);
+  assert.equal(second.data.cctp.capacity.usdc, 5e7);
+});
+
+test("a fast capacity row that fails its checks is not written and is reported", async (t) => {
+  const f = await files(t);
+  const r = await runDaily({ day: "2026-12-09", readers: [eth], rails: RAILS, ...f, now: NOW, log: quietWarn, capacity: async () => ({ ...capRow(), usdc: null }) });
+  assert.equal(r.refused[0].rail, `Circle ${CAPACITY_PART}`);
+  assert.deepEqual(r.capacityRows, []);
+});
+
+test("adding a run's rows to a main branch that moved keeps the fast capacity rows of both", async (t) => {
+  const f = await files(t);
+  await saveRows({ rows: [], capacityRows: [capRow("2026-12-09", 1)], rails: RAILS, ...f, now: NOW });
+  const r = await saveRows({ rows: [], capacityRows: [capRow()], rails: RAILS, ...f, now: NOW });
+  assert.deepEqual(r.capacityHistory.map((x) => x.day), ["2026-12-09", "2026-12-10"]);
+});

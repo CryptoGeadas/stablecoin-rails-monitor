@@ -111,3 +111,20 @@ test("supply rows: one line per day, sorted, the same bytes when written twice; 
   assert.equal(serializeSupplyHistory(mergeSupplyDays(parseHistory(text), [sup("2026-12-14", 90e9)])), text);
   assert.deepEqual(addedSupplyRows([sup("2026-12-13", 91e9)], a).map((r) => r.day), ["2026-12-14"]);
 });
+
+test("CCTP rows keep the delay details when they have them; a row without them keeps its exact text", () => {
+  const old = cctpRow("2026-12-12", "Ethereum");
+  assert.doesNotMatch(serializeCctpHistory([old]), /details|delays/);
+  const r = cctpRow("2026-12-13", "Ethereum"), to = Object.keys(r.routes)[0];
+  r.routes = { ...r.routes, [to]: { ...r.routes[to], details: 3, delays: { b: 1, a: 1 } } };
+  assert.match(serializeCctpHistory([r]), /"details":3,"delays":\{"a":1,"b":1\}/);
+});
+
+import { serializeCapacityHistory, mergeCapacityDays, addedCapacityRows } from "./history.mjs";
+test("fast capacity rows: one per day, the same day twice gives one row, and the rows a run added are found", () => {
+  const a = { day: "2026-12-14", usdc: 5, at: "2026-12-14T03:20:00.000Z" }, b = { day: "2026-12-15", usdc: 6, at: "2026-12-15T03:20:00.000Z" };
+  const rows = mergeCapacityDays(mergeCapacityDays([b], [a]), [a]);
+  assert.deepEqual(rows, [a, b]);
+  assert.deepEqual(parseHistory(serializeCapacityHistory(rows)), rows);
+  assert.deepEqual(addedCapacityRows([a], rows), [b]);
+});

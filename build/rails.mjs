@@ -80,12 +80,13 @@ export const READERS = [
 ];
 
 // CCTP: one reader per source chain (readers/cctp.mjs). Ethereum and Arbitrum are read for the
-// whole day; Base in 24 windows of 10 minutes, one each hour, because a full-day Base read is too
-// slow. Routes from Solana come later.
+// whole day; Base in 24 windows of 10 minutes and Solana in 24 windows of 3 minutes, one each hour,
+// because a full-day read of these two is too slow.
 export const CCTP_READERS = [
   makeCctpReader({ source: "Ethereum", dataset: "ethereum-mainnet" }),
   makeCctpReader({ source: "Arbitrum", dataset: "arbitrum-one" }),
   makeCctpReader({ source: "Base", dataset: "base-mainnet", windows: 24, windowSeconds: 600 }),
+  makeCctpReader({ source: "Solana", dataset: "solana-mainnet", windows: 24, windowSeconds: 180 }),
 ];
 
 // Every rail with a reader: [{ id, chain, coin, waiting?, measuresNewWallet?, newWalletEst?, burnPrice?, outages? }] in page order;

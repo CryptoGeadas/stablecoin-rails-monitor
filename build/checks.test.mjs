@@ -105,7 +105,7 @@ test("a CCTP row with no transfer at all, a negative time or an impossible fee i
 });
 
 test("a CCTP row for a source or route we do not read is refused", () => {
-  const src = good(); src.source = "Solana";
+  const src = good(); src.source = "Tron";
   assert.match(checkCctpRow(src), /source/);
   const route = good(); route.routes.Ethereum = { fast: empty(), standard: empty() };
   assert.match(checkCctpRow(route), /routes/);
@@ -122,4 +122,23 @@ test("a CCTP row with counts that do not match, a time over a week or a bad read
   assert.match(checkCctpRow(frac), /whole number/);
   const fees = good(); fees.routes.Arbitrum.fast.fees = [0.0001, 0.0001, 0.0001];
   assert.match(checkCctpRow(fees), /more fees than timed/);
+});
+
+test("a CCTP row's delay details: good ones pass, impossible ones are refused", () => {
+  const withD = (base = { details: 2, delays: { insufficient_fee: 1 } }) => { const r = good(); Object.assign(r.routes.Arbitrum, base); for (const to of ["Base", "Solana"]) Object.assign(r.routes[to], { details: 0, delays: {} }); return r; };
+  assert.equal(checkCctpRow(withD()), null);
+  assert.match(checkCctpRow(withD({ details: 2, delays: { x: 3 } })), /more delayed/);
+  assert.match(checkCctpRow(withD({ details: 1, delays: {} })), /more timed/);
+  assert.match(checkCctpRow(withD({ details: 9, delays: {} })), /details of 9/);
+  assert.match(checkCctpRow(withD({ details: 2, delays: { x: 0.5 } })), /impossible delay/);
+  const part = withD(); delete part.routes.Base.details; delete part.routes.Base.delays;
+  assert.match(checkCctpRow(part), /only/);
+});
+
+import { checkCapacityRow } from "./checks.mjs";
+test("a fast capacity row needs a day, a figure of 0 or more and the time it was read on that day", () => {
+  const ok = { day: "2026-12-15", usdc: 53_853_810.05, at: "2026-12-15T03:20:00.000Z" };
+  assert.equal(checkCapacityRow(ok), null);
+  assert.equal(checkCapacityRow({ ...ok, usdc: 0 }), null); // Circle can really have none left
+  for (const bad of [{ day: "15 Dec" }, { usdc: null }, { usdc: -1 }, { usdc: "5" }, { usdc: NaN }, { at: null }, { at: "2026-12-14T23:00:00Z" }]) assert.ok(checkCapacityRow({ ...ok, ...bad }), JSON.stringify(bad));
 });

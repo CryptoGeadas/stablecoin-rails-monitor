@@ -371,6 +371,27 @@ function cctpLine(l, c, name, days) {
   return `${label}<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label)}</span><small>${p90}</small><small>${fee}</small><small class="days">${plural(l.timed, "timed transfer")} ${read}</small>`;
 }
 const fastShareText = (fs) => (fs.notMeasured ? `Sent as fast: Not measured. ${esc(fs.notMeasured)}` : `Sent as fast: ${pct(fs.share)} of ${plural(fs.sent, "transfer")}`);
+// "Delayed: 6 of 50 transfers (12%): fee set too low for a fast transfer"; with more than one reason,
+// each with its count. A reason this page does not know is shown as Circle gives it.
+function delayedText(d) {
+  if (!d || d.notMeasured) return `Delayed: Not measured. ${esc(d?.notMeasured ?? "Not in this data file.")}`;
+  const of = `Delayed: ${count(d.delayed)} of ${plural(d.checked, "transfer")}`;
+  if (!d.delayed) return of;
+  const why = d.reasons.map((r) => `${r.asGiven ? `Circle's reason "${esc(r.text)}"` : esc(r.text)}${d.reasons.length > 1 ? ` (${count(r.count)})` : ""}`);
+  return `${of} (${pct(d.share)}): ${why.join(", ")}`;
+}
+// rounded down: the capacity never looks larger than it was
+const usdcText = (x) => (x >= 1e6 ? `${(Math.floor(x / 1e5) / 10).toLocaleString("en-US", { minimumFractionDigits: 1 })} million USDC` : `${count(Math.floor(x))} USDC`);
+function capacityNote(cap) {
+  const name = "Circle's fast capacity";
+  const what = "This is how much USDC Circle can still send as fast transfers, for all chains together. It changes during the day. A fast transfer larger than this may not fit.";
+  if (cap && !cap.notMeasured) {
+    const when = `read on ${longDay(cap.day)} at ${esc(cap.at.slice(11, 16))} UTC`;
+    return `<p class="cctp-cap">${cap.usdc < 1 ? `${name}: <b>No fast capacity left</b> when it was ${when}` : `${name}: <b>${usdcText(cap.usdc)}</b>, ${when}`}. <small>${what}</small></p>`;
+  }
+  const last = cap?.last ? ` Last read: ${usdcText(cap.last.usdc)} on ${longDay(cap.last.day)}.` : "";
+  return `<p class="cctp-cap">${name}: <b>Not measured</b>. ${cap?.day ? `It was not read on ${longDay(cap.day)}.` : "Not in this data file."}${last} <small>${what}</small></p>`;
+}
 function sourceNote(s, c) {
   if (s.notMeasured) return `<li><b>From ${esc(s.chain)}:</b> Not measured. ${esc(s.notMeasured)}</li>`;
   return `<li><b>From ${esc(s.chain)}</b> (${plural(s.days, "day")} read, ${esc(s.read)}): ${plural(s.burns.routes, "transfer")} on these routes and ${count(s.burns.other)} to other chains, which are counted but not timed. Of ${count(s.chosen)} chosen, ${count(s.timed)} were timed; ${count(s.notTimed.notArrived)} had not arrived and ${count(s.notTimed.notReadable)} could not be read, so they are left out, never counted as zero.</li>`;
@@ -382,11 +403,12 @@ export function cctpSection(data) {
     const name = `<b>${esc(r.from)}</b> to <b>${esc(r.to)}</b>`;
     if (r.notMeasured) return `<tr><th scope="row">${name}</th><td class="nm-route" colspan="2">${notMeasured(r.notMeasured)}</td></tr>`;
     const old = r.lastDay && c.end && r.lastDay < c.end ? `<small class="old">Data from ${longDay(r.lastDay)}</small>` : "";
-    return `<tr><th scope="row">${name}<small>${fastShareText(r.fastShare)}</small>${old}</th><td>${cctpLine(r.fast, c, "Fast", r.days)}</td><td>${cctpLine(r.standard, c, "Standard", r.days)}</td></tr>`;
+    return `<tr><th scope="row">${name}<small>${fastShareText(r.fastShare)}</small><small>${delayedText(r.delayed)}</small>${old}</th><td>${cctpLine(r.fast, c, "Fast", r.days)}</td><td>${cctpLine(r.standard, c, "Standard", r.days)}</td></tr>`;
   }).join("");
-  const notes = [...c.sources.map((s) => sourceNote(s, c)), ...(c.notRead ?? []).map((n) => `<li><b>From ${esc(n.chain)}:</b> ${esc(n.reason)}</li>`)].join("");
-  return `<table class="cctp">
-      <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes: for fast and standard transfers, the median time with its band, the 90th percentile, the median fee and the number of timed transfers over the last ${c.days} days.</caption>
+  const notes = c.sources.map((s) => sourceNote(s, c)).join("");
+  return `${capacityNote(c.capacity)}
+    <table class="cctp">
+      <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes: for fast and standard transfers, the median time with its band, the 90th percentile, the median fee and the number of timed transfers over the last ${c.days} days; for each route, the share sent as fast and the delayed transfers with the reason.</caption>
       <thead><tr><th scope="col">Route</th><th scope="col">Fast<span class="th-note">median time, 90th percentile, fee</span></th><th scope="col">Standard<span class="th-note">median time, 90th percentile, fee</span></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>

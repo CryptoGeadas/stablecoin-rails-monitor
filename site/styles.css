@@ -205,6 +205,9 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 /* CCTP routes, under the rails: a table on wide screens; at phone width each route is a block
    with fast and standard side by side, and nothing scrolls sideways */
 .cctp-wrap { margin-top: 18px; }
+.cctp-cap { margin: 0 0 12px; max-width: 90ch; color: var(--fg-2); font-size: 15px; }
+.cctp-cap b { color: var(--fg); font-weight: 600; }
+.cctp-cap small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
 .cctp { width: 100%; border-collapse: collapse; font-size: 15px; table-layout: fixed; }
 .cctp th, .cctp td { padding: 14px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; font-weight: 400; }
 .cctp thead th { padding-block: 12px; color: var(--muted); font-size: 13px; border-color: var(--border-strong); vertical-align: bottom; }

@@ -582,7 +582,7 @@ test("a CCTP route not read in 7 days says Not measured with a reason, and an ol
   const html = ccHtml([ccRow("2026-12-07", "Ethereum", ccLine(10))]);
   assert.match(routeRow(html, "Arbitrum", "Base"), /Not measured<\/b><small>No day read yet in the last 7 days/);
   assert.match(routeRow(html, "Ethereum", "Base"), /Data from 7 Dec 2026/);
-  assert.match(html, /From Solana:<\/b> Routes from Solana are not read yet/);
+  assert.match(html, /From Solana:<\/b> Not measured\. No day read yet/);
 });
 
 test("the CCTP notes say what each source read and how many chosen transfers were not timed", () => {
@@ -595,6 +595,43 @@ test("fee text: a share of the amount, never 0% for a small fee", () => {
   assert.equal(feeText(0), "No fee");
   assert.equal(feeText(0.00013), "0.013%");
   assert.equal(feeText(0.000001), "under 0.001%");
+});
+
+// ── routes from Solana, delays and the fast capacity (issue #15) ──
+test("the CCTP table has all 12 routes, the 3 from Solana included", () => {
+  const html = ccHtml([ccRow("2026-12-09", "Solana", ccLine(10))]);
+  for (const a of ["Ethereum", "Arbitrum", "Base", "Solana"]) for (const b of ["Ethereum", "Arbitrum", "Base", "Solana"]) assert.equal(html.includes(`<b>${a}</b> to <b>${b}</b>`), a !== b);
+  assert.match(routeRow(html, "Solana", "Base"), /<b>30 s<\/b>/);
+  assert.doesNotMatch(html, /not read yet\./);
+});
+
+test("each route says how many transfers were delayed and why, in plain words; an unknown reason is shown as given", () => {
+  const withD = (details, delays) => { const r = ccRow("2026-12-09", "Solana", ccLine(10)); r.chosen = r.burns.routes = r.routes.Base.fast.sent = details; r.notTimed.notArrived = details - 10; for (const to of Object.keys(r.routes)) Object.assign(r.routes[to], to === "Base" ? { details, delays } : { details: 0, delays: {} }); return routeRow(ccHtml([r]), "Solana", "Base"); };
+  assert.match(withD(50, { insufficient_fee: 6 }), /Delayed: 6 of 50 transfers \(12%\): fee set too low for a fast transfer</);
+  assert.match(withD(50, { insufficient_fee: 3, "new <reason>": 1 }), /Delayed: 4 of 50 transfers \(8%\): fee set too low for a fast transfer \(3\), Circle's reason "new &lt;reason&gt;" \(1\)</);
+  assert.match(withD(50, {}), /Delayed: 0 of 50 transfers</);
+  assert.match(routeRow(ccHtml([ccRow("2026-12-09", "Solana", ccLine(10))]), "Solana", "Base"), /Delayed: Not measured/);
+});
+
+test("the fast capacity shows with the date it was read; one that was not read says so and never shows 0", () => {
+  const cap = (capacityHistory, now = Date.parse("2026-12-15T04:00:00Z")) => cctpSection(buildPageData({ rails: [], history: [], capacityHistory, now }));
+  const row = (day, usdc) => ({ day, usdc, at: `${day}T03:20:00.000Z` });
+  assert.match(cap([row("2026-12-15", 53_853_810.05)]), /53\.8 million USDC<\/b>, read on 15 Dec 2026 at 03:20 UTC/);
+  assert.match(cap([row("2026-12-15", 853_810.9)]), /853,810 USDC/);
+  assert.match(cap([row("2026-12-15", 0)]), /No fast capacity left<\/b> when it was read on 15 Dec 2026/);
+  const old = cap([row("2026-12-14", 53_853_810.05)]);
+  assert.match(old, /Not measured<\/b>\. It was not read on 15 Dec 2026\. Last read: 53\.8 million USDC on 14 Dec 2026/);
+  const never = cap([]);
+  assert.match(never, /fast capacity: <b>Not measured<\/b>\. It was not read on 15 Dec 2026\./);
+  assert.doesNotMatch(never, /Last read|0 USDC|million/);
+  const { cctp, ...rest } = buildPageData({ rails: [], history: [], now: Date.parse("2026-12-15T04:00:00Z") });
+  assert.match(cctpSection({ ...rest, cctp: { ...cctp, capacity: undefined } }), /fast capacity: <b>Not measured<\/b>/); // an older data file
+});
+
+test("the data commit passes the fast capacity rows to the merge as well", async () => {
+  const yml = await readFile(new URL(".github/workflows/daily.yml", ROOT), "utf8");
+  assert.match(yml, /node build\/merge-rows\.mjs .* "\$RUNNER_TEMP\/supply-ours\.jsonl" "\$RUNNER_TEMP\/capacity-base\.jsonl" "\$RUNNER_TEMP\/capacity-ours\.jsonl"/);
+  assert.match(yml, /git show HEAD:history\/capacity\.jsonl/);
 });
 
 // ---- payout form: monthly cost, lowest and highest (issue #8) ----

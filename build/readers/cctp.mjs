@@ -3,13 +3,17 @@
 //   makeCctpReader({ source, dataset, windows = 1, windowSeconds = 86400 }) →
 //     { source, readCctpDay({ day, portal, net, log }) → row }
 //   row (history.mjs, cctp rows) = { day, source, windows, seconds, burns: { routes, other }, chosen,
-//     notTimed: { notArrived, notReadable }, routes: { [to]: { fast: line, standard: line } } }
+//     notTimed: { notArrived, notReadable }, routes: { [to]: { fast: line, standard: line, details, delays } } }
 //     line = { sent, times: [seconds], fees: [fee / amount] }
+//     details = the chosen transfers Circle gave details for, timed or not; delays = { [reason]: count }
+//       of those, with the reason as Circle gives it
 //
 // How:
 //   1. The Portal: the DepositForBurn logs of Circle's TokenMessengerV2, nothing else, for the
 //      whole day (windows = 1) or for `windows` windows of windowSeconds spread evenly over the
-//      day (Base: a full-day Base read is too slow). Few, large requests.
+//      day (Base and Solana: a full-day read is too slow). Few, large requests. On Solana: the two
+//      burn instructions of Circle's program for USDC (plain and with a hook), also when another
+//      program calls them. Arrivals are other instructions, so they are never asked for.
 //   2. Each burn says its destination. Burns to another of our 4 USDC chains are on a route;
 //      the others are only counted (burns.other). `sent` counts every burn on a route by the
 //      speed the sender asked for.
@@ -25,15 +29,19 @@
 //   nearly every transfer has arrived. A bug (an error that is not a failed request or a bad
 //   answer) is never counted as an unreadable transfer: it fails the part.
 //
-//   createCctpNet({ fetchImpl, sleep, now, deadline }) → { messages(domain, tx), arrivalTime(chain, hash) }
+//   createCctpNet({ fetchImpl, sleep, now, deadline }) → { messages(domain, tx), arrivalTime(chain, hash), capacity() }
 //     messages → Circle's answer, or null when Circle has no message for the transaction (404)
 //     arrivalTime → unix seconds of the block holding the mint, or null when the chain does not
 //       know the transaction
+//     capacity → { day, usdc, at }: how much USDC Circle can still send as fast transfers now, with
+//       the UTC day and the time it was read. An answer with no figure, or with one that Circle
+//       last updated over a day ago, throws: it is never a 0.
 //     Busy answers (429, 5xx) and dropped connections are retried a few times; any other error,
 //     or the last failed try, throws. Each host has its own pace, well under its public limit.
 //     deadline: no request starts after it and no wait runs past it.
 
-import { DEPOSIT_FOR_BURN, TOKEN_MESSENGER_V2, DOMAIN_OF, CHAINS, PER_SOURCE, decodeBurn, chooseSpread, parseMessages } from "../cctp.mjs";
+import { DEPOSIT_FOR_BURN, TOKEN_MESSENGER_V2, SOLANA_TOKEN_MESSENGER_V2, SOLANA_BURNS, SOLANA_USDC, DOMAIN_OF, CHAINS, PER_SOURCE, decodeBurn, decodeSolanaBurn, chooseSpread, parseMessages } from "../cctp.mjs";
+import { MAX_SKIPPED_SLOTS } from "./solana.mjs";
 
 const DAY_S = 86_400;
 export const MIN_TIMED_SHARE = 0.5; // fewer than this share of chosen transfers timed fails the part
@@ -43,13 +51,37 @@ const emptyLine = () => ({ sent: 0, times: [], fees: [] });
 // totals only in the log too: anything that looks like an address or a hash is taken out (as in alert.mjs)
 const tidy = (s) => String(s).replace(/0x[0-9a-fA-F]{32,}|\b[1-9A-HJ-NP-Za-km-z]{32,}\b/g, "[left out]");
 
-export function makeCctpReader({ source, dataset, windows = 1, windowSeconds = DAY_S, perSource = PER_SOURCE }) {
-  const domain = DOMAIN_OF[source];
-  const query = {
+const MAX_REASON = 100; // characters of a delay reason kept
+
+// how the transfers that leave a chain are asked for and read: query, burnsOf(block) → decoded burns
+const evmBurns = (source) => ({
+  query: {
     type: "evm",
     fields: { block: { number: true, timestamp: true }, log: { topics: true, data: true, transactionHash: true, logIndex: true } },
     logs: [{ address: [TOKEN_MESSENGER_V2], topic0: [DEPOSIT_FOR_BURN] }],
-  };
+  },
+  burnsOf: (blk) => (blk.logs ?? []).map((g) => decodeBurn(g, blk.header.timestamp, source)),
+});
+const solanaBurns = () => ({
+  query: {
+    type: "solana",
+    fields: { block: { number: true, timestamp: true }, transaction: { transactionIndex: true, signatures: true, err: true }, instruction: { transactionIndex: true, data: true } },
+    instructions: [{ programId: [SOLANA_TOKEN_MESSENGER_V2], d8: [SOLANA_BURNS.plain, SOLANA_BURNS.hook], a10: [SOLANA_USDC], isCommitted: true, transaction: true }],
+  },
+  options: { maxMissingTail: MAX_SKIPPED_SLOTS },
+  burnsOf(blk) {
+    const txs = new Map((blk.transactions ?? []).map((t) => [t.transactionIndex, t])), ts = blk.header.timestamp;
+    return (blk.instructions ?? []).flatMap((i) => {
+      const t = txs.get(i.transactionIndex), sig = t?.signatures?.[0];
+      if (!sig || t.err === undefined || !Number.isFinite(ts)) throw new Error(`Solana CCTP: a burn in slot ${blk.header.number} came with no transaction, signature, result or time`);
+      return t.err === null ? [decodeSolanaBurn(i.data, sig, ts)] : [];
+    });
+  },
+});
+
+export function makeCctpReader({ source, dataset, windows = 1, windowSeconds = DAY_S, perSource = PER_SOURCE }) {
+  const domain = DOMAIN_OF[source];
+  const { query, burnsOf, options } = source === "Solana" ? solanaBurns() : evmBurns(source);
 
   async function readCctpDay({ day, portal, net, log = console }) {
     const d0 = Date.parse(`${day}T00:00:00Z`) / 1000;
@@ -60,13 +92,12 @@ export function makeCctpReader({ source, dataset, windows = 1, windowSeconds = D
     const len = Math.max(1, Math.round((windowSeconds * n) / DAY_S));
     const ranges = windows === 1 ? [[a, b]] : Array.from({ length: windows }, (_, i) => { const x = a + Math.floor((n * i) / windows); return [x, Math.min(b, x + len - 1)]; });
 
-    const routes = Object.fromEntries(CHAINS.filter((c) => c !== source).map((c) => [c, { fast: emptyLine(), standard: emptyLine() }]));
+    const routes = Object.fromEntries(CHAINS.filter((c) => c !== source).map((c) => [c, { fast: emptyLine(), standard: emptyLine(), details: 0, delays: {} }]));
     let other = 0, onRoutes = 0;
     const txs = new Map(); // tx → { ts, burns } for transactions with a burn on a route, in block order
     for (const [x, y] of ranges) {
-      for (const blk of await portal.stream(dataset, query, x, y)) {
-        for (const g of blk.logs ?? []) {
-          const burn = decodeBurn(g, blk.header.timestamp, source);
+      for (const blk of await portal.stream(dataset, query, x, y, options)) {
+        for (const burn of burnsOf(blk)) {
           if (!burn.dest) { other++; continue; }
           onRoutes++;
           routes[burn.dest][burn.fast ? "fast" : "standard"].sent++;
@@ -99,6 +130,9 @@ export function makeCctpReader({ source, dataset, windows = 1, windowSeconds = D
       // a burn with no message in Circle's answer could not be read
       unreadable(t.burns - messages.length, "fewer messages in Circle's answer than transfers");
       for (const m of messages.slice(0, t.burns)) {
+        const r = routes[m.dest];
+        r.details++;
+        if (m.delay !== null) { const reason = tidy(m.delay).slice(0, MAX_REASON); r.delays[reason] = (r.delays[reason] ?? 0) + 1; }
         if (m.status !== "complete" || !m.mintTx) { notTimed.notArrived++; continue; }
         if (m.fast === null) { unreadable(1, "Circle's details do not say which speed was used"); continue; }
         let at;
@@ -134,14 +168,18 @@ export function makeCctpReader({ source, dataset, windows = 1, windowSeconds = D
 
 // ── the network side ──
 const IRIS = "https://iris-api.circle.com/v2/messages";
-// public RPCs, no key, tried in order: the next one only when a request to the first fails.
+const CAPACITY = "https://iris-api.circle.com/v2/fastBurn/USDC/allowance";
+const MAX_CAPACITY_AGE_MS = 86_400_000;
+// public RPCs, no key, tried in order: the next one only when a request to the first fails or
+// the first does not know the transaction (Solana's first one keeps only the last days).
 // gap = ms between two requests to the same host
 export const RPCS = {
   Ethereum: [{ url: "https://ethereum-rpc.publicnode.com", gap: 100 }],
   Arbitrum: [{ url: "https://arb1.arbitrum.io/rpc", gap: 100 }],
   Base: [{ url: "https://mainnet.base.org", gap: 100 }], // about 25 requests a second allowed
   // Solana's own public RPC refused about a third of the lookups (429) on 2026-12-13, even at 2 a second
-  Solana: [{ url: "https://solana-rpc.publicnode.com", gap: 200 }, { url: "https://api.mainnet-beta.solana.com", gap: 500 }],
+  // it allows 10 lookups in 10 s, so it gets one every 1.2 s
+  Solana: [{ url: "https://solana-rpc.publicnode.com", gap: 200 }, { url: "https://api.mainnet-beta.solana.com", gap: 1200 }],
 };
 const IRIS_GAP = 200; // Circle allows 35 a second; 5 is plenty
 const TRIES = 5;
@@ -200,11 +238,25 @@ export function createCctpNet({ fetchImpl = fetch, sleep = realSleep, now = Date
     return json(res, "Circle", "a transfer's details");
   }
 
+  async function capacity() {
+    const what = "the fast capacity";
+    const res = await call("Circle", CAPACITY, IRIS_GAP, { headers: { accept: "application/json" } }, what);
+    if (!res.ok) { await drop(res); throw new NetError(`http_${res.status}`, `Circle: HTTP ${res.status} for ${what}`); }
+    const j = await json(res, "Circle", what), updated = Date.parse(j?.lastUpdated), at = now();
+    if (typeof j?.allowance !== "number" || !Number.isFinite(j.allowance) || j.allowance < 0) throw new NetError("bad_answer", `Circle: an answer with no usable figure for ${what}`);
+    if (!Number.isFinite(updated) || Math.abs(at - updated) > MAX_CAPACITY_AGE_MS) throw new NetError("bad_answer", `Circle: ${what} has no update time, or one that is over a day old`);
+    const iso = new Date(at).toISOString();
+    return { day: iso.slice(0, 10), usdc: j.allowance, at: iso };
+  }
+
   async function rpc(chain, method, params) {
     const list = RPCS[chain];
     if (!list?.length) throw new NetError("no_rpc", `no public RPC for ${chain}`);
     for (let i = 0; ; i++) {
-      try { return await rpcAt(chain, list[i], method, params); }
+      try {
+        const r = await rpcAt(chain, list[i], method, params);
+        if (r !== null || i === list.length - 1) return r;
+      }
       catch (e) { if (!(e instanceof NetError) || e.code === "out_of_time" || e.code === "rpc_error" || i === list.length - 1) throw e; }
     }
   }
@@ -228,5 +280,5 @@ export function createCctpNet({ fetchImpl = fetch, sleep = realSleep, now = Date
     return b?.timestamp ? parseInt(b.timestamp, 16) : null;
   }
 
-  return { messages, arrivalTime };
+  return { messages, arrivalTime, capacity };
 }

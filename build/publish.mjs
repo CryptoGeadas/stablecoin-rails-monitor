@@ -44,11 +44,14 @@
 //   { page, notYet: true }: not read yet (a new chain or a new page)
 //
 // CCTP (cctpHistory: the rows of history/cctp.jsonl, see readers/cctp.mjs and cctp.mjs):
-//   cctp = { days, minTimed, p90From, end, routes: routeLines (cctp.mjs), sources: [source], notRead: [{ chain, reason }] }
+//   cctp = { days, minTimed, p90From, end, routes: routeLines (cctp.mjs), sources: [source], capacity }
 //   end = the latest day of the rails or the CCTP rows; the lines pool the `days` days up to it.
 //   source = { chain, days, lastDay, read, burns: { routes, other }, chosen, timed, notTimed: { notArrived, notReadable } }
 //     summed over those days, or { chain, notMeasured: reason }. Totals only: the daily times
 //     and fees stay in the history.
+//   capacity (capacityHistory: the rows of history/capacity.jsonl) = { day, usdc, at }, Circle's fast
+//     capacity as read on the UTC day of `now`, or { notMeasured: reason, day, last? } when that day
+//     has no read; last = the latest read before it. Never a 0 for a failed read.
 //
 // Rail list, supply and best tags (supplyHistory: the rows of history/supply.jsonl, raillist.mjs):
 //   rails goes in as every rail that has a reader and comes out as the rails on the list.
@@ -61,7 +64,7 @@
 
 import { quantile, MIN_TRANSFERS } from "./fees.mjs";
 import { FINALITY, SHOWS_UP, finalBand, finalText } from "./finality.mjs";
-import { checkChainRow, checkCctpRow } from "./checks.mjs";
+import { checkChainRow, checkCctpRow, checkCapacityRow } from "./checks.mjs";
 import { routeLines, SOURCES, LINE_DAYS, MIN_TIMED, P90_FROM } from "./cctp.mjs";
 import { railList, supplyOf, holdOf, checkSupplyRow, JOIN_USD, EXIT_DAYS } from "./raillist.mjs";
 import { usd as usdText, minutesText } from "../site/render.js"; // figures as the page shows them, for ties
@@ -193,7 +196,13 @@ function readText(rows) {
   return kinds.join(" or ");
 }
 
-function cctpOf(cctpHistory, end) {
+function capacityOf(rows, now) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  const last = rows.filter((r) => r.day <= day).reduce((m, r) => (!m || r.day > m.day ? r : m), null);
+  return last?.day === day ? { ...last } : { notMeasured: `Not read on ${day}.`, day, ...(last ? { last: { ...last } } : {}) };
+}
+
+function cctpOf(cctpHistory, end, capacity) {
   const from = end && shift(end, -(LINE_DAYS - 1));
   const sources = SOURCES.map((chain) => {
     const rows = end ? cctpHistory.filter((r) => r.source === chain && r.day >= from && r.day <= end) : [];
@@ -206,13 +215,14 @@ function cctpOf(cctpHistory, end) {
       notTimed: { notArrived: sum((r) => r.notTimed.notArrived), notReadable: sum((r) => r.notTimed.notReadable) },
     };
   });
-  return { days: LINE_DAYS, minTimed: MIN_TIMED, p90From: P90_FROM, end, routes: routeLines({ rows: cctpHistory, end }), sources, notRead: [{ chain: "Solana", reason: "Routes from Solana are not read yet." }] };
+  return { days: LINE_DAYS, minTimed: MIN_TIMED, p90From: P90_FROM, end, routes: routeLines({ rows: cctpHistory, end }), sources, capacity };
 }
 
-export function buildPageData({ rails, history, chainHistory = [], incidents = {}, cctpHistory = [], supplyHistory = [], now }) {
+export function buildPageData({ rails, history, chainHistory = [], incidents = {}, cctpHistory = [], supplyHistory = [], capacityHistory = [], now }) {
   supplyHistory.forEach((r, i) => { const why = checkSupplyRow(r); if (why) throw new Error(`supply row ${i + 1} (${r?.day}): ${why}`); });
   checkIncidents(incidents);
   cctpHistory.forEach((r, i) => { const why = checkCctpRow(r); if (why) throw new Error(`cctp row ${i + 1} (${r?.day} ${r?.source}): ${why}`); });
+  capacityHistory.forEach((r, i) => { const why = checkCapacityRow(r); if (why) throw new Error(`capacity row ${i + 1} (${r?.day}): ${why}`); });
   history.forEach(check);
   chainHistory.forEach((r, i) => { const why = checkChainRow(r); if (why) throw new Error(`chain row ${i + 1} (${r?.day} ${r?.chain}): ${why}`); });
   const burnRails = new Set(rails.filter((r) => r.burnPrice).map((r) => r.id));
@@ -279,6 +289,6 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
     rule: { joinUsd: JOIN_USD, exitDays: EXIT_DAYS },
     hold: holdOf(listed, supplyHistory),
     rails: listed,
-    cctp: cctpOf(cctpHistory, cctpEnd),
+    cctp: cctpOf(cctpHistory, cctpEnd, capacityOf(capacityHistory, now)),
   };
 }

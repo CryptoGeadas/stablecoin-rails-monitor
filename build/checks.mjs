@@ -89,7 +89,7 @@ export function checkCctpRow(r) {
   const want = CHAINS.filter((c) => c !== r.source);
   const have = Object.keys(r.routes ?? {}).sort();
   if (have.join() !== [...want].sort().join()) return `routes ${have.join(", ")}, not ${want.join(", ")}`;
-  let timed = 0, sent = 0;
+  let timed = 0, sent = 0, details = 0;
   for (const to of want) for (const speed of ["fast", "standard"]) {
     const l = r.routes[to][speed];
     if (!int(l?.sent) || !Array.isArray(l.times) || !Array.isArray(l.fees)) return `impossible line: ${r.source} to ${to} ${speed}`;
@@ -99,7 +99,27 @@ export function checkCctpRow(r) {
     timed += l.times.length;
     sent += l.sent;
   }
+  // the delay details: on every route, or on none (a row read before they were kept)
+  const withDetails = want.filter((to) => r.routes[to].details !== undefined || r.routes[to].delays !== undefined);
+  if (withDetails.length && withDetails.length !== want.length) return `delay details on ${withDetails.join(", ")} only`;
+  for (const to of withDetails) {
+    const x = r.routes[to], counts = Object.entries(x.delays ?? {});
+    if (!int(x.details) || typeof x.delays !== "object" || x.delays === null || counts.some(([reason, n]) => !reason || !int(n) || n === 0)) return `impossible delay details on ${r.source} to ${to}`;
+    if (counts.reduce((s, [, n]) => s + n, 0) > x.details) return `more delayed transfers than transfers with details on ${r.source} to ${to}`;
+    if (x.details < x.fast.times.length + x.standard.times.length) return `more timed transfers than transfers with details on ${r.source} to ${to}`;
+    details += x.details;
+  }
+  if (details > r.chosen) return `impossible value: details of ${details} transfers, ${r.chosen} chosen`;
   if (sent !== r.burns.routes) return `impossible value: ${sent} transfers by speed, ${r.burns.routes} on our routes`;
   if (timed + r.notTimed.notArrived + r.notTimed.notReadable !== r.chosen) return `timed and not-timed transfers (${timed} + ${r.notTimed.notArrived} + ${r.notTimed.notReadable}) do not add up to the ${r.chosen} chosen`;
+  return null;
+}
+
+// A day's fast capacity row (readers/cctp.mjs capacity, history/capacity.jsonl): null when it may be
+// written, else the reason it may not. 0 is a real figure (Circle has none left), never a failed read.
+export function checkCapacityRow(r) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r?.day ?? "") || !Number.isFinite(Date.parse(`${r.day}T00:00:00Z`))) return `bad day: ${r?.day}`;
+  if (!(Number.isFinite(r.usdc) && r.usdc >= 0)) return `impossible value: fast capacity ${r.usdc}`;
+  if (typeof r.at !== "string" || !Number.isFinite(Date.parse(r.at)) || new Date(r.at).toISOString().slice(0, 10) !== r.day) return `bad read time: ${r.at} for ${r.day}`;
   return null;
 }

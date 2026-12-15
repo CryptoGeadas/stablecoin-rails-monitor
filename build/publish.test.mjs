@@ -333,12 +333,12 @@ const cRow = (day, source, { arb = cLine(0), notArrived = 0, notReadable = 0 } =
   return { day, source, windows: 1, seconds: 86400, burns: { routes: a.sent, other: 7 }, chosen: timed + notArrived + notReadable, notTimed: { notArrived, notReadable }, routes };
 };
 
-test("the page data has the 9 CCTP routes, each Not measured with its reason before any day is read", () => {
+test("the page data has the 12 CCTP routes, each Not measured with its reason before any day is read", () => {
   const d = buildPageData({ rails: RAILS, history: [row("2026-12-09", "usdc-ethereum", 0.02)], now: NOW });
-  assert.equal(d.cctp.routes.length, 9);
+  assert.equal(d.cctp.routes.length, 12);
   assert.equal(d.cctp.days, 7);
   for (const r of d.cctp.routes) assert.match(r.notMeasured, /No day read yet/);
-  assert.deepEqual(d.cctp.sources.map((s) => s.chain), ["Ethereum", "Arbitrum", "Base"]);
+  assert.deepEqual(d.cctp.sources.map((s) => s.chain), ["Ethereum", "Arbitrum", "Base", "Solana"]);
   assert.match(d.cctp.sources[0].notMeasured, /No day read yet/);
 });
 
@@ -459,4 +459,16 @@ test("with all rails at zero outages there is no outage tag; with one outage the
   assert.deepEqual(out(tagged(h, [...clean("Ethereum", 90, one), ...clean("Solana", 90)])), ["b", "c"]);
   // not all 90 days read: the minutes cannot be compared, so no tag
   assert.deepEqual(out(tagged(h, [...clean("Ethereum", 90, one), ...clean("Solana", 3)])), []);
+});
+
+// ---- fast capacity (issue #15) ----
+const capAt = (rows, now = "2026-12-15T04:00:00Z") => buildPageData({ rails: RAILS, history: [], capacityHistory: rows, now: Date.parse(now) }).cctp.capacity;
+const capRow = (day, usdc) => ({ day, usdc, at: `${day}T03:20:00.000Z` });
+test("the fast capacity is the latest read with its day; not read that day is Not measured with the last read, never 0", () => {
+  assert.deepEqual(capAt([capRow("2026-12-14", 5), capRow("2026-12-15", 6)]), capRow("2026-12-15", 6));
+  assert.deepEqual(capAt([capRow("2026-12-14", 5)]), { notMeasured: "Not read on 2026-12-15.", day: "2026-12-15", last: capRow("2026-12-14", 5) });
+  assert.deepEqual(capAt([]), { notMeasured: "Not read on 2026-12-15.", day: "2026-12-15" });
+});
+test("a broken fast capacity row stops the publish", () => {
+  assert.throws(() => capAt([{ ...capRow("2026-12-15", 5), usdc: null }]), /capacity row 1/);
 });

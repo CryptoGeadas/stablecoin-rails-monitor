@@ -19,7 +19,7 @@ git config user.name "rails-monitor-bot"
 git config user.email "actions@users.noreply.github.com"
 
 base="$(git merge-base HEAD origin/main)"
-for f in rails chains cctp; do
+for f in rails chains cctp supply capacity; do
   if git cat-file -e "$base:history/$f.jsonl" 2>/dev/null; then git show "$base:history/$f.jsonl" > "$tmp/$f-base.jsonl"; else : > "$tmp/$f-base.jsonl"; fi
   if [ -f "history/$f.jsonl" ]; then cp "history/$f.jsonl" "$tmp/$f-ours.jsonl"; else : > "$tmp/$f-ours.jsonl"; fi
 done
@@ -38,7 +38,7 @@ for try in 1 2 3 4; do
   git fetch -q origin main
   git reset -q --hard origin/main
   if [ -f "$tmp/not-read.json" ]; then cp "$tmp/not-read.json" history/not-read.json; fi
-  node build/merge-rows.mjs "$tmp/rails-base.jsonl" "$tmp/rails-ours.jsonl" "$tmp/chains-base.jsonl" "$tmp/chains-ours.jsonl" "$tmp/incidents.json" "$tmp/cctp-base.jsonl" "$tmp/cctp-ours.jsonl"
+  node build/merge-rows.mjs "$tmp/rails-base.jsonl" "$tmp/rails-ours.jsonl" "$tmp/chains-base.jsonl" "$tmp/chains-ours.jsonl" "$tmp/incidents.json" "$tmp/cctp-base.jsonl" "$tmp/cctp-ours.jsonl" "$tmp/supply-base.jsonl" "$tmp/supply-ours.jsonl" "$tmp/capacity-base.jsonl" "$tmp/capacity-ours.jsonl"
   commit
 done
 echo "::error::the backfill rows could not be pushed after 4 tries"
