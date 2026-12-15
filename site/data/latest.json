@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-15T23:26:44.143Z",
+ "generatedAt": "2026-12-15T23:35:53.415Z",
  "dataDay": "2026-12-14",
  "windowDays": 30,
  "bands": {
@@ -42,15 +42,15 @@
     "usd": 0.027207925520639175,
     "band": "middle",
     "label": "Middle",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 0.14579954915448284,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
-    "usd": 0.07653648741580547,
-    "days": 20
+    "usd": 0.08094461013908016,
+    "days": 21
    },
    "latest": {
     "day": "2026-12-14",
@@ -316,7 +316,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 0.0501386
     },
     {
      "day": "2026-11-20",
@@ -437,19 +437,19 @@
     "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
    },
    "blockTime": {
-    "seconds": 12.04,
-    "days": 25
+    "seconds": 12.037,
+    "days": 26
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -710,7 +710,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
@@ -858,15 +859,15 @@
     "usd": 0.019875097449918003,
     "band": "middle",
     "label": "Middle",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 0.143172617753873,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
-    "usd": 0.03430568781575516,
-    "days": 20
+    "usd": 0.03530895281108298,
+    "days": 21
    },
    "latest": {
     "day": "2026-12-14",
@@ -1132,7 +1133,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 0.0315621
     },
     {
      "day": "2026-11-20",
@@ -1253,19 +1254,19 @@
     "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
    },
    "blockTime": {
-    "seconds": 12.04,
-    "days": 25
+    "seconds": 12.037,
+    "days": 26
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -1526,7 +1527,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
@@ -1674,15 +1676,15 @@
     "usd": 0.00092940758993879,
     "band": "good",
     "label": "Good",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 0.002091796729520168,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
-    "usd": 0.0027781284133351516,
-    "days": 20
+    "usd": 0.002823692930626588,
+    "days": 21
    },
    "latest": {
     "day": "2026-12-14",
@@ -1948,7 +1950,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 0.00102149
     },
     {
      "day": "2026-11-20",
@@ -2070,18 +2072,18 @@
    },
    "blockTime": {
     "seconds": 0.45,
-    "days": 25
+    "days": 26
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -2342,7 +2344,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
@@ -2492,15 +2495,15 @@
     "usd": 0.0015018179975989283,
     "band": "good",
     "label": "Good",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 0.00207632229763643,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
-    "usd": 0.002077311462008578,
-    "days": 20
+    "usd": 0.0020834921857461022,
+    "days": 21
    },
    "latest": {
     "day": "2026-12-14",
@@ -2766,7 +2769,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 0.00167948
     },
     {
      "day": "2026-11-20",
@@ -2889,19 +2892,19 @@
    },
    "blockTime": {
     "seconds": 0.282,
-    "days": 25
+    "days": 26
    },
    "showsUp": true,
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -3162,7 +3165,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
@@ -3329,15 +3333,15 @@
     "usd": 0.0004231704340440347,
     "band": "good",
     "label": "Good",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 0.0009934586226368507,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
-    "usd": 0.0006411379232206445,
-    "days": 20
+    "usd": 0.0006482141058501697,
+    "days": 21
    },
    "latest": {
     "day": "2026-12-14",
@@ -3603,7 +3607,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 0.000490226
     },
     {
      "day": "2026-11-20",
@@ -3725,19 +3729,19 @@
    },
    "blockTime": {
     "seconds": 0.2,
-    "days": 25
+    "days": 26
    },
    "showsUp": true,
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -3998,7 +4002,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
@@ -4172,15 +4177,15 @@
     "usd": 1.9735476242803056,
     "band": "weak",
     "label": "Weak",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 1.9735476242803056,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
     "usd": 3.8965437592548406,
-    "days": 25,
+    "days": 26,
     "est": true
    },
    "latest": {
@@ -4447,7 +4452,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 2.11587
     },
     {
      "day": "2026-11-20",
@@ -4559,8 +4564,8 @@
     }
    },
    "fullPrice": {
-    "stakedShare": 0.9192832887797124,
-    "days": 25
+    "stakedShare": 0.9186197184475989,
+    "days": 26
    },
    "final": {
     "seconds": 57,
@@ -4573,18 +4578,18 @@
    },
    "blockTime": {
     "seconds": 3.001,
-    "days": 25
+    "days": 26
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -4845,7 +4850,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
@@ -4993,15 +4999,15 @@
     "usd": 0.0006411478329186902,
     "band": "good",
     "label": "Good",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 0.005630881394504759,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
-    "usd": 0.0997436448529045,
-    "days": 24
+    "usd": 0.10113239116538367,
+    "days": 25
    },
    "latest": {
     "day": "2026-12-14",
@@ -5267,7 +5273,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 0.000747876
     },
     {
      "day": "2026-11-20",
@@ -5389,18 +5395,18 @@
    },
    "blockTime": {
     "seconds": 0.215,
-    "days": 25
+    "days": 26
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -5661,7 +5667,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
@@ -5807,15 +5814,15 @@
     "usd": 0.0006220372000687971,
     "band": "good",
     "label": "Good",
-    "days": 25
+    "days": 26
    },
    "high": {
     "usd": 0.005666659235841295,
-    "days": 25
+    "days": 26
    },
    "newWallet": {
     "usd": 0.10117597800190105,
-    "days": 25
+    "days": 26
    },
    "latest": {
     "day": "2026-12-14",
@@ -6081,7 +6088,7 @@
     },
     {
      "day": "2026-11-19",
-     "gap": "notRead"
+     "usd": 0.000747876
     },
     {
      "day": "2026-11-20",
@@ -6203,18 +6210,18 @@
    },
    "blockTime": {
     "seconds": 0.215,
-    "days": 25
+    "days": 26
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 25
+     "daysRead": 26
     },
     "strip": [
      {
@@ -6475,7 +6482,8 @@
      },
      {
       "day": "2026-11-19",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-11-20",
