@@ -22,7 +22,7 @@ export const LABEL = "pipeline";
 
 // 0x… of 32 hex characters or more (EVM addresses and hashes); base58 of 32 or more (Solana, Tron)
 const SECRET_LIKE = /0x[0-9a-fA-F]{32,}|\b[1-9A-HJ-NP-Za-km-z]{32,}\b/g;
-const tidy = (s) => String(s).replace(SECRET_LIKE, "[left out]");
+export const tidy = (s) => String(s).replace(SECRET_LIKE, "[left out]");
 
 export function runProblems({ status, steps }) {
   const out = [];

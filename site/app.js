@@ -5,6 +5,7 @@
 // stay in this page: they are never sent, put in the address or saved.
 import { railsTable, cctpSection, dataDate, panelStats, holdText, viewSay, payoutPanel, esc, longDay, DEFAULT_VIEW } from "./render.js";
 import { EXAMPLE } from "./payout.js";
+import { dayAt, dayText } from "./chart.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const box = $("#rails");
@@ -63,6 +64,31 @@ box.addEventListener("click", (e) => {
     if (row && !(sel?.toString() && row.contains(sel.anchorNode))) $(`[data-open="${CSS.escape(row.dataset.rail)}"]`, row)?.click();
   }
 });
+
+// the daily cost chart: the day under the pointer (or a finger) is written above the line; the
+// table under the chart gives the same figures to the keyboard and to screen readers
+function pointChart(e) {
+  const plot = e.target.closest?.("[data-cc-plot]");
+  if (!plot) return;
+  const daily = current?.rails.find((r) => r.id === view.open)?.daily;
+  if (!daily) return;
+  const rect = plot.getBoundingClientRect(), i = dayAt((e.clientX - rect.left) / rect.width, daily.length);
+  const cross = $("[data-cc-cross]", plot);
+  cross.hidden = false;
+  cross.style.left = `${(i / (daily.length - 1)) * 100}%`;
+  $("[data-cc-read]", plot.closest(".cc")).textContent = dayText(daily[i]);
+}
+box.addEventListener("pointermove", pointChart);
+box.addEventListener("pointerdown", pointChart);
+box.addEventListener("pointerout", (e) => {
+  const plot = e.target.closest?.("[data-cc-plot]");
+  if (!plot || plot.contains(e.relatedTarget) || e.pointerType === "touch") return; // after a tap the day stays
+  $("[data-cc-cross]", plot).hidden = true;
+  const read = $("[data-cc-read]", plot.closest(".cc"));
+  read.textContent = read.dataset.rest;
+});
+// the table stays open when the rails are drawn again (toggle does not bubble, so it is captured)
+box.addEventListener("toggle", (e) => { if (e.target.matches?.("[data-cc-fig]")) view.figuresOpen = e.target.open; }, true);
 
 for (const b of document.querySelectorAll("[data-coin]")) {
   b.addEventListener("click", () => {

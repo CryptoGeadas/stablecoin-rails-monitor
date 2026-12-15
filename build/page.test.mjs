@@ -124,7 +124,7 @@ test("the daily job is scheduled at 03:17 UTC and can be started by hand", async
   assert.match(yml, /cron: "17 3 \* \* \*"/);
   assert.match(yml, /workflow_dispatch:/);
   const deploy = await readFile(new URL(".github/workflows/deploy-pages.yml", ROOT), "utf8");
-  assert.match(deploy, /workflows: \["daily-rails"\]/, "the deploy runs after the daily job");
+  assert.match(deploy, /workflows: \["daily-rails", "backfill"\]/, "the deploy runs after the daily job and after a backfill part");
   assert.match(yml, /^name: daily-rails$/m);
 });
 
@@ -199,7 +199,7 @@ test("a row opens to show the high fee, the latest daily value and the number of
   const open = railsTable(five, { open: "usdt-bnb" });
   assert.match(open, /data-open="usdt-bnb" aria-expanded="true"/);
   const d = open.match(/<tr class="detail" id="detail-usdt-bnb">[\s\S]*?<\/tr>/)[0];
-  assert.match(d, /High fee[^<]*<\/dt><dd>\$0\.0017<\/dd>/);
+  assert.match(d, /High fee[^<]*<\/dt><dd>\$0\.0017<small class="days">median of 1 day<\/small><\/dd>/);
   assert.match(d, /Median on 9 Dec 2026<\/dt><dd>\$0\.0008<\/dd>/);
   assert.match(d, /Transfers measured on 9 Dec 2026<\/dt><dd>138,000<\/dd>/);
   // only one row is open at a time
@@ -208,7 +208,7 @@ test("a row opens to show the high fee, the latest daily value and the number of
 
 test("in the detail, missing values say Not measured with a reason", () => {
   const d = railsTable(five, { open: "usdc-base" }).match(/<tr class="detail" id="detail-usdc-base">[\s\S]*?<\/tr>/)[0];
-  assert.equal((d.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 9, "monthly cost, cost per transfer, high fee, new-wallet cost, latest value, supply, time until final, time between blocks and outages");
+  assert.equal((d.match(/<b>Not measured<\/b><small>[^<]{10,}<\/small>/g) || []).length, 10, "monthly cost, cost per transfer, high fee, new-wallet cost, latest value, supply, time until final, time between blocks, outages and the daily cost chart");
   assert.match(d, /Transfers measured on 9 Dec 2026<\/dt><dd>5<\/dd>/);
   assert.doesNotMatch(d, /\$0(\.0+)?</);
 });
@@ -314,11 +314,11 @@ test("a share of 0 shows 0%; a share not measured shows Not measured, never 0%",
 test("the Tron detail, closed at first, says the cost with staked or rented energy is not measured", () => {
   const html = railsTable(tronData(0.91));
   const detail = tronDetail(html);
-  assert.match(detail, /hidden/);
+  assert.match(detail, /^<tr[^>]* hidden>/);
   assert.match(detail, /The cost with staked or rented energy is not measured/);
   assert.match(detail, /91% of transfers used staked or rented energy/);
   assert.equal((html.match(/class="notes"/g) || []).length, 1, "other rails have no notes");
-  assert.doesNotMatch(tronDetail(railsTable(tronData(0.91), { open: "usdt-tron" })), /hidden/);
+  assert.doesNotMatch(tronDetail(railsTable(tronData(0.91), { open: "usdt-tron" })), /^<tr[^>]* hidden>/);
   assert.deepEqual(railNotes(tronData(0.91).rails[0]), []);
 });
 
@@ -428,7 +428,7 @@ test("the row detail has a 90-day strip where days not read look different from 
   assert.equal((d.match(/<span class="sd outage"/g) || []).length, 2);
   assert.match(d, /title="7 Dec 2026: no outage"/);
   assert.match(d, /title="6 Dec 2026: not read"/);
-  assert.match(d, /role="img" aria-label="Last 90 days: 3 read, 2 with an outage, 87 not read"/);
+  assert.match(d, /role="img" aria-label="Outages, last 90 days: 3 read, 2 with an outage, 87 not read"/);
   assert.match(d, /<i class="sd notRead"><\/i>Not read/);
   // each outage once, newest first, with date, start and length
   const list = d.match(/<table class="out-list">[\s\S]*?<\/table>/)[0];
@@ -517,7 +517,7 @@ test("a clean read, no status page and a feed that failed each read differently"
   const never = incHtml({ Base: { page: "https://status.base.org", failed: { day: "2026-12-10", reason: "HTTP 503" } } }, "usdc-base");
   assert.match(never, /Could not be read/);
   assert.doesNotMatch(never, /<table class="out-list inc-list"|No incident listed/);
-  for (const h of [none, failed, never]) assert.doesNotMatch(h, /\bnone\b/i);
+  for (const h of [none, failed, never]) assert.doesNotMatch(h.replace(/preserveAspectRatio="none"/g, ""), /\bnone\b/i);
 });
 
 test("a feed that reaches back only part of the 90 days says so", () => {

@@ -12,7 +12,10 @@
 //   fullPrice (burnPrice rails only, Tron) = { stakedShare, days } or { notMeasured: reason }: the
 //     cost is the full price, paid with no staked or rented energy; stakedShare = the share of
 //     transfers that used staked or rented energy instead (median of the daily shares)
-//   A rail's cost and high fee are the median of its daily figures over the last WINDOW_DAYS days
+//   daily = [{ day, usd } or { day, gap: "notRead" | "tooFew" }], oldest first: the daily median cost
+//     of the HISTORY_DAYS days up to the latest day in the history, for the chart in the row's
+//     detail. A day with no figure is a gap, never a 0. Not on a rail without a reader.
+//   A rail's cost, high fee and new-wallet cost are the median of its daily figures over the last WINDOW_DAYS days
 //   up to the latest day in the history, with the number of days used. Every row is checked
 //   first: one broken row stops the publish, so a broken source cannot publish nonsense.
 //   The output holds totals only.
@@ -68,10 +71,12 @@ export const WINDOW_DAYS = 30;
 export const COST_LINES = { good: 0.01, weak: 1 }; // under $0.01 good, over $1 weak
 export const BAND_LABELS = { good: "Good", middle: "Middle", weak: "Weak" };
 
+export const HISTORY_DAYS = 90; // the daily cost chart
 export const OUTAGE_DAYS = 90;
 // minutes without new blocks in 90 days: 0 good, more than 0 and under 60 middle, 60 or more weak
 export const outageBand = (minutes) => (minutes === 0 ? "good" : minutes < 60 ? "middle" : "weak");
 const r3 = (x) => Math.round(x * 1000) / 1000;
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
 
 function finalOf(chain) {
   const f = FINALITY[chain];
@@ -84,8 +89,9 @@ function outageWindow(rows, from, to) {
   const inWin = rows.filter((r) => r.day >= from && r.day <= to);
   if (!inWin.length) return { minutes: null, count: null, daysRead: 0 };
   const seconds = inWin.reduce((s, r) => s + r.outages.reduce((t, o) => t + o.inDay, 0), 0);
-  // minutes kept precise: the band is set on the exact figure, the page rounds for display
-  return { minutes: r3(seconds / 60), count: new Set(inWin.flatMap((r) => r.outages.map((o) => o.start))).size, daysRead: inWin.length };
+  // minutes kept precise (the outages are in thousandths of a second): the band is set on the
+  // exact figure, so a very short outage is not 0 and 59.9999 minutes are not 60
+  return { minutes: r6(seconds / 60), count: new Set(inWin.flatMap((r) => r.outages.map((o) => o.start))).size, daysRead: inWin.length };
 }
 
 function outagesOf(rows, lastDay) {
@@ -97,7 +103,7 @@ function outagesOf(rows, lastDay) {
   const strip = Array.from({ length: OUTAGE_DAYS }, (_, i) => {
     const day = shift(from90, i), r = byDay.get(day);
     if (!r) return { day, state: "notRead" };
-    const minutes = r3(r.outages.reduce((t, o) => t + o.inDay, 0) / 60);
+    const minutes = r6(r.outages.reduce((t, o) => t + o.inDay, 0) / 60);
     return { day, state: r.outages.length ? "outage" : "clear", minutes };
   });
   const seen = new Map();
@@ -105,7 +111,7 @@ function outagesOf(rows, lastDay) {
   // an outage that started before the window is listed on the window's first day, from 00:00
   const list = [...seen.values()].sort((a, b) => (a.start < b.start ? 1 : -1)).map((o) => {
     const before = o.start.slice(0, 10) < from90;
-    return { day: before ? from90 : o.start.slice(0, 10), start: before ? "before 00:00 UTC" : `${o.start.slice(11, 16)} UTC`, minutes: r3(o.seconds / 60) };
+    return { day: before ? from90 : o.start.slice(0, 10), start: before ? "before 00:00 UTC" : `${o.start.slice(11, 16)} UTC`, minutes: r6(o.seconds / 60) };
   });
   return { days90, days30: outageWindow(rows, from30, lastDay), strip, list };
 }
@@ -160,6 +166,14 @@ function fullPrice(rows) {
   if (measured.length) return { stakedShare: quantile(measured.map((r) => r.stakedShare), 0.5), days: measured.length };
   if (!rows.length) return { notMeasured: `No day read yet in the last ${WINDOW_DAYS} days.` };
   return { notMeasured: "The share of transfers that used staked or rented energy was not measured on the days read." };
+}
+
+function dailyOf(rows, dataDay) {
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+  return Array.from({ length: HISTORY_DAYS }, (_, i) => {
+    const day = shift(dataDay, i - (HISTORY_DAYS - 1)), r = byDay.get(day);
+    return !r ? { day, gap: "notRead" } : r.median === null ? { day, gap: "tooFew" } : { day, usd: Number(r.median.toPrecision(6)) };
+  });
 }
 
 export const NEW_WALLET_NOT_PROVEN = "The method for new wallets on this chain is not proven yet.";
@@ -234,7 +248,7 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
     if (noReader) {
       out.noReader = noReader;
       for (const k of ["cost", "high", "newWallet", "latest"]) out[k] = { notMeasured: "No reader for this rail." };
-    }
+    } else if (dataDay) out.daily = dailyOf(history.filter((r) => r.rail === id), dataDay);
     out.supply = supplyOf({ chain, coin }, supplyHistory, dataDay);
     if (burnPrice) out.fullPrice = fullPrice(rows);
     out.final = finalOf(chain);

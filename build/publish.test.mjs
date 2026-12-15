@@ -68,7 +68,7 @@ test("published data holds totals only: no addresses, no transaction hashes, no 
   const text = JSON.stringify(d) + serializeHistory(mergeDay([], history)) + serializeChainHistory(chainHistory);
   assert.doesNotMatch(text, /0x[0-9a-fA-F]{40}/);
   assert.doesNotMatch(text, /score|21962149/i);
-  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["best", "blockTime", "chain", "coin", "cost", "final", "high", "id", "incidents", "lastDay", "latest", "newWallet", "outages", "supply", "transfers"]);
+  for (const r of d.rails) assert.deepEqual(Object.keys(r).sort(), ["best", "blockTime", "chain", "coin", "cost", "daily", "final", "high", "id", "incidents", "lastDay", "latest", "newWallet", "outages", "supply", "transfers"]);
   // an incidents file with extra fields never passes them to the page
   const inc = buildPageData({ rails: [{ id: "usdc-base", chain: "Base", coin: "USDC" }], history: [], incidents: { Base: { day: "2026-12-09", page: "https://status.base.org", incidents: [{ day: "2026-12-05", title: "a", link: "https://status.base.org/incidents/x", ...leak }], ...leak } }, now: NOW });
   assert.doesNotMatch(JSON.stringify(inc), /0x[0-9a-fA-F]{40}/);

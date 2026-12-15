@@ -52,7 +52,7 @@ export function makeTronReader({ chain, dataset, gasCoin, rails }) {
     newWalletEst: true,
     burnPrice: true,
     rails: rails.map(({ id, coin }) => ({ id, coin })),
-    async readDay({ day, portal, priceOf }) {
+    async readDay({ day, portal, priceOf, samples: perDay }) {
       const trx = await priceOf(gasCoin, day);
       if (!Number.isFinite(trx) || trx <= 0) throw new Error(`${chain}: no usable ${gasCoin} price for ${day} (${trx})`);
       const query = {
@@ -65,7 +65,7 @@ export function makeTronReader({ chain, dataset, gasCoin, rails }) {
       };
       const raw = [];
       // samples are read a few at a time (samples.mjs); a sample with no block (a halt) reads nothing
-      const { first: firstFrom, last: prevFrom, samples } = await readSamples({ portal, dataset, query, starts: sampleStarts(day), seconds: SAMPLE_SECONDS, chain, day });
+      const { first: firstFrom, last: prevFrom, samples } = await readSamples({ portal, dataset, query, starts: sampleStarts(day, { samples: perDay }), seconds: SAMPLE_SECONDS, chain, day });
       for (const blocks of samples) {
         for (const b of blocks) {
           for (const t of b.transactions ?? []) {

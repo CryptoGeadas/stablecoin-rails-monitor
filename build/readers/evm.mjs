@@ -5,8 +5,9 @@
 //   reader.rails  → [{ id, coin }]
 //   reader.measuresNewWallet = true: each transfer carries the new-wallet flag below, and the
 //     daily job keeps the cost to a new wallet (method chosen in the new-wallet check, issue #2)
-//   reader.readDay({ day: "YYYY-MM-DD", portal, priceOf(coinId, day) → USD }) →
+//   reader.readDay({ day: "YYYY-MM-DD", portal, priceOf(coinId, day) → USD, samples? = 24 }) →
 //     { fees: { [railId]: [{ usd, newWallet }] } }
+//   samples: how many samples of the day are read (the backfill reads 8), spread evenly over it.
 //   Any failed read throws: a chain's day is read whole or not at all.
 //
 // How fees are read here: 24 samples of 5 minutes, one starting at each UTC hour. Each sample's
@@ -65,7 +66,7 @@ export function makeEvmReader({ chain, dataset, gasCoin, rails, l1Fee = false, l
     chain,
     rails: rails.map(({ id, coin }) => ({ id, coin })),
     measuresNewWallet: true,
-    async readDay({ day, portal, priceOf }) {
+    async readDay({ day, portal, priceOf, samples: perDay }) {
       const price = await priceOf(gasCoin, day);
       if (!Number.isFinite(price) || price <= 0) throw new Error(`${chain}: no usable ${gasCoin} price for ${day} (${price})`);
 
@@ -73,7 +74,7 @@ export function makeEvmReader({ chain, dataset, gasCoin, rails, l1Fee = false, l
       const raw = Object.fromEntries(rails.map((r) => [r.id, []]));
       let l1FeeSeen = 0n;
       // samples are read a few at a time (samples.mjs); a sample with no block (a halt) reads nothing
-      const { first: firstFrom, last: prevFrom, samples } = await readSamples({ portal, dataset, query, starts: sampleStarts(day), seconds: SAMPLE_SECONDS, chain, day });
+      const { first: firstFrom, last: prevFrom, samples } = await readSamples({ portal, dataset, query, starts: sampleStarts(day, { samples: perDay }), seconds: SAMPLE_SECONDS, chain, day });
       for (const blocks of samples) {
         for (const b of blocks) {
           for (const t of b.transactions ?? []) {

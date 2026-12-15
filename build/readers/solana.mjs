@@ -125,7 +125,7 @@ export function makeSolanaReader({ rails, dataset = "solana-mainnet", gasCoin = 
     chain: "Solana",
     rails: rails.map(({ id, coin }) => ({ id, coin })),
     measuresNewWallet: true,
-    async readDay({ day, portal, priceOf }) {
+    async readDay({ day, portal, priceOf, samples = SAMPLES }) {
       const price = await priceOf(gasCoin, day);
       if (!Number.isFinite(price) || price <= 0) throw new Error(`Solana: no usable SOL price for ${day} (${price})`);
       const start = Date.parse(`${day}T00:00:00Z`) / 1000;
@@ -144,7 +144,7 @@ export function makeSolanaReader({ rails, dataset = "solana-mainnet", gasCoin = 
         instructions: [{ programId: [TOKEN], d1: ["0x0c"], a1: [...byMint.keys()], isCommitted: true, transaction: true, transactionInstructions: true }],
       };
       const fees = Object.fromEntries(rails.map((r) => [r.id, []]));
-      for (const [from, to] of sampleWindows(first, last, { samples: SAMPLES, seconds: SAMPLE_SECONDS })) {
+      for (const [from, to] of sampleWindows(first, last, { samples, seconds: SAMPLE_SECONDS })) {
         for (const b of await portal.stream(dataset, query, from, to, { maxMissingTail: MAX_SKIPPED_SLOTS })) {
           const byTx = new Map();
           for (const i of b.instructions ?? []) {

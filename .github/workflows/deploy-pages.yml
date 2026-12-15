@@ -9,9 +9,9 @@ on:
   workflow_dispatch: {}
   # The daily job pushes data with GITHUB_TOKEN, and GitHub never lets those pushes start
   # other workflows, so the deploy runs off the daily run instead. It runs after a failed
-  # daily run too: the job still commits the chains that did read.
+  # daily run too: the job still commits the chains that did read. The same for the backfill.
   workflow_run:
-    workflows: ["daily-rails"]
+    workflows: ["daily-rails", "backfill"]
     types: [completed]
 
 permissions:

@@ -255,7 +255,7 @@ test("a very large jump the owner accepted is written; without that it is refuse
   assert.match(no.refused[0].reason, /very large jump/);
   const yes = await runDaily({ day: "2026-12-08", readers: [cheap()], rails: RAILS3, ...f, now: NOW, log: quietWarn, acceptJump: ["usdt-ethereum"] });
   assert.deepEqual(yes.refused, []);
-  assert.deepEqual(yes.rows.map((x) => [x.rail, x.median]), [["usdt-ethereum", 0.0003], ["usdc-ethereum", 0.02]]);
+  assert.deepEqual(yes.rows.map((x) => [x.rail, x.median]), [["usdt-ethereum", 0.0003]], "usdc-ethereum has its row from the first run");
 });
 
 test("yesterday is never a gap: a run by hand for an older day, before today's slots, reports none", async (t) => {

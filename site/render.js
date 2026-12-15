@@ -1,6 +1,7 @@
 // Page rendering (pure: data in, HTML text out). app.js puts it on the page; the build's tests
 // import it directly, so every rule here is checked without a browser.
 import { EXAMPLE, monthlyCost, payoutResult } from "./payout.js";
+import { costChart } from "./chart.js";
 
 export const LATE_MS = 36 * 3_600_000; // data is late 36 h after the end of its day
 
@@ -116,7 +117,9 @@ export function railNotes(r) {
   ];
 }
 const notes = (r) => { const n = railNotes(r); return n.length ? `<ul class="notes">${n.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
-const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
+// how many days a 30-day median used
+const medianDays = (x) => (x.days ? `<small class="days">median of ${x.days} day${x.days === 1 ? "" : "s"}</small>` : "");
+const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>${medianDays(high)}`);
 // fee plus the rent for the receiver's new token account; no band (the bands are for the cost)
 const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b>${nw.est ? ` ${EST}` : ""}<small class="days">median of ${nw.days} day${nw.days === 1 ? "" : "s"}</small>`);
 const transfersCell = (n, dataDay, noReader) => (n === null && noReader ? notMeasured("No reader for this rail.") : n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
@@ -154,8 +157,8 @@ const STRIP_WORDS = { clear: "no outage", outage: "outage", notRead: "not read" 
 function outageStrip(o) {
   const read = o.strip.filter((d) => d.state !== "notRead").length, out = o.strip.filter((d) => d.state === "outage").length;
   const cells = o.strip.map((d) => `<span class="sd ${d.state}" title="${esc(longDay(d.day))}: ${d.state === "outage" ? esc(minutesText(d.minutes)) + " without new blocks" : STRIP_WORDS[d.state]}"></span>`).join("");
-  return `<div class="strip-wrap"><p class="strip-h">Last ${o.strip.length} days</p>
-          <div class="strip" role="img" aria-label="Last ${o.strip.length} days: ${read} read, ${out} with an outage, ${o.strip.length - read} not read">${cells}</div>
+  return `<div class="strip-wrap"><p class="strip-h">Outages, last ${o.strip.length} days</p>
+          <div class="strip" role="img" aria-label="Outages, last ${o.strip.length} days: ${read} read, ${out} with an outage, ${o.strip.length - read} not read">${cells}</div>
           <p class="strip-key"><span><i class="sd clear"></i>No outage</span><span><i class="sd outage"></i>Outage</span><span><i class="sd notRead"></i>Not read</span></p></div>`;
 }
 function outageList(o) {
@@ -229,7 +232,7 @@ export function viewSay(data, view = {}) {
 }
 
 const COLS = 9;
-const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd) + (x.est ? ` ${EST}` : ""));
+const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd) + (x.est ? ` ${EST}` : "") + medianDays(x));
 // the monthly cost split between wallets that hold the coin and new wallets
 function monthSplit(r, form) {
   const m = monthlyCost(r, form);
@@ -241,7 +244,8 @@ function monthSplit(r, form) {
           <dt>Your monthly cost${r.fullPrice ? ", full price" : ""}</dt><dd>${money(m.usd)}${est}</dd>`;
 }
 const supplyLine = (r) => `<dt>Supply${r.supply?.day ? ` on ${longDay(r.supply.day)}` : ""}</dt><dd>${supplyCell(r.supply)}</dd>`;
-function detail(r, data, open, form) {
+function detail(r, data, { open: openId, form, figuresOpen }) {
+  const open = openId === r.id;
   // a rail without a reader: the reason once, and its supply, not a list of missing figures
   if (r.noReader) return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}"><p class="final-note">Not measured: ${esc(r.noReader)} It is listed because of its supply.</p><dl>${supplyLine(r)}</dl></td></tr>`;
   const day = r.latest?.day ?? r.lastDay;
@@ -270,11 +274,12 @@ function detail(r, data, open, form) {
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
           ${supplyLine(r)}
           ${speed}
-        </dl>${finalNote}${showsUp}${outages}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}${notes(r)}</td></tr>`;
+        </dl>${finalNote}${showsUp}${open ? costChart(r, { figuresOpen }) : ""}${outages}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}${notes(r)}</td></tr>`;
 }
 
 // view = { sort: "monthly" | "cost" | "high" | "newWallet" | "final" | "outages" | "supply" | "transfers", dir: 1 | -1,
-//   coin: "all" | "USDT" | "USDC", open: railId | null, form: the payout form (payout.js) }
+//   coin: "all" | "USDT" | "USDC", open: railId | null, form: the payout form (payout.js),
+//   figuresOpen: the table under the daily cost chart is open }. The chart is only made for the open row.
 export function railsTable(data, view = {}) {
   const v = { ...DEFAULT_VIEW, ...view };
   const head = (key, label, note = "", cls = "") => {
@@ -296,7 +301,7 @@ export function railsTable(data, view = {}) {
         <td class="q hs">${supplyCell(r.supply)}</td>
         <td class="q r hs">${transfersCell(r.transfers, data.dataDay, r.noReader)}</td>
       </tr>
-      ${detail(r, data, open, v.form)}`;
+      ${detail(r, data, v)}`;
   }).join("");
   return `<table class="rails">
       <caption class="sr-only">Stablecoin rails with your monthly cost for the payouts above, the cost of one transfer, the time until a payment is final, the minutes without new blocks and the supply. Column headers sort the table; a rail's name opens its details.</caption>

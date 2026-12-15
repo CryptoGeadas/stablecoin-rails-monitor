@@ -1,6 +1,7 @@
 // The daily job's core: read one UTC day on every chain and turn it into history rows.
 //   previousDay(now) → "YYYY-MM-DD", the last full UTC day before now
-//   runDay({ day, readers, portal, priceOf, log }) → { rows, failed: [{ chain, reason }] }
+//   runDay({ day, readers, portal, priceOf, samples?, log }) → { rows, failed: [{ chain, reason }] }
+//     samples: fee samples in the day (the backfill reads 8); left out, each reader takes its own 24
 // A reader with measuresNewWallet also gives each row newWallet and newTransfers; a reader with
 // burnPrice (Tron) gives stakedShare.
 // Each chain stands alone: a failed chain gives no rows (its last good days stay in the
@@ -32,12 +33,12 @@ export const supplyPathOf = (historyPath) => join(dirname(historyPath), "supply.
 
 export const previousDay = (now) => new Date(Date.parse(new Date(now).toISOString().slice(0, 10) + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
 
-export async function runDay({ day, readers, portal, priceOf, log = console }) {
+export async function runDay({ day, readers, portal, priceOf, samples, log = console }) {
   const rows = [], failed = [];
   await Promise.all(readers.map(async (reader) => {
     const t0 = Date.now();
     try {
-      const { fees } = await reader.readDay({ day, portal, priceOf });
+      const { fees } = await reader.readDay({ day, portal, priceOf, ...(samples ? { samples } : {}) });
       const chainRows = reader.rails.map(({ id }) => {
         if (!Array.isArray(fees?.[id])) throw new Error(`no transfers returned for ${id}`);
         return { day, rail: id, ...feeStats(fees[id]), ...(reader.measuresNewWallet ? newWalletStats(fees[id]) : {}), ...(reader.burnPrice ? { stakedShare: stakedShare(fees[id]) } : {}) };
@@ -52,6 +53,16 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
   const order = readers.flatMap((r) => r.rails.map((x) => x.id));
   rows.sort((a, b) => order.indexOf(a.rail) - order.indexOf(b.rail));
   return { rows, failed };
+}
+
+// The readers of the rails on the list, as the supply on file gives it; a reader with only some
+// of its rails on the list reads those alone.
+export function listedReaders({ readers, rails, supplyHistory }) {
+  const onList = new Set(railList({ rails, supplyHistory }).map((r) => r.id));
+  return readers.flatMap((r) => {
+    const ids = r.rails.map((x) => x.id).filter((id) => onList.has(id));
+    return !ids.length ? [] : ids.length === r.rails.length ? [r] : [{ ...r, rails: r.rails.filter((x) => ids.includes(x.id)), ...r.only?.(ids) }];
+  });
 }
 
 // The whole daily run on files.
@@ -99,9 +110,11 @@ export async function runDay({ day, readers, portal, priceOf, log = console }) {
 //     Portal (Base's public RPC), so they stop on time like the Portal does.
 //   • acceptJump: rail ids whose very large jump the owner has checked and accepts (a real change
 //     in fees); every other check still applies.
+//   • samples, jumpAround: for the backfill (backfill.mjs). Fewer fee samples in the day, and the
+//     jump check against the days nearest to it on both sides, not only the days before it.
 //   • A day that has not ended yet is refused. A broken history stops the run before any read.
 export const GAP_DAYS = 7;
-export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [], statusPages = {}, fetchImpl, feedWait, incidentsPath = incidentsPathOf(historyPath), cctp = [], net, cctpPath = cctpPathOf(historyPath), supply, supplyPath = supplyPathOf(historyPath), deadline = Infinity }) {
+export async function runDaily({ day, readers, rails, portal, priceOf, historyPath, latestPath, chainsPath = chainsPathOf(historyPath), now = Date.now(), log = console, acceptJump = [], statusPages = {}, fetchImpl, feedWait, incidentsPath = incidentsPathOf(historyPath), cctp = [], net, cctpPath = cctpPathOf(historyPath), supply, supplyPath = supplyPathOf(historyPath), deadline = Infinity, samples, jumpAround = false }) {
   if (cctp.length && !net) throw new Error("the CCTP part needs net (createCctpNet) for Circle's details and the arrival times");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Error(`not a day: "${day}"`);
   if (day > previousDay(now)) throw new Error(`${day} has not ended yet (last full UTC day: ${previousDay(now)})`);
@@ -139,11 +152,8 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
   const needSupply = !!supply && !supplyHistory.some((r) => r.day === day);
   if (needSupply) await supplyPart();
   // the list as the supply on file now gives it
-  const listed = railList({ rails, supplyHistory }), onList = new Set(listed.map((r) => r.id));
-  const active = readers.flatMap((r) => {
-    const ids = r.rails.map((x) => x.id).filter((id) => onList.has(id));
-    return !ids.length ? [] : ids.length === r.rails.length ? [r] : [{ ...r, rails: r.rails.filter((x) => ids.includes(x.id)), ...r.only?.(ids) }];
-  });
+  const listed = railList({ rails, supplyHistory });
+  const active = listedReaders({ readers, rails, supplyHistory });
   const needFees = (r) => r.rails.some(({ id }) => !have.has(id));
   const needSpeed = (r) => typeof r.readSpeed === "function" && !haveChain.has(r.chain);
   const todo = active.filter((r) => needFees(r) || needSpeed(r));
@@ -175,10 +185,12 @@ export async function runDaily({ day, readers, rails, portal, priceOf, historyPa
     log.log(`${SUPPLY_PART}: ${good.length} days new or corrected · ${Math.round((Date.now() - t0) / 1000)} s`);
   }
   async function fees(reader) {
-    const r = await runDay({ day, readers: [reader], portal, priceOf, log });
+    const r = await runDay({ day, readers: [reader], portal, priceOf, samples, log });
     failed.push(...r.failed);
-    const good = r.rows.filter((row) => {
-      const why = checkRow(row, history, { jump: !acceptJump.includes(row.rail) });
+    // a chain is read whole, but a rail that already has its row for the day keeps it: the backfill
+    // reads fewer samples than the run that wrote it
+    const good = r.rows.filter((row) => !have.has(row.rail)).filter((row) => {
+      const why = checkRow(row, history, { jump: !acceptJump.includes(row.rail), around: jumpAround });
       if (why) { refused.push({ rail: row.rail, reason: why }); log.error(`${row.rail}: NOT WRITTEN for ${day}: ${why}`); }
       return !why;
     });

@@ -1,0 +1,90 @@
+name: backfill
+
+# Fills the past days that are missing: 90 days of fees (8 samples a day) and outages, and 7 days of
+# CCTP. Started by hand, one part at a time; each part continues where the last one stopped and
+# says in its summary whether another is needed.
+#   gh workflow run backfill.yml
+# A part never runs at the same time as the daily job. A daily slot that comes during a part
+# waits for it, and build/backfill-queue.mjs makes sure that waiting run is not lost.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How many minutes this part reads (at most 270)."
+        required: false
+        default: "240"
+      accept_jump:
+        description: "Rail ids (comma-separated, for example usdc-base) whose very large fee jump you checked and accept. Empty: none."
+        required: false
+        default: ""
+
+# contents: commit the data; actions: see the daily runs, and start the daily job again if one was lost.
+# The only token is the GITHUB_TOKEN every Action already has.
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  # outside the concurrency group: a job that enters the group cancels the run that waits in it
+  before:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check that no daily run or other part is running or waiting
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node build/backfill-queue.mjs before
+
+  part:
+    needs: before
+    runs-on: ubuntu-latest
+    # the same group as daily.yml: never at the same time
+    concurrency:
+      group: daily
+      cancel-in-progress: false
+    # Reading stops at PART_MINUTES (270 at most), the step at 280 and the job at 290: under 5 hours.
+    timeout-minutes: 290
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run tests
+        id: tests
+        run: npm test
+      - name: Read the missing days, newest first, and send each day to main
+        timeout-minutes: 280
+        env:
+          PART_MINUTES: ${{ inputs.minutes }}
+          ACCEPT_JUMP: ${{ inputs.accept_jump }}
+          SAVE_COMMAND: build/commit-backfill.sh
+        run: node build/run-backfill.mjs
+      - name: Send what is left to main
+        # also after a part that failed or was stopped: the chains already read are kept
+        if: always() && steps.tests.outcome == 'success'
+        run: bash build/commit-backfill.sh
+
+  after:
+    needs: part
+    if: always() && needs.part.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Start the daily job again if a waiting run was lost
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node build/backfill-queue.mjs after

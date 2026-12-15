@@ -1,11 +1,14 @@
 // Data checks (pure). Run on each rail's new day row before it is written to the history.
 //
-//   checkRow(row, history, { jump = true }) → null when the row may be written, else the reason it
+//   checkRow(row, history, { jump = true, around = false }) → null when the row may be written, else the reason it
 //     may not. jump: false skips the jump check only, for a rail whose new fee level the owner
 //     has checked and accepts (the workflow's accept_jump input); without it a real, lasting
 //     change of fees would be refused every day, since refused rows never enter the history.
 //     A refused row is not written: the rail keeps its last good days, shows "Data from [date]",
 //     and the reason goes to the "Daily update problems" issue.
+//
+//     around: true compares the cost with the JUMP_DAYS days nearest to the row on both sides: the
+//     backfill fills past days, newest first, so the days before them are often not read yet.
 //
 // What is refused:
 //   • Empty samples: no transfer at all in the day's samples. Every rail on the page moves
@@ -29,18 +32,19 @@ export const JUMP_DAYS = 7;
 const usdOk = (x, max = MAX_USD) => x === null || x === undefined || (Number.isFinite(x) && x > 0 && x <= max);
 const countOk = (n) => n === null || n === undefined || (Number.isInteger(n) && n >= 0);
 
-export function checkRow(r, history, { jump = true } = {}) {
+export function checkRow(r, history, { jump = true, around = false } = {}) {
   if (!usdOk(r.median) || !usdOk(r.high, MAX_HIGH_USD) || !usdOk(r.newWallet)) return `impossible value: cost ${r.median}, high fee ${r.high}, new-wallet cost ${r.newWallet} (each must be above $0; at most $${MAX_USD}, the high fee $${MAX_HIGH_USD})`;
   if (r.median != null && r.high != null && r.high < r.median) return `impossible value: high fee ${r.high} under the cost ${r.median}`;
   if (!countOk(r.transfers) || r.transfers == null || !countOk(r.newTransfers)) return `impossible value: transfer count ${r.transfers}, new-wallet count ${r.newTransfers}`;
   if (r.stakedShare != null && !(r.stakedShare >= 0 && r.stakedShare <= 1)) return `impossible value: staked or rented share ${r.stakedShare}`;
   if (r.transfers + (r.newTransfers ?? 0) === 0) return "empty samples: no transfer at all in the day's samples";
   if (jump && r.median != null) {
-    const before = history.filter((h) => h.rail === r.rail && h.day < r.day && h.median != null).sort((a, b) => (a.day < b.day ? -1 : 1)).slice(-JUMP_DAYS);
+    const away = (h) => Math.abs(Date.parse(h.day) - Date.parse(r.day));
+    const before = history.filter((h) => h.rail === r.rail && (around ? h.day !== r.day : h.day < r.day) && h.median != null).sort((a, b) => away(a) - away(b)).slice(0, JUMP_DAYS);
     if (before.length >= 3) {
       const usual = quantile(before.map((h) => h.median), 0.5);
       const ratio = r.median / usual;
-      if (ratio > MAX_JUMP || ratio < 1 / MAX_JUMP) return `very large jump: cost ${r.median} against a median of ${usual} over the ${before.length} days before (more than ${MAX_JUMP} times)`;
+      if (ratio > MAX_JUMP || ratio < 1 / MAX_JUMP) return `very large jump: cost ${r.median} against a median of ${usual} over the ${before.length} days ${around ? "nearest to it" : "before"} (more than ${MAX_JUMP} times)`;
     }
   }
   return null;
