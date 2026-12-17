@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17T15:55:22.758Z",
+ "generatedAt": "2026-12-17T16:02:15.769Z",
  "dataDay": "2026-12-16",
  "windowDays": 30,
  "bands": {
@@ -136,7 +136,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 0.0464702
     },
     {
      "day": "2026-10-08",
@@ -444,7 +444,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -530,7 +530,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
@@ -997,7 +998,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 0.0788566
     },
     {
      "day": "2026-10-08",
@@ -1305,7 +1306,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -1391,7 +1392,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
@@ -1858,7 +1860,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 0.00189345
     },
     {
      "day": "2026-10-08",
@@ -2166,7 +2168,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -2252,7 +2254,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
@@ -2721,7 +2724,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 0.00215843
     },
     {
      "day": "2026-10-08",
@@ -3031,7 +3034,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -3117,7 +3120,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
@@ -3603,7 +3607,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 0.000702069
     },
     {
      "day": "2026-10-08",
@@ -3912,7 +3916,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -3998,7 +4002,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
@@ -4492,7 +4497,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 2.26262
     },
     {
      "day": "2026-10-08",
@@ -4804,7 +4809,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -4890,7 +4895,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
@@ -5357,7 +5363,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 0.000592396
     },
     {
      "day": "2026-10-08",
@@ -5665,7 +5671,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -5751,7 +5757,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
@@ -6216,7 +6223,7 @@
     },
     {
      "day": "2026-10-07",
-     "gap": "notRead"
+     "usd": 0.000592396
     },
     {
      "day": "2026-10-08",
@@ -6524,7 +6531,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 70
+     "daysRead": 71
     },
     "days30": {
      "minutes": 0,
@@ -6610,7 +6617,8 @@
      },
      {
       "day": "2026-10-07",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-08",
