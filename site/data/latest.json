@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17T10:03:24.645Z",
+ "generatedAt": "2026-12-17T15:25:18.420Z",
  "dataDay": "2026-12-16",
  "windowDays": 30,
  "bands": {
@@ -2156,7 +2156,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 64
+     "daysRead": 65
     },
     "days30": {
      "minutes": 0,
@@ -2266,7 +2266,8 @@
      },
      {
       "day": "2026-10-13",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-14",
@@ -5634,7 +5635,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 64
+     "daysRead": 65
     },
     "days30": {
      "minutes": 0,
@@ -5744,7 +5745,8 @@
      },
      {
       "day": "2026-10-13",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-14",
@@ -6487,7 +6489,7 @@
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 64
+     "daysRead": 65
     },
     "days30": {
      "minutes": 0,
@@ -6597,7 +6599,8 @@
      },
      {
       "day": "2026-10-13",
-      "state": "notRead"
+      "state": "clear",
+      "minutes": 0
      },
      {
       "day": "2026-10-14",
