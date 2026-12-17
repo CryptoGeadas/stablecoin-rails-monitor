@@ -1,3 +1,11 @@
+{"day":"2026-09-24","rail":"usdc-arbitrum","median":0.0023991664377142115,"high":0.004885311935367355,"transfers":2020,"newWallet":0.003520867030900639,"newTransfers":1831,"stakedShare":null}
+{"day":"2026-09-24","rail":"usdc-base","median":0.0007281074328655643,"high":0.0009935366273008174,"transfers":4550,"newWallet":0.0010486540049062683,"newTransfers":2263,"stakedShare":null}
+{"day":"2026-09-24","rail":"usdc-ethereum","median":0.10675639359742362,"high":0.6015976295726708,"transfers":2672,"newWallet":0.1833330412323454,"newTransfers":1278,"stakedShare":null}
+{"day":"2026-09-24","rail":"usdc-solana","median":0.0011326044087222303,"high":0.01206223695289175,"transfers":1214,"newWallet":0.16914767281621274,"newTransfers":124,"stakedShare":null}
+{"day":"2026-09-24","rail":"usdt-bnb","median":0.0022856971643979707,"high":0.022866205851289668,"transfers":38649,"newWallet":0.00397093999846576,"newTransfers":14870,"stakedShare":null}
+{"day":"2026-09-24","rail":"usdt-ethereum","median":0.13722301061965053,"high":0.6419416488496738,"transfers":5596,"newWallet":0.20721266943791355,"newTransfers":2705,"stakedShare":null}
+{"day":"2026-09-24","rail":"usdt-solana","median":0.0011326044087222303,"high":0.0025013568366630454,"transfers":1246,"newWallet":0.17036748776440658,"newTransfers":24,"stakedShare":null}
+{"day":"2026-09-24","rail":"usdt-tron","median":2.299631180300128,"high":2.299631180300128,"transfers":53908,"newWallet":4.540358395178823,"newTransfers":13400,"stakedShare":0.9242437748856005}
 {"day":"2026-09-25","rail":"usdc-arbitrum","median":0.0023149780260228485,"high":0.002893257229192839,"transfers":2240,"newWallet":0.003632909742126855,"newTransfers":2132,"stakedShare":null}
 {"day":"2026-09-25","rail":"usdc-base","median":0.0006878001359172583,"high":0.0008877301941907183,"transfers":4838,"newWallet":0.0010230824504236266,"newTransfers":3038,"stakedShare":null}
 {"day":"2026-09-25","rail":"usdc-ethereum","median":0.09249908859899005,"high":0.2700311139816272,"transfers":2645,"newWallet":0.15801911189998527,"newTransfers":1319,"stakedShare":null}
