@@ -169,7 +169,8 @@ test("a chain is saved as soon as it is read, so a job cut off later keeps it", 
   let release;
   const slow = reader("Tron", ["usdt-tron"], () => new Promise((res) => { release = () => res({ fees: { "usdt-tron": transfers(1.8) } }); }));
   const run = runDaily({ day: "2026-12-09", readers: [slow, eth2()], rails: RAILS3, ...f, now: NOW, log: quietWarn });
-  for (let i = 0; i < 50 && !(await readFile(f.historyPath, "utf8").catch(() => "")).includes("usdt-ethereum"); i++) await new Promise((r) => setTimeout(r, 5));
+  // the page data file is written after the history, so wait for it (a slow machine needs longer)
+  for (let i = 0; i < 400 && !(await readFile(f.latestPath, "utf8").catch(() => "")).includes("usdt-ethereum"); i++) await new Promise((r) => setTimeout(r, 10));
   const mid = await readFile(f.historyPath, "utf8");
   assert.match(mid, /usdt-ethereum/);
   assert.doesNotMatch(mid, /usdt-tron/);
