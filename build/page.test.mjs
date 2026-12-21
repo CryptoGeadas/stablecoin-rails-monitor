@@ -16,7 +16,7 @@ const railRow = (html, id) => html.match(new RegExp(`<tr data-rail="${id}"[\\s\\
 test("a band has a text label as well as a colour", () => {
   assert.equal(bandChip("good", "Good"), '<span class="bd good">Good</span>');
   const html = railsTable(data([{ day: "2026-12-09", rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 }]));
-  assert.match(html, /\$0\.030<\/b><span class="bd middle">Middle<\/span>/);
+  assert.match(html, /\$0\.030<\/b><button type="button" class="bd middle" data-band="\w+"[^>]*>Middle<\/button>/);
 });
 
 test("a missing value shows Not measured with a reason, never zero or blank", () => {
@@ -58,8 +58,8 @@ test("fees keep enough digits to tell small fees apart", () => {
 test("a price near a band line never shows on the other side of the line", () => {
   for (const [x, band] of [[1.004, "Weak"], [0.00999, "Good"], [1, "Middle"], [0.01, "Middle"]]) {
     const html = railsTable(data([{ day: "2026-12-09", rail: "usdt-ethereum", median: x, high: x * 2, transfers: 400 }]));
-    const shown = Number(html.match(/<b>\$([\d.]+)<\/b><span class="bd \w+">(\w+)/)[1]);
-    const label = html.match(/<span class="bd \w+">(\w+)/)[1];
+    const shown = Number(html.match(/<b>\$([\d.]+)<\/b><button type="button" class="bd \w+"[^>]*>(\w+)/)[1]);
+    const label = html.match(/<button type="button" class="bd \w+"[^>]*>(\w+)/)[1];
     assert.equal(label, band);
     if (band === "Weak") assert.ok(shown > 1, `${shown}`);
     if (band === "Good") assert.ok(shown < 0.01, `${shown}`);
@@ -226,7 +226,7 @@ test("at phone width only rail, monthly cost and time until final stay in the ro
   const row = railRow(html, "usdt-bnb");
   assert.equal((row.match(/<td class="[^"]*\bhs\b/g) || []).length, 6);
   // the cost per transfer and its band show under the monthly cost, at phone width only
-  assert.match(row.match(/<td class="mo">[\s\S]*?<\/td>/)[0], /<span class="ph ce"><small>\$0\.0008 per transfer<\/small><span class="bd good">Good<\/span><span class="tag">Lowest<\/span><\/span>/);
+  assert.match(row.match(/<td class="mo">[\s\S]*?<\/td>/)[0], /<span class="ph ce"><small>\$0\.0008 per transfer<\/small><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><span class="tag">Lowest<\/span><\/span>/);
 });
 
 test("sorting by transfers keeps a rail not read on the last day last, both ways", () => {
@@ -266,7 +266,7 @@ test("Solana rails show cost, band, high fee and the cost to a new wallet; unpro
   const d = buildPageData({ rails, history: [{ day: "2026-12-09", rail: "usdc-solana", median: 0.00048, high: 0.0065, transfers: 3700, newWallet: 0.124, newTransfers: 560 }, { day: "2026-12-09", rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 }], now: NOW });
   const html = railsTable(d);
   const sol = railRow(html, "usdc-solana");
-  assert.match(sol, /\$0\.0005<\/b><span class="bd good">Good<\/span>/);
+  assert.match(sol, /\$0\.0005<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button>/);
   assert.match(sol, /<b>\$0\.0065<\/b>/);
   assert.match(sol, /<b>\$0\.124<\/b><small class="days">median of 1 day<\/small>/);
   assert.match(html, /Cost to a new wallet/);
@@ -295,7 +295,7 @@ const tronDetail = (html) => html.match(/<tr class="detail" id="detail-usdt-tron
 
 test("the Tron row shows Full price and the staked or rented share directly under its monthly cost, in the closed row", () => {
   const cost = tronCost(railsTable(tronData(0.912)));
-  assert.match(tronPer(railsTable(tronData(0.912))), /\$1\.83<\/b><span class="bd weak">Weak<\/span>/);
+  assert.match(tronPer(railsTable(tronData(0.912))), /\$1\.83<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button>/);
   assert.match(cost, /^ class="mo"><span class="ce"><b>\$[\d,.]+<\/b>[^]*?<\/span><small class="fp"><b>Full price<\/b>/, "directly under the monthly cost");
   assert.match(cost, /91% used staked or rented energy/);
   assert.doesNotMatch(railRow(railsTable(tronData(0.9)), "usdt-ethereum"), /Full price/, "only burn-price rails get the note");
@@ -397,8 +397,8 @@ test("the table explains time until final as the time until a payment can no lon
   const html = railsTable(speedData([]));
   assert.match(html.match(/<thead>[\s\S]*?<\/thead>/)[0], /data-sort="final">Time until final<span class="arr"[^>]*>↕<\/span><span class="th-note">until a payment can no longer be reversed<\/span>/);
   const tron = railRow(html, "usdt-tron");
-  assert.match(tron, /<b>57 s<\/b><span class="bd good">Good<\/span><span class="tag">Fastest<\/span><\/span><small class="days">from chain rules<\/small>/);
-  assert.match(railRow(html, "usdc-arbitrum"), /<b>Over 15 min<\/b><span class="bd weak">Weak<\/span>/);
+  assert.match(tron, /<b>57 s<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><span class="tag">Fastest<\/span><\/span><small class="days">from chain rules<\/small>/);
+  assert.match(railRow(html, "usdc-arbitrum"), /<b>Over 15 min<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button>/);
 });
 
 test("with fewer than 90 complete days, the outage cell shows minutes and days read, and no band", () => {
@@ -413,7 +413,7 @@ test("with fewer than 90 complete days, the outage cell shows minutes and days r
 test("with 90 complete days, the outage cell gets its band", () => {
   const all = Array.from({ length: 90 }, (_, i) => crow(shiftDay("2026-12-09", -i), "Tron"));
   const cell = railRow(railsTable(speedData(all)), "usdt-tron");
-  assert.match(cell, /<b>0 min<\/b><span class="bd good">Good<\/span><\/span><small class="days">90 days<\/small>/);
+  assert.match(cell, /<b>0 min<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><\/span><small class="days">90 days<\/small>/);
 });
 
 test("the row detail has a 90-day strip where days not read look different from days without an outage, and lists each outage", () => {
@@ -560,7 +560,7 @@ test("a CCTP line with 9 timed transfers shows Too few transfers to time; one wi
   assert.match(nine, /Too few transfers to time/);
   assert.match(nine, /9 timed transfers in the last 7 days \(1 day read\); 10 needed/);
   const ten = routeRow(ccHtml([ccRow("2026-12-09", "Ethereum", ccLine(10))]), "Ethereum", "Base");
-  assert.match(ten, /<b>30 s<\/b><span class="bd good">Good<\/span>/);
+  assert.match(ten, /<b>30 s<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button>/);
   assert.match(ten, /10 timed transfers in the last 7 days \(1 day read\)/);
 });
 
@@ -572,7 +572,7 @@ test("each route shows fast and standard apart: median with band, 90th percentil
   assert.match(fast, /90th percentile: <span class="nw">25 s<\/span>/);
   assert.match(fast, /Median fee: 0\.010%/);
   assert.match(standard, /class="cl">Standard</);
-  assert.match(standard, /<b>18 min 48 s<\/b><span class="bd weak">Weak<\/span>/);
+  assert.match(standard, /<b>18 min 48 s<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button>/);
   assert.match(standard, /90th percentile: needs 20 timed transfers, 12 so far/);
   assert.match(standard, /Median fee: No fee/);
   assert.match(html, /Sent as fast: 63% of 32 transfers/);

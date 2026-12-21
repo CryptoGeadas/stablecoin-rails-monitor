@@ -63,7 +63,7 @@
 //     shows the same way are a tie. For outages only rails with all 90 days read compete.
 
 import { quantile, MIN_TRANSFERS } from "./fees.mjs";
-import { FINALITY, SHOWS_UP, finalBand, finalText } from "./finality.mjs";
+import { FINALITY, SHOWS_UP, FINAL_LINES, finalBand, finalText } from "./finality.mjs";
 import { checkChainRow, checkCctpRow, checkCapacityRow } from "./checks.mjs";
 import { routeLines, SOURCES, LINE_DAYS, MIN_TIMED, P90_FROM } from "./cctp.mjs";
 import { railList, supplyOf, holdOf, checkSupplyRow, JOIN_USD, EXIT_DAYS } from "./raillist.mjs";
@@ -77,7 +77,25 @@ export const BAND_LABELS = { good: "Good", middle: "Middle", weak: "Weak" };
 export const HISTORY_DAYS = 90; // the daily cost chart
 export const OUTAGE_DAYS = 90;
 // minutes without new blocks in 90 days: 0 good, more than 0 and under 60 middle, 60 or more weak
-export const outageBand = (minutes) => (minutes === 0 ? "good" : minutes < 60 ? "middle" : "weak");
+export const OUTAGE_LINES = { weak: 60 };
+export const outageBand = (minutes) => (minutes === 0 ? "good" : minutes < OUTAGE_LINES.weak ? "middle" : "weak");
+
+// The band lines in words, written from the same values the bands are given by, so the page
+// (main page and methodology) never shows lines that differ from the ones the build uses.
+const dollars = (x) => (Number.isInteger(x) ? `$${x}` : x >= 0.01 ? `$${x.toFixed(2)}` : `$${x}`);
+const duration = (s) => (s % 60 === 0 ? { n: s / 60, unit: "min" } : { n: s, unit: "s" });
+function durationRange(a, b) {
+  const [x, y] = [duration(a), duration(b)];
+  return x.unit === y.unit ? `${x.n} to ${y.n} ${y.unit}` : `${x.n} ${x.unit} to ${y.n} ${y.unit}`;
+}
+const durationText = (s) => { const d = duration(s); return `${d.n} ${d.unit}`; };
+export function bandLines({ cost = COST_LINES, final = FINAL_LINES, outages = OUTAGE_LINES } = {}) {
+  return {
+    cost: { good: `under ${dollars(cost.good)}`, middle: `${dollars(cost.good)} to ${dollars(cost.weak)}`, weak: `over ${dollars(cost.weak)}` },
+    final: { good: `under ${durationText(final.good)}`, middle: durationRange(final.good, final.weak), weak: `over ${durationText(final.weak)}` },
+    outages: { good: "0 minutes", middle: `more than 0 and under ${outages.weak} minutes`, weak: `${outages.weak} minutes or more` },
+  };
+}
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
 
@@ -279,11 +297,7 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
     generatedAt: new Date(now).toISOString(),
     dataDay,
     windowDays: WINDOW_DAYS,
-    bands: {
-      cost: { good: "under $0.01", middle: "$0.01 to $1", weak: "over $1" },
-      final: { good: "under 2 min", middle: "2 to 15 min", weak: "over 15 min" },
-      outages: { good: "0 minutes", middle: "more than 0 and under 60 minutes", weak: "60 minutes or more" },
-    },
+    bands: bandLines(),
     outageDays: OUTAGE_DAYS,
     incidentDays: INCIDENT_DAYS,
     rule: { joinUsd: JOIN_USD, exitDays: EXIT_DAYS },

@@ -93,7 +93,7 @@ test("outage minutes show for 30 and 90 days; the band needs 90 complete days an
     assert.equal(o.days90.daysRead, 90);
     assert.deepEqual([o.days30.minutes, o.days30.daysRead, o.days30.band], [0, 30, undefined]);
     const html = railsTable(d, { open: "usdc-base" });
-    assert.ok(html.includes(`<b>${text}</b><span class="bd ${band}">`), `${sec} s shows as ${text}`);
+    assert.ok(html.includes(`<b>${text}</b><button type="button" class="bd ${band}"`), `${sec} s shows as ${text}`);
     assert.match(html, /Minutes without new blocks, 30 days<\/dt><dd>0 min <small class="days">0 outages · 30 of 30 days read/);
     assert.ok(html.includes(`Minutes without new blocks, 90 days</dt><dd>${text} <small`));
   }

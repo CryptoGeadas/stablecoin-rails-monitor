@@ -67,8 +67,39 @@ export function dataDate(data, now) {
 }
 
 export const notMeasured = (reason) => `<span class="nm-cell"><b>Not measured</b><small>${esc(reason)}</small></span>`;
-// a band always carries its word, so it reads without colour
-export const bandChip = (band, label) => `<span class="bd ${esc(band)}">${esc(label)}</span>`;
+// a band always carries its word, so it reads without colour. In the tables it is a button that
+// shows the lines of its measure (bandTip, in the shared #band-tip box); the lines come from the
+// data file (data.bands), which the build writes from the same values it gives the bands by.
+export const BAND_MEASURES = {
+  cost: { name: "Cost per transfer", lines: "cost" },
+  final: { name: "Time until final", lines: "final" },
+  outages: { name: "Outage minutes in 90 days", lines: "outages" },
+  cctp: { name: "Time of a CCTP transfer", lines: "final", note: "CCTP times use the time-until-final lines." },
+};
+const BAND_ORDER = [["good", "Good"], ["middle", "Middle"], ["weak", "Weak"]];
+export function bandChip(band, label, measure) {
+  if (!measure) return `<span class="bd ${esc(band)}">${esc(label)}</span>`;
+  const name = BAND_MEASURES[measure].name.toLowerCase();
+  return `<button type="button" class="bd ${esc(band)}" data-band="${esc(measure)}" aria-expanded="false" aria-controls="band-tip" aria-label="${esc(label)}: show the band lines for ${esc(name)}">${esc(label)}</button>`;
+}
+// the lines of one measure, with the band of the cell that was opened marked
+export function bandTip(bands, measure, band) {
+  const m = BAND_MEASURES[measure];
+  const lines = bands?.[m.lines];
+  const body = !lines
+    ? `<p class="bt-none">The band lines are not in this data file.</p>`
+    : `<ul>${BAND_ORDER.map(([b, w]) => `<li class="${b}"${b === band ? ' aria-current="true"' : ""}>${bandChip(b, w)}<span>${esc(lines[b])}</span></li>`).join("")}</ul>${m.note ? `<p class="bt-note">${esc(m.note)}</p>` : ""}`;
+  return `<p class="bt-h">${esc(m.name)}</p>${body}<a class="bt-more" href="methodology.html#bands">How the bands work</a>`;
+}
+// all band lines, for the methodology page
+export function bandTable(bands) {
+  const rows = Object.values(BAND_MEASURES).map((m) => {
+    const lines = bands?.[m.lines];
+    const cells = lines ? BAND_ORDER.map(([b]) => `<td>${esc(lines[b])}</td>`).join("") : `<td colspan="3">Not in this data file.</td>`;
+    return `<tr><th scope="row">${esc(m.name)}</th>${cells}</tr>`;
+  }).join("");
+  return `<table class="band-table"><thead><tr><th scope="col">Measure</th>${BAND_ORDER.map(([b, w]) => `<th scope="col">${bandChip(b, w)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+}
 
 // Tron's cost is the full (burn) price; most senders pay less with staked or rented energy.
 // The note sits in the cost cell so it shows with the row closed, on desktop and phone.
@@ -87,7 +118,7 @@ function costCell(r) {
   const { cost } = r;
   if (cost.notMeasured) return notMeasured(cost.notMeasured);
   const full = r.fullPrice ? `<small class="fp"><b>Full price</b></small>` : "";
-  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label)}${tag(r, "cost")}</span>${full}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
+  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label, "cost")}${tag(r, "cost")}</span>${full}<small class="days">median of ${cost.days} day${cost.days === 1 ? "" : "s"}</small>`;
 }
 
 // Your monthly cost (no band). On Tron, "Full price" and the staked or rented share sit directly
@@ -97,7 +128,7 @@ function costCell(r) {
 function monthlyCell(r, form, dataDay) {
   const m = monthlyCost(r, form);
   const fp = r.fullPrice && !r.cost.notMeasured ? fullPriceNote(r.fullPrice) : ""; // no figure, so no "Full price" next to it
-  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${bandChip(r.cost.band, r.cost.label)}${tag(r, "cost")}</span>`;
+  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${bandChip(r.cost.band, r.cost.label, "cost")}${tag(r, "cost")}</span>`;
   const main = !m
     ? `<span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span>`
     : m.notMeasured ? notMeasured(r.noReader ?? m.notMeasured) // why the whole rail is missing comes first
@@ -139,7 +170,7 @@ const plural = (n, w) => `${count(n)} ${w}${n === 1 ? "" : "s"}`;
 function finalCell(r) {
   const f = r.final;
   if (!f || f.notMeasured) return notMeasured(f?.notMeasured ?? "Not in this data file.");
-  return `<span class="ce"><b>${esc(f.text)}</b>${bandChip(f.band, f.label)}${tag(r, "final")}</span><small class="days">from chain rules</small>`;
+  return `<span class="ce"><b>${esc(f.text)}</b>${bandChip(f.band, f.label, "final")}${tag(r, "final")}</span><small class="days">from chain rules</small>`;
 }
 
 // outages over 90 days: the band only with all 90 days read; until then minutes and days read
@@ -148,7 +179,7 @@ function outageCell(r, outageDays = 90) {
   if (!o || o.notMeasured) return notMeasured(o?.notMeasured ?? "Not in this data file.");
   const w = o.days90;
   if (!w.daysRead) return notMeasured("No day read yet.");
-  if (w.band) return `<span class="ce"><b>${minutesText(w.minutes)}</b>${bandChip(w.band, w.label)}${tag(r, "outages")}</span><small class="days">${outageDays} days</small>`;
+  if (w.band) return `<span class="ce"><b>${minutesText(w.minutes)}</b>${bandChip(w.band, w.label, "outages")}${tag(r, "outages")}</span><small class="days">${outageDays} days</small>`;
   return `<b>${minutesText(w.minutes)}</b><small class="days">${w.daysRead} of ${outageDays} days read</small>`;
 }
 const outageLine = (w, days) => (!w.daysRead ? notMeasured(`No day read yet in the last ${days} days.`) : `${minutesText(w.minutes)} <small class="days">${plural(w.count, "outage")} · ${w.daysRead} of ${days} days read</small>`);
@@ -368,7 +399,7 @@ function cctpLine(l, c, name, days) {
   if (l.tooFew) return `${label}<span class="few"><b>Too few transfers to time</b><small>${plural(l.timed, "timed transfer")} ${read}; ${c.minTimed} needed</small></span>`;
   const p90 = l.p90.notMeasured ? `90th percentile: needs ${c.p90From} timed transfers, ${count(l.timed)} so far` : `90th percentile: <span class="nw">${esc(l.p90.text)}</span>`;
   const fee = l.fee.notMeasured ? `Median fee: Not measured. ${esc(l.fee.notMeasured)}` : `Median fee: ${esc(feeText(l.fee.share))}`;
-  return `${label}<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label)}</span><small>${p90}</small><small>${fee}</small><small class="days">${plural(l.timed, "timed transfer")} ${read}</small>`;
+  return `${label}<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label, "cctp")}</span><small>${p90}</small><small>${fee}</small><small class="days">${plural(l.timed, "timed transfer")} ${read}</small>`;
 }
 const fastShareText = (fs) => (fs.notMeasured ? `Sent as fast: Not measured. ${esc(fs.notMeasured)}` : `Sent as fast: ${pct(fs.share)} of ${plural(fs.sent, "transfer")}`);
 // "Delayed: 6 of 50 transfers (12%): fee set too low for a fast transfer"; with more than one reason,

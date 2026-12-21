@@ -3,7 +3,9 @@
 // redraw the table from the same data and put the focus back on the control that was used.
 // The payout form redraws the answer in the top panel and the table on every change. Its values
 // stay in this page: they are never sent, put in the address or saved.
-import { railsTable, cctpSection, dataDate, panelStats, holdText, viewSay, payoutPanel, esc, longDay, DEFAULT_VIEW } from "./render.js";
+// A band (in the rails or the routes) is a button: it shows the lines of its measure in one shared
+// box next to it, and never opens or closes the row it sits in.
+import { railsTable, cctpSection, dataDate, panelStats, holdText, viewSay, payoutPanel, bandTip, esc, longDay, DEFAULT_VIEW } from "./render.js";
 import { EXAMPLE } from "./payout.js";
 import { dayAt, dayText } from "./chart.js";
 
@@ -18,7 +20,50 @@ const newOut = $("#f-new-out");
 const view = { ...DEFAULT_VIEW, form: { ...EXAMPLE } };
 let current = null;
 
+// ── band lines: one box, placed under the band that was used; Escape or a click elsewhere closes it ──
+const tip = $("#band-tip");
+let tipFor = null;
+function closeTip(refocus) {
+  if (!tipFor) return;
+  const was = tipFor;
+  tipFor = null;
+  tip.hidden = true;
+  if (was.isConnected) {
+    was.setAttribute("aria-expanded", "false");
+    was.removeAttribute("aria-describedby");
+    if (refocus) was.focus();
+  }
+}
+function placeTip(b) {
+  const r = b.getBoundingClientRect(), w = tip.offsetWidth, room = document.documentElement.clientWidth;
+  tip.style.left = `${Math.max(8, Math.min(r.left, room - w - 8)) + window.scrollX}px`;
+  tip.style.top = `${r.bottom + 6 + window.scrollY}px`;
+}
+function openTip(b) {
+  closeTip(false);
+  // shown first, then filled: a live region that changes while hidden is not read out
+  tip.hidden = false;
+  tip.innerHTML = bandTip(current?.bands, b.dataset.band, [...b.classList].find((c) => c === "good" || c === "middle" || c === "weak"));
+  placeTip(b);
+  b.setAttribute("aria-expanded", "true");
+  b.setAttribute("aria-describedby", "band-tip");
+  tipFor = b;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-band]");
+  if (b) { if (tipFor === b) closeTip(false); else openTip(b); return; }
+  if (tipFor && !tip.contains(e.target)) closeTip(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && tipFor) closeTip(true);
+  // the box sits at the end of the page: Tab from its open band goes into it, and out of it back to the band's place
+  else if (e.key === "Tab" && !e.shiftKey && tipFor && document.activeElement === tipFor) { e.preventDefault(); tip.querySelector("a")?.focus(); }
+  else if (e.key === "Tab" && tipFor && tip.contains(document.activeElement)) { e.preventDefault(); closeTip(true); }
+});
+window.addEventListener("resize", () => { if (tipFor) placeTip(tipFor); });
+
 function draw(focus) {
+  closeTip(false);
   for (const b of document.querySelectorAll("[data-coin]")) b.setAttribute("aria-pressed", String(b.dataset.coin === view.coin));
   if (!current) return;
   result.innerHTML = payoutPanel(current, view.form);

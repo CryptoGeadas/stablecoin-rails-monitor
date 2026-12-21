@@ -244,7 +244,7 @@ test("from the Portal to the page: both Solana rails show cost, band, high fee a
   for (const [coin, cost, newCost] of [["USDC", "$0.0005", usdOf(5000 + RENT)], ["USDT", "$0.0006", usdOf(6000 + RENT)]]) {
     const row = html.match(new RegExp(`<tr data-rail="${coin.toLowerCase()}-solana"[\\s\\S]*?</tr>`))[0];
     const cells = row.split("<td").slice(2); // after the monthly cost
-    assert.match(cells[0], new RegExp(`<b>\\${cost}</b><span class="bd good">Good</span>`), coin);
+    assert.match(cells[0], new RegExp(`<b>\\${cost}</b><button type="button" class="bd good" data-band="cost"[^>]*>Good</button>`), coin);
     assert.match(cells[1], new RegExp(`<b>\\${cost}</b>`), "high fee");
     assert.match(cells[2], new RegExp(`<b>\\${newCost}</b>`), "new-wallet cost");
   }

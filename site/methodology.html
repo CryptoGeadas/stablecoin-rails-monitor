@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Methodology · Stablecoin Rails Monitor</title>
+  <meta name="description" content="How each number on the Stablecoin Rails Monitor is measured, where it comes from and what is not measured.">
+  <meta name="theme-color" content="#0c110e">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Shared site style, one source of truth on the main site. -->
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-nav="/tools/">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- chrome.js puts the site's shared header and footer in place of these two, at load. -->
+  <header class="site-header" data-shared-chrome>
+    <div class="site-nav-row">
+      <a class="site-logo" href="/">HOME</a>
+      <nav class="site-nav" aria-label="Main"><a href="/tools/" aria-current="page">Tools</a></nav>
+    </div>
+  </header>
+
+  <div class="tool-main">
+    <div class="tool-hero tool-hero-doc">
+      <div class="tool-hero-copy">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">HOME</a><span aria-hidden="true">/</span><a href="/tools/">BUILD LOG</a><span aria-hidden="true">/</span><a href="./">STABLECOIN RAILS MONITOR</a><span aria-hidden="true">/</span><span aria-current="page">METHODOLOGY</span></nav>
+        <div class="tool-kicker"><span>T / 05 · Methodology</span></div>
+        <h1>Methodology</h1>
+        <div class="tool-links">
+          <a class="btn btn-primary btn-sm" href="./">← Back to the monitor</a>
+          <a class="btn btn-sm" href="https://github.com/CryptoGeadas/stablecoin-rails-monitor" rel="noopener" target="_blank">Source ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="doc-layout">
+      <nav class="doc-toc" data-doc-toc aria-label="On this page" hidden></nav>
+      <main class="doc meth" id="main">
+        <p class="hero-sub">How each number is measured, where it comes from and what is not measured. Every number comes from real transfers and blocks, or names its source.</p>
+
+        <section id="terms" aria-labelledby="terms-h">
+          <h2 id="terms-h">Words used on the page</h2>
+          <dl class="terms">
+            <dt>Rail</dt><dd>One coin on one chain, for example USDT on Tron.</dd>
+            <dt>Plain transfer</dt><dd>A direct transfer of the coin from one wallet to another, not part of a swap or another contract call.</dd>
+            <dt>New wallet</dt><dd>A receiving wallet that holds none of the coin before the transfer. Paying it costs more.</dd>
+            <dt>Burn price (Tron)</dt><dd>The cost when the sender has no staked or rented energy and pays all of it in TRX. The page calls it full price.</dd>
+            <dt>Time until final</dt><dd>How long until a payment can no longer be reversed.</dd>
+            <dt>Outage</dt><dd>More than 60 seconds without a new block. On Base: more than 60 seconds of empty blocks.</dd>
+            <dt>Route</dt><dd>USDC moved by Circle's Cross-Chain Transfer Protocol (CCTP) from one chain to another, in one direction.</dd>
+          </dl>
+        </section>
+
+        <section id="rails" aria-labelledby="rails-h">
+          <h2 id="rails-h">Which rails are listed</h2>
+          <p>The list follows one rule and is never picked by hand: every USDT or USDC rail with at least $2 billion of supply, as counted by DefiLlama. A rail leaves after 30 days in a row below $2 billion and keeps its history, so a rail just under the line can still be on the list.</p>
+          <p>The list is worked out once a day from the supply history. A day whose supply could not be read does not count as a day below, and the list then stays as it was. A rail over the line that this page cannot read, or that has no reader yet, stays on the list as Not measured, with the reason.</p>
+        </section>
+
+        <section id="sources" aria-labelledby="sources-h">
+          <h2 id="sources-h">Where each column comes from</h2>
+          <p>All sources are free and need no key. The <a href="./data/latest.json">raw data</a> is the same file the page reads.</p>
+          <h3>Rails table</h3>
+          <div class="src-wrap"><table class="src">
+            <thead><tr><th scope="col">Column</th><th scope="col">What it is</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Rail</th><td>One coin on one chain, listed by the rule above.</td><td>Supply from DefiLlama</td></tr>
+              <tr><th scope="row">Your monthly cost</th><td>Worked out from the payouts you enter and the two costs below.</td><td>Your browser, from the figures on this page</td></tr>
+              <tr><th scope="row">Cost per transfer</th><td>Median fee of one plain transfer to a wallet that already holds the coin, in US dollars. The median of the daily figures over the last 30 days.</td><td>Transfers and fees from the SQD Portal; coin prices from DefiLlama</td></tr>
+              <tr><th scope="row">High fee</th><td>The 90th percentile: 1 in 10 transfers pays more.</td><td>The same transfers, from the SQD Portal</td></tr>
+              <tr><th scope="row">Cost to a new wallet</th><td>The fee of paying a wallet that holds none of the coin yet.</td><td>The SQD Portal; on Arbitrum the L1 part of the gas from a public Arbitrum node</td></tr>
+              <tr><th scope="row">Time until final</th><td>Not measured: it comes from each chain's published rules. Each rail's details link to the source.</td><td>Each chain's own documentation</td></tr>
+              <tr><th scope="row">Outages</th><td>Minutes without new blocks over the last 90 days.</td><td>Blocks from the SQD Portal; Base samples from Base's public node</td></tr>
+              <tr><th scope="row">Supply</th><td>How much of the coin is on the chain, in US dollars, and its 30-day change. The share held by the measured rails is their supply divided by all USDT and USDC on all chains.</td><td>DefiLlama</td></tr>
+              <tr><th scope="row">Transfers measured</th><td>The number of plain transfers in the samples of the last day.</td><td>The SQD Portal</td></tr>
+              <tr><th scope="row">Time between blocks</th><td>In a rail's details: the measured time between blocks over the last 30 days.</td><td>Blocks from the SQD Portal; Base samples from Base's public node</td></tr>
+              <tr><th scope="row">Incidents</th><td>In a rail's details: problems the chain reports itself in the last 90 days.</td><td>Each chain's own official status page</td></tr>
+            </tbody>
+          </table></div>
+          <h3>Moving USDC between chains</h3>
+          <div class="src-wrap"><table class="src">
+            <thead><tr><th scope="col">Figure</th><th scope="col">What it is</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Median time</th><td>From the block that sent the transfer to the block it arrived in, over the last 7 days.</td><td>Sending block from the SQD Portal; arrival transaction from Circle's public API; arrival time from public nodes of each chain</td></tr>
+              <tr><th scope="row">90th percentile</th><td>1 in 10 transfers took longer. Needs 20 timed transfers.</td><td>The same transfers</td></tr>
+              <tr><th scope="row">Median fee</th><td>The median fee Circle took, as a share of the amount.</td><td>Circle's public API</td></tr>
+              <tr><th scope="row">Timed transfers</th><td>How many transfers each figure is based on.</td><td>The same transfers</td></tr>
+              <tr><th scope="row">Sent as fast</th><td>The share of transfers on the route sent as fast transfers.</td><td>Circle's public API</td></tr>
+              <tr><th scope="row">Delayed</th><td>The transfers Circle marks as delayed, with Circle's reason in plain words.</td><td>Circle's public API</td></tr>
+              <tr><th scope="row">Fast capacity</th><td>How much USDC Circle can still send as fast transfers, read once a day.</td><td>Circle's public API</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+
+        <section id="fees" aria-labelledby="fees-h">
+          <h2 id="fees-h">How fees are measured</h2>
+          <p><strong>Samples.</strong> On Ethereum, BNB Chain, Arbitrum and Base: each day, 24 samples of 5 minutes, one at the start of every hour (UTC), found by block time. On Solana: 24 samples of 30 seconds a day. Past days that were filled in later use 8 samples a day instead of 24.</p>
+          <p><strong>Plain transfers only.</strong> Only successful plain transfers count: a direct transfer of the coin from one wallet to another, not part of a swap or another contract call. On Solana a plain transfer may also set its priority fee, add a memo or create the receiver's token account; a transfer that calls any other program, or sends more than one token transfer, is left out.</p>
+          <p><strong>The fee.</strong> The gas used times the gas price, in US dollars at the day's price. On Base it also includes the fee for posting the transfer to Ethereum (the L1 fee). On Solana it is the transaction fee in SOL. On BNB Chain, transfers with a gas price of 0 are paid by a sponsor, not by the sender, so they are left out.</p>
+          <p><strong>Over time.</strong> The cost per transfer, the high fee and the cost to a new wallet are the median of the daily figures over the last 30 days. With fewer days read, the page uses those and says how many. A rail's details show its daily median cost for up to 90 days; a day without a figure is a gap in the line, never a cost of 0. A day with too few transfers shows Not measured.</p>
+        </section>
+
+        <section id="new-wallets" aria-labelledby="new-wallets-h">
+          <h2 id="new-wallets-h">New wallets</h2>
+          <p>Paying a wallet that holds none of the coin uses more gas. On Ethereum, BNB Chain, Arbitrum and Base, a transfer that uses at least 15,000 more gas than the usual transfer (the day's 5th percentile) is counted as going to a new wallet. It is left out of the cost per transfer, and the median fee of these transfers is the cost to a new wallet. On Arbitrum the gas also holds a part for posting to Ethereum that can rise sharply for a short time, so it is taken out before this check. This method was checked against real wallet balances on these four chains: every checked transfer was classed correctly.</p>
+          <p>On Solana it is the fee plus the rent for the receiver's new token account, read from the transaction. A wallet counts as new only if that account is created in the same transaction.</p>
+          <p>On Tron a transfer to a new wallet uses about twice the energy of a usual one (about 130,000 instead of 65,000), so it is counted as new when it uses at least 1.5 times the day's usual energy. Like the Tron cost, it is the full price. This rule has not been checked against wallet balances yet, so the Tron cost to a new wallet shows "est.", and so does any monthly cost that uses it.</p>
+        </section>
+
+        <section id="tron" aria-labelledby="tron-h">
+          <h2 id="tron-h">Tron: full price</h2>
+          <p>The Tron cost is the burn price: what a sender pays with no staked or rented energy, all in TRX. It is the energy of each transfer at that day's burn price, plus bandwidth, at the day's TRX price. Most senders pay less with staked or rented energy. The page shows the share of transfers that did, but not what they paid for it.</p>
+        </section>
+
+        <section id="final" aria-labelledby="final-h">
+          <h2 id="final-h">Time until final</h2>
+          <p>How long until a payment can no longer be reversed. It comes from each chain's published rules, not from a measurement; each rail's details link to the source. On Arbitrum a transfer is final once its batch is posted to Ethereum and that Ethereum block is final, so it takes longer than Ethereum itself. Base works the same way: about 20 minutes. On these two chains a transfer shows up in a block within seconds, so their details also give the measured time between blocks.</p>
+        </section>
+
+        <section id="outages" aria-labelledby="outages-h">
+          <h2 id="outages-h">Outages</h2>
+          <p>On Ethereum, Tron, BNB Chain and Arbitrum every block of the day is read. An outage is more than 60 seconds without a new block. The time between blocks is measured from the same blocks.</p>
+          <p>On Base and Solana, reading every block would take too long, so blocks are sampled and only a stretch that looks wrong is read in full.</p>
+          <ul>
+            <li><strong>Base.</strong> After a halt, Base makes the missed blocks afterwards, with no gap in their times, but they are empty. So on Base an outage is more than 60 seconds of empty blocks (under 200,000 gas). One block every 30 seconds is read from Base's public node, and two or more empty ones in a row are read in full. This method finds the Base halt of 5 August 2025: 36.2 minutes.</li>
+            <li><strong>Solana.</strong> One block is read every 5,000 slots, about every 20 minutes, and a stretch that took more than 40 seconds longer than the ones around it is read in full. This finds the Solana halt of 6 February 2024: 298.3 minutes.</li>
+          </ul>
+          <p>On both, the time between blocks comes from the first and last sampled block of the day. An outage that runs past midnight UTC counts once, with its minutes split between the two days. A day that could not be read in full is shown as not read, never as a day without outages. The outage band only shows once all 90 days are read; until then the cell gives the minutes and the number of days read.</p>
+        </section>
+
+        <section id="incidents" aria-labelledby="incidents-h">
+          <h2 id="incidents-h">Incidents</h2>
+          <p>Some problems do not stop the blocks, for example delayed withdrawals. A rail's details list the incidents its chain reports on its own official status page for the last 90 days, with the date, the title as the chain wrote it and a link to the page. These are read once a day from Base, Solana and Arbitrum. Planned maintenance and incidents only about test networks are left out; on Arbitrum, so are incidents only about Arbitrum Nova, a different chain.</p>
+          <p>Ethereum, Tron and BNB Chain have no official status page, so the page says "No status page found": that is not a clean record. A status page that could not be read says so. Incidents have no band, because each chain decides what it reports.</p>
+        </section>
+
+        <section id="cctp" aria-labelledby="cctp-h">
+          <h2 id="cctp-h">Moving USDC between chains</h2>
+          <p><strong>Which transfers.</strong> Transfers leaving Ethereum, Arbitrum, Base and Solana by CCTP are read from the SQD Portal: the whole day on Ethereum and Arbitrum, 24 windows of 10 minutes a day on Base and 24 windows of 3 minutes a day on Solana, one each hour. Up to 200 transactions a day from each chain are chosen on the 12 routes only, spread over the day (a transaction can hold more than one transfer). Transfers to other chains are counted but not timed.</p>
+          <p><strong>Timing.</strong> Circle's public API gives each transfer's speed, fee and arrival transaction, and the arrival time comes from the destination chain. A line needs 10 timed transfers in the last 7 days, otherwise it says "Too few transfers to time". The 90th percentile needs 20. A transfer that has not arrived, or whose arrival could not be read, is left out, never counted as zero.</p>
+          <p><strong>Delays and capacity.</strong> Delayed transfers are the ones that Circle marks as delayed, out of all transfers it gave details for, with Circle's reason in plain words. A reason this page does not know is shown as Circle gives it. A transfer with a fee too low for fast is sent at the standard speed, so its time is in the standard line. Delay reasons are kept from the first day they were read, so a route can have fewer days of them than of times. The fast capacity is read once a day and shown with the time it was read. Fees have no band.</p>
+        </section>
+
+        <section id="bands" aria-labelledby="bands-h">
+          <h2 id="bands-h">Bands and tags</h2>
+          <p>Cost per transfer, time until final and outage minutes get a band: Good, Middle or Weak, always with the word as well as the colour. The lines are fixed and public, so you can disagree with them and still use the numbers. They are read from the same data file the page uses, which the daily build writes from the values it gives the bands by. On the main page, click or tap a band, or press Enter on it, to see its lines.</p>
+          <div data-bands class="band-wrap"><p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the band lines</p></div>
+          <p>A figure exactly on a cost or time line is Middle. For outages, a figure exactly on the line is Weak. The high fee, the cost to a new wallet, your monthly cost, incidents, supply and CCTP fees have no band.</p>
+          <p><strong>Tags.</strong> The best rail on a measure with bands has a tag: Lowest for the cost per transfer, Fastest for the time until final, Fewest for outage minutes. Rails with the same figure share the tag, and when all rails have the same figure there is no tag. The outage tag only compares rails with all 90 days read. The tags compare all listed rails, also when only one coin is shown.</p>
+          <p><strong>No overall score.</strong> Which rail is best depends on your case, so the page does not add the measures into one number.</p>
+        </section>
+
+        <section id="monthly" aria-labelledby="monthly-h">
+          <h2 id="monthly-h">Your monthly cost</h2>
+          <p>Payouts to wallets that hold the coin times the cost per transfer, plus payouts to new wallets times the cost to a new wallet. A rail with no measured cost to a new wallet has a monthly cost only at 0% new wallets; otherwise it shows Not measured and is left out of the lowest and highest. On Tron it uses the full price. The share of the money sent is the monthly cost divided by payouts times the average payout.</p>
+          <p>What you enter is worked out in your browser only: it is not sent anywhere or saved.</p>
+        </section>
+
+        <section id="not-measured" aria-labelledby="not-measured-h">
+          <h2 id="not-measured-h">What is not measured</h2>
+          <ul>
+            <li>What senders really pay for staked or rented energy on Tron. The Tron cost is the full price, and only the share of transfers using that energy is measured.</li>
+            <li>The time until final: it comes from each chain's published rules.</li>
+            <li>Failed transfers, address freezes and payment volume.</li>
+            <li>Transfers paid by a sponsor on BNB Chain (a gas price of 0): they are left out of the cost.</li>
+            <li>Other coins, such as PYUSD, RLUSD, USDG and EURC.</li>
+            <li>USDT0 and other bridges, and the net flow of USDC into or out of each chain.</li>
+            <li>Fiat on- and off-ramps and exchange rates.</li>
+            <li>Rails this page cannot read, such as USDC on Hyperliquid (a trading venue), and chains with no reader yet. They are listed as Not measured, with the reason.</li>
+            <li>CCTP routes other than the 12 between Ethereum, Arbitrum, Base and Solana, and CCTP transfers that had not arrived or could not be read.</li>
+            <li>Problems a chain does not report on a status page, and incidents on chains without one.</li>
+          </ul>
+          <p>Where a figure could not be read, the page says Not measured, with the reason. It never shows a zero or an empty cell for something unknown.</p>
+        </section>
+
+        <section id="updates" aria-labelledby="updates-h">
+          <h2 id="updates-h">Updates</h2>
+          <p>The data is read once a day for the previous full UTC day, at 03:17 UTC, with a second slot at 11:17 UTC if the first did not finish. Each day's figures are checked before they are written: empty samples, impossible values and very large jumps are refused. A rail whose update failed keeps its last good figures and shows "Data from" with their date. The date at the top of the main page turns amber when the data is late.</p>
+        </section>
+      </main>
+    </div>
+
+    <nav class="tool-nav" aria-label="Other tools">
+      <a href="/tools/">← All tools</a>
+      <span><a href="./">Stablecoin Rails Monitor →</a></span>
+    </nav>
+  </div>
+
+  <footer class="site-footer" data-shared-chrome>
+    <div class="site-footer-bottom">
+      <span class="data-line"><span class="dot" data-tool-dot>●</span> <span data-tool-dataline>Sources: SQD Portal, DefiLlama, Circle, public nodes, status pages · Not financial advice</span></span>
+    </div>
+  </footer>
+
+  <script type="module" src="chrome.js"></script>
+  <script type="module" src="methodology.js"></script>
+</body>
+</html>
