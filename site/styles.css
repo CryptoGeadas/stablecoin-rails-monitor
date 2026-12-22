@@ -233,6 +233,20 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 .cctp .cl { display: none; }
 .cctp .nw, .cctp .ce b { white-space: nowrap; }
 .cctp .few b { font-weight: 500; color: var(--fg-2); }
+/* under the rails: the share of supply and the rails with no reader */
+.unm { margin-top: 12px; max-width: 90ch; color: var(--muted); font-size: 13.5px; }
+.unm p { margin: 0; }
+.unm ul { margin: 8px 0 0; padding-left: 16px; }
+.unm li + li { margin-top: 4px; }
+.unm b { color: var(--fg-2); font-weight: 500; }
+.why { padding: 0; background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* routes open like rails */
+.cctp tbody tr[data-route-row] { cursor: pointer; }
+.cctp tr.detail { background: var(--panel); }
+.cctp tr.detail td { padding: 4px 12px 18px; border-bottom: 1px solid var(--border-strong); }
+.cctp tr.detail dd { text-align: left; font-weight: 400; color: var(--fg-2); }
+.cctp small.dl { color: var(--warn); }
+.cctp tr[hidden] { display: none; }
 .cctp-notes { margin: 14px 0 0; padding-left: 16px; max-width: 90ch; color: var(--muted); font-size: 13px; }
 .cctp-notes li + li { margin-top: 4px; }
 .cctp-notes b { color: var(--fg-2); font-weight: 500; }
@@ -244,13 +258,19 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
   .cctp tbody th { grid-column: 1 / -1; padding: 0 0 8px; border: 0; }
   .cctp td { padding: 0; border: 0; min-width: 0; overflow-wrap: break-word; }
   .cctp td.nm-route { grid-column: 1 / -1; }
+  .cctp tr.detail { display: block; padding: 0 0 14px; }
+  .cctp tr.detail td { display: block; padding: 0; border: 0; }
+  .cctp .rn b { display: inline; }
+  .cctp tr.detail dl { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+  .cctp tr.detail dt { margin-top: 8px; }
+  .cctp tr[hidden] { display: none; }
   .cctp .cl { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
   .cctp .ce b { min-width: 0; width: auto; }
 }
 
 /* the pointer to the methodology page, under the routes */
 .method-note { margin: 56px 0; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13.5px; max-width: 90ch; }
-.method-note a { color: var(--accent); }
+.method-note a, .lede a { color: var(--accent); }
 
 /* methodology page */
 .meth section p, .meth section ul { margin: 0 0 12px; }

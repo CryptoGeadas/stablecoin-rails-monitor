@@ -268,7 +268,7 @@ test("Solana rails show cost, band, high fee and the cost to a new wallet; unpro
   const sol = railRow(html, "usdc-solana");
   assert.match(sol, /\$0\.0005<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button>/);
   assert.match(sol, /<b>\$0\.0065<\/b>/);
-  assert.match(sol, /<b>\$0\.124<\/b><small class="days">median of 1 day<\/small>/);
+  assert.match(sol, /<b>\$0\.124<\/b><small class="days">1 of 30 days<\/small>/);
   assert.match(html, /Cost to a new wallet/);
   const eth = railRow(html, "usdt-ethereum");
   assert.match(eth, /<b>Not measured<\/b><small>The method for new wallets on this chain is not proven yet\.<\/small>/);
@@ -293,22 +293,23 @@ const tronCost = (html) => railRow(html, "usdt-tron").split("<td")[1];
 const tronPer = (html) => railRow(html, "usdt-tron").split("<td")[2];
 const tronDetail = (html) => html.match(/<tr class="detail" id="detail-usdt-tron"[\s\S]*?<\/tr>/)[0];
 
-test("the Tron row shows Full price and the staked or rented share directly under its monthly cost, in the closed row", () => {
+test("the Tron row shows Full price directly under its monthly cost, in the closed row; the staked or rented share is in the opened row", () => {
   const cost = tronCost(railsTable(tronData(0.912)));
   assert.match(tronPer(railsTable(tronData(0.912))), /\$1\.83<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button>/);
-  assert.match(cost, /^ class="mo"><span class="ce"><b>\$[\d,.]+<\/b>[^]*?<\/span><small class="fp"><b>Full price<\/b>/, "directly under the monthly cost");
-  assert.match(cost, /91% used staked or rented energy/);
+  assert.match(cost, /^ class="mo"><span class="ce"><b>\$[\d,.]+<\/b>[^]*?<\/span><small class="fp"><b>Full price<\/b><\/small>/, "directly under the monthly cost");
+  assert.doesNotMatch(cost, /staked or rented/);
+  assert.match(tronDetail(railsTable(tronData(0.912))), /91% of transfers used staked or rented energy/);
   assert.doesNotMatch(railRow(railsTable(tronData(0.9)), "usdt-ethereum"), /Full price/, "only burn-price rails get the note");
 });
 
 test("a share of 0 shows 0%; a share not measured shows Not measured, never 0%", () => {
-  assert.match(tronCost(railsTable(tronData(0))), /0% used staked or rented energy/);
+  assert.match(tronDetail(railsTable(tronData(0))), /0% of transfers used staked or rented energy/);
   const d = tronData(0.9);
   d.rails.find((r) => r.id === "usdt-tron").fullPrice = { notMeasured: "The share was not measured on the days read." };
-  const cost = tronCost(railsTable(d));
-  assert.match(cost, /Full price/);
-  assert.match(cost, /Not measured/);
-  assert.doesNotMatch(cost, /\b0%/);
+  assert.match(tronCost(railsTable(d)), /Full price/);
+  const detail = tronDetail(railsTable(d));
+  assert.match(detail, /was not measured: The share was not measured on the days read\./);
+  assert.doesNotMatch(detail, /\b0%/);
 });
 
 test("the Tron detail, closed at first, says the cost with staked or rented energy is not measured", () => {
@@ -331,12 +332,12 @@ test("a Tron cost that is Not measured shows no Full price label next to it; the
 test("a not-measured reason in the Tron note is escaped", () => {
   const d = tronData(0.9);
   d.rails.find((r) => r.id === "usdt-tron").fullPrice = { notMeasured: "a <b> reason" };
-  assert.match(tronCost(railsTable(d)), /a &lt;b&gt; reason/);
+  assert.match(tronDetail(railsTable(d)), /a &lt;b&gt; reason/);
 });
 
 test("a share near 0 or 100 never shows as 0% or 100%, and the detail gives the days behind the share", () => {
-  assert.match(tronCost(railsTable(tronData(0.004))), /under 1% used staked or rented energy/);
-  assert.match(tronCost(railsTable(tronData(0.996))), /over 99% used staked or rented energy/);
+  assert.match(tronDetail(railsTable(tronData(0.004))), /under 1% of transfers used staked or rented energy/);
+  assert.match(tronDetail(railsTable(tronData(0.996))), /over 99% of transfers used staked or rented energy/);
   assert.match(tronDetail(railsTable(tronData(0.91))), /\(median of 1 day\)/);
 });
 
@@ -393,11 +394,11 @@ const speedData = (chainHistory) => buildPageData({ rails: SPEED, now: NOW, hist
 // a rail's detail row: up to the next rail's row, or the end of the table
 const detailOf = (html, id) => { const rest = html.slice(html.indexOf(`<tr class="detail" id="detail-${id}">`)); const end = rest.indexOf("<tr data-rail="); return end < 0 ? rest : rest.slice(0, end); };
 
-test("the table explains time until final as the time until a payment can no longer be reversed, with the row closed", () => {
+test("the table says once, in the column header, that time until final comes from chain rules", () => {
   const html = railsTable(speedData([]));
-  assert.match(html.match(/<thead>[\s\S]*?<\/thead>/)[0], /data-sort="final">Time until final<span class="arr"[^>]*>↕<\/span><span class="th-note">until a payment can no longer be reversed<\/span>/);
+  assert.match(html.match(/<thead>[\s\S]*?<\/thead>/)[0], /data-sort="final">Time until final<span class="arr"[^>]*>↕<\/span><span class="th-note">from chain rules<\/span>/);
   const tron = railRow(html, "usdt-tron");
-  assert.match(tron, /<b>57 s<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><span class="tag">Fastest<\/span><\/span><small class="days">from chain rules<\/small>/);
+  assert.match(tron, /<b>57 s<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><span class="tag">Fastest<\/span><\/span><\/td>/);
   assert.match(railRow(html, "usdc-arbitrum"), /<b>Over 15 min<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button>/);
 });
 
@@ -413,7 +414,7 @@ test("with fewer than 90 complete days, the outage cell shows minutes and days r
 test("with 90 complete days, the outage cell gets its band", () => {
   const all = Array.from({ length: 90 }, (_, i) => crow(shiftDay("2026-12-09", -i), "Tron"));
   const cell = railRow(railsTable(speedData(all)), "usdt-tron");
-  assert.match(cell, /<b>0 min<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><\/span><small class="days">90 days<\/small>/);
+  assert.match(cell, /<b>0 min<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><\/span><\/td>/, "the 90 days are in the column header");
 });
 
 test("the row detail has a 90-day strip where days not read look different from days without an outage, and lists each outage", () => {
@@ -545,7 +546,7 @@ test("a chain not read yet says so, in the same muted style as no page, never as
 });
 
 // ── CCTP routes, under the rails ──
-import { cctpSection, feeText } from "../site/render.js";
+import { cctpSection, cctpSources, feeText } from "../site/render.js";
 const ccLine = (n, secs = 30, fee = 0.0001) => ({ sent: n, times: Array(n).fill(secs), fees: Array(n).fill(fee) });
 const ccRow = (day, source, fast, standard = ccLine(0)) => {
   const routes = Object.fromEntries(["Ethereum", "Arbitrum", "Base", "Solana"].filter((c) => c !== source).map((to) => [to, { fast: to === "Base" ? fast : ccLine(0), standard: to === "Base" ? standard : ccLine(0) }]));
@@ -553,7 +554,8 @@ const ccRow = (day, source, fast, standard = ccLine(0)) => {
   return { day, source, windows: 1, seconds: 86400, burns: { routes: fast.sent + standard.sent, other: 3 }, chosen: timed, notTimed: { notArrived: 0, notReadable: 0 }, routes };
 };
 const ccHtml = (cctpHistory, day = "2026-12-09") => cctpSection(buildPageData({ rails: [{ id: "usdc-base", chain: "Base", coin: "USDC" }], history: [{ day, rail: "usdc-base", median: 0.0004, high: 0.0007, transfers: 400 }], cctpHistory, now: NOW }));
-const routeRow = (html, from, to) => { const i = html.indexOf(`<b>${from}</b> to <b>${to}</b>`); return html.slice(i, html.indexOf("</tr>", i)); };
+// a route's row and the row with its figures under it
+const routeRow = (html, from, to) => { const i = html.indexOf(`<b>${from}</b> to <b>${to}</b>`); return html.slice(i, html.indexOf("</tr>", html.indexOf("</tr>", i) + 1)); };
 
 test("a CCTP line with 9 timed transfers shows Too few transfers to time; one with 10 shows its median time and band", () => {
   const nine = routeRow(ccHtml([ccRow("2026-12-09", "Ethereum", ccLine(9))]), "Ethereum", "Base");
@@ -569,25 +571,25 @@ test("each route shows fast and standard apart: median with band, 90th percentil
   const [fast, standard] = html.split("<td>").slice(1);
   assert.match(fast, /class="cl">Fast</);
   assert.match(fast, /<b>25 s<\/b>.*Good/);
-  assert.match(fast, /90th percentile: <span class="nw">25 s<\/span>/);
-  assert.match(fast, /Median fee: 0\.010%/);
   assert.match(standard, /class="cl">Standard</);
   assert.match(standard, /<b>18 min 48 s<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button>/);
-  assert.match(standard, /90th percentile: needs 20 timed transfers, 12 so far/);
-  assert.match(standard, /Median fee: No fee/);
-  assert.match(html, /Sent as fast: 63% of 32 transfers/);
+  assert.match(html, /63% sent as fast/);
+  // the opened route
+  assert.match(html, /<dt>Fast<\/dt><dd>90th percentile: 25 s<br>Median fee: 0\.010%<br>20 timed transfers/);
+  assert.match(html, /<dt>Standard<\/dt><dd>90th percentile: needs 20 timed transfers, 12 so far<br>Median fee: No fee<br>12 timed transfers/);
+  assert.match(html, /<dt>Sent as fast<\/dt><dd>63% of 32 transfers<\/dd>/);
 });
 
 test("a CCTP route not read in 7 days says Not measured with a reason, and an old route says how old", () => {
   const html = ccHtml([ccRow("2026-12-07", "Ethereum", ccLine(10))]);
   assert.match(routeRow(html, "Arbitrum", "Base"), /Not measured<\/b><small>No day read yet in the last 7 days/);
   assert.match(routeRow(html, "Ethereum", "Base"), /Data from 7 Dec 2026/);
-  assert.match(html, /From Solana:<\/b> Not measured\. No day read yet/);
+  assert.match(cctpSources(buildPageData({ rails: [], history: [], cctpHistory: [ccRow("2026-12-07", "Ethereum", ccLine(10))], now: NOW })), /From Solana:<\/b> Not measured\. No day read yet/);
 });
 
 test("the CCTP notes say what each source read and how many chosen transfers were not timed", () => {
   const r = ccRow("2026-12-09", "Ethereum", ccLine(10)); r.notTimed = { notArrived: 2, notReadable: 1 }; r.chosen = 13; r.routes.Base.fast.sent = 13; r.burns.routes = 13;
-  const html = ccHtml([r]);
+  const html = cctpSources(buildPageData({ rails: [{ id: "usdc-base", chain: "Base", coin: "USDC" }], history: [], cctpHistory: [r], now: NOW }));
   assert.match(html, /From Ethereum<\/b> \(1 day read, the whole day\): 13 transfers on these routes and 3 to other chains, which are counted but not timed\. Of 13 chosen, 10 were timed; 2 had not arrived and 1 could not be read/);
 });
 
@@ -607,10 +609,12 @@ test("the CCTP table has all 12 routes, the 3 from Solana included", () => {
 
 test("each route says how many transfers were delayed and why, in plain words; an unknown reason is shown as given", () => {
   const withD = (details, delays) => { const r = ccRow("2026-12-09", "Solana", ccLine(10)); r.chosen = r.burns.routes = r.routes.Base.fast.sent = details; r.notTimed.notArrived = details - 10; for (const to of Object.keys(r.routes)) Object.assign(r.routes[to], to === "Base" ? { details, delays } : { details: 0, delays: {} }); return routeRow(ccHtml([r]), "Solana", "Base"); };
-  assert.match(withD(50, { insufficient_fee: 6 }), /Delayed: 6 of 50 transfers \(12%\): fee set too low for a fast transfer</);
-  assert.match(withD(50, { insufficient_fee: 3, "new <reason>": 1 }), /Delayed: 4 of 50 transfers \(8%\): fee set too low for a fast transfer \(3\), Circle's reason "new &lt;reason&gt;" \(1\)</);
-  assert.match(withD(50, {}), /Delayed: 0 of 50 transfers</);
-  assert.match(routeRow(ccHtml([ccRow("2026-12-09", "Solana", ccLine(10))]), "Solana", "Base"), /Delayed: Not measured/);
+  assert.match(withD(50, { insufficient_fee: 6 }), /<dt>Delayed<\/dt><dd>6 of 50 transfers \(12%\): fee set too low for a fast transfer</);
+  assert.match(withD(50, { insufficient_fee: 6 }), /<small class="dl">12% delayed<\/small>/, "on the closed route too");
+  assert.match(withD(50, { insufficient_fee: 3, "new <reason>": 1 }), /<dd>4 of 50 transfers \(8%\): fee set too low for a fast transfer \(3\), Circle's reason "new &lt;reason&gt;" \(1\)</);
+  assert.match(withD(50, {}), /<dt>Delayed<\/dt><dd>0 of 50 transfers</);
+  assert.doesNotMatch(withD(50, {}), /class="dl"/);
+  assert.match(routeRow(ccHtml([ccRow("2026-12-09", "Solana", ccLine(10))]), "Solana", "Base"), /<dt>Delayed<\/dt><dd>Not measured/);
 });
 
 test("the fast capacity shows with the date it was read; one that was not read says so and never shows 0", () => {
@@ -735,8 +739,8 @@ test("supply and its 30-day change show in the row and in the detail, and sort b
   const html = railsTable(sup);
   assert.match(railRow(html, "usdc-arbitrum"), /<b>\$2\.08B<\/b><small[^>]*>−20\.0% in 30 days<\/small>/);
   assert.match(html, /id="detail-usdc-arbitrum"[\s\S]*?Supply on 9 Dec 2026<\/dt><dd><b>\$2\.08B<\/b>[\s\S]*?−20\.0% in 30 days/);
-  assert.deepEqual(order(railsTable(sup, { sort: "supply", dir: -1 })), ["usdt-ethereum", "usdc-hyperliquid", "usdc-arbitrum"]);
-  assert.deepEqual(order(railsTable(sup, { sort: "supply", dir: 1 })), ["usdc-arbitrum", "usdc-hyperliquid", "usdt-ethereum"]);
+  assert.deepEqual(order(railsTable(sup, { sort: "supply", dir: -1 })), ["usdt-ethereum", "usdc-arbitrum"]);
+  assert.deepEqual(order(railsTable(sup, { sort: "supply", dir: 1 })), ["usdc-arbitrum", "usdt-ethereum"]);
 });
 
 test("supply not read shows Not measured with the last figure and its day, never 0", () => {
@@ -752,16 +756,15 @@ test("large amounts: billions and millions, and a figure under $2 billion never 
   assert.equal(bigUsd(420530036), "$421M");
 });
 
-test("a rail without a reader shows Not measured and the reason in its closed row, works with the filter and the form, and stays last", () => {
+test("a rail without a reader is named under the table with its reason, not as a row; the panel still counts it", () => {
   const html = railsTable(sup);
-  assert.deepEqual(order(html), ["usdc-arbitrum", "usdt-ethereum", "usdc-hyperliquid"]);
-  const row = railRow(html, "usdc-hyperliquid");
-  assert.match(row.match(/<td class="mo">[\s\S]*?<\/td>/)[0], /<b>Not measured<\/b><small>Hyperliquid is a trading venue/, "in the cell a phone shows too");
-  assert.doesNotMatch(row, /<td[^>]*>\s*<\/td>/);
+  assert.deepEqual(order(html), ["usdc-arbitrum", "usdt-ethereum"]);
+  assert.match(html, /but not measured: Hyperliquid USDC \(\$5\.60B\)/);
+  assert.match(html, /<li><b>Hyperliquid USDC:<\/b> Hyperliquid is a trading venue/);
   assert.deepEqual(order(railsTable(sup, { coin: "USDT" })), ["usdt-ethereum"]);
   assert.match(payoutPanel(sup), /1 of 3 rails left out/);
   assert.deepEqual(panelStats(sup)[0], ["2 of 3", "rails measured"]);
-  for (const s of Object.keys(SORTS).filter((k) => k !== "supply")) for (const dir of [1, -1]) assert.equal(order(railsTable(sup, { sort: s, dir })).at(-1), "usdc-hyperliquid", s);
+  for (const s of Object.keys(SORTS)) for (const dir of [1, -1]) assert.ok(!order(railsTable(sup, { sort: s, dir })).includes("usdc-hyperliquid"), s);
 });
 
 test("the best rail shows its tag next to the figure; the phone line has it too", () => {
@@ -771,11 +774,13 @@ test("the best rail shows its tag next to the figure; the phone line has it too"
   assert.doesNotMatch(railsTable(sup), /Fewest/);
 });
 
-test("the page states the rule and the share of all USDT and USDC on the measured rails", async () => {
+test("the page links to the rule and states the share of all USDT and USDC on the measured rails", async () => {
   const html = await readFile(new URL("site/index.html", ROOT), "utf8");
-  assert.match(html, /every USDT or USDC rail with at least \$2 billion of supply/i);
-  assert.match(html, /30 days in a row below \$2 billion/);
-  assert.match(html, /data-hold/);
+  assert.match(html, /<a href="methodology\.html#rails">Which rails are listed<\/a>/);
+  const meth = await readFile(new URL("site/methodology.html", ROOT), "utf8");
+  assert.match(meth, /every USDT or USDC rail with at least \$2 billion of supply/i);
+  assert.match(meth, /30 days in a row below \$2 billion/);
+  assert.match(railsTable(sup), /<div class="unm"><p>The 2 measured rails hold 28%/);
   assert.equal(holdText(sup), "The 2 measured rails hold 28% of all USDT and USDC: $67.1B of $241.0B on 9 Dec 2026.");
   assert.match(holdText(supData([])), /Not measured/);
 });

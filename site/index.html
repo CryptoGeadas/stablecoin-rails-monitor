@@ -73,8 +73,7 @@
           <button type="button" data-coin="USDC" aria-pressed="false">USDC</button>
         </div>
       </div>
-      <p class="lede">Your monthly cost is for the payouts in the panel above. Cost per transfer is the median fee of one plain transfer to a wallet that already holds the coin, in US dollars. It is the median of the daily figures over the last 30 days, or of the days read so far. Sort by any column, and open a rail for its details.</p>
-      <p class="lede">Which rails are listed: every USDT or USDC rail with at least $2 billion of supply, as counted by DefiLlama. A rail leaves after 30 days in a row below $2 billion. <span data-hold></span></p>
+      <p class="lede">Fees are 30-day medians in US dollars. Sort by any column and open a rail for its details. <a href="methodology.html#rails">Which rails are listed</a>.</p>
       <p id="rails-say" class="sr-only" aria-live="polite"></p>
       <div id="rails" class="rails-wrap" aria-busy="true">
         <p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the rails</p>
@@ -83,7 +82,7 @@
 
     <section class="sec" aria-labelledby="cctp-h">
       <h2 id="cctp-h">Moving USDC between chains</h2>
-      <p class="lede">Real USDC transfers moved by Circle's Cross-Chain Transfer Protocol (CCTP), between Ethereum, Arbitrum, Base and Solana, over the last 7 days. Fast and standard transfers are on separate lines. The time runs from the block that sent the transfer to the block it arrived in.</p>
+      <p class="lede">Real USDC transfers moved by Circle's CCTP between Ethereum, Arbitrum, Base and Solana, last 7 days. Open a route for its details.</p>
       <div id="cctp" class="cctp-wrap" aria-busy="true">
         <p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the routes</p>
       </div>

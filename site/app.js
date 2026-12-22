@@ -5,7 +5,7 @@
 // stay in this page: they are never sent, put in the address or saved.
 // A band (in the rails or the routes) is a button: it shows the lines of its measure in one shared
 // box next to it, and never opens or closes the row it sits in.
-import { railsTable, cctpSection, dataDate, panelStats, holdText, viewSay, payoutPanel, bandTip, esc, longDay, DEFAULT_VIEW } from "./render.js";
+import { railsTable, cctpSection, dataDate, panelStats, viewSay, payoutPanel, bandTip, esc, longDay, DEFAULT_VIEW } from "./render.js";
 import { EXAMPLE } from "./payout.js";
 import { dayAt, dayText } from "./chart.js";
 
@@ -99,6 +99,9 @@ box.addEventListener("click", (e) => {
     view.sort = b.dataset.sort;
     draw(`[data-sort="${b.dataset.sort}"]`);
     say.textContent = viewSay(current, view);
+  } else if (b && "why" in b.dataset) {
+    view.why = !view.why;
+    draw("[data-why]");
   } else if (b?.dataset.open) {
     view.open = view.open === b.dataset.open ? null : b.dataset.open;
     draw(`[data-open="${CSS.escape(b.dataset.open)}"]`);
@@ -143,6 +146,24 @@ for (const b of document.querySelectorAll("[data-coin]")) {
   });
 }
 
+// a route's name opens its figures; a click anywhere else on its row does too (not on a band or a link)
+const routesOpen = new Set();
+cctpBox?.addEventListener("click", (e) => {
+  const b = e.target.closest("button, a");
+  let i = b?.dataset.route;
+  if (!b) {
+    const row = e.target.closest("tr[data-route-row]");
+    const sel = window.getSelection();
+    if (row && !(sel?.toString() && row.contains(sel.anchorNode))) i = row.dataset.routeRow;
+  }
+  if (i === undefined || !current) return;
+  const n = Number(i);
+  if (routesOpen.has(n)) routesOpen.delete(n); else routesOpen.add(n);
+  closeTip(false);
+  cctpBox.innerHTML = cctpSection(current, routesOpen);
+  cctpBox.querySelector(`[data-route="${n}"]`)?.focus({ preventScroll: true });
+});
+
 function showLoading() {
   result.innerHTML = `<p class="res-wait"><span class="spin" aria-hidden="true"></span>Loading the rails</p>`;
   box.setAttribute("aria-busy", "true");
@@ -172,15 +193,13 @@ function show(data) {
   age.classList.toggle("stale", when.late);
   age.title = when.late ? "The last daily update did not finish on time." : "The UTC day the figures come from.";
   $("[data-stats]").innerHTML = panelStats(data).map(([v, k]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
-  const hold = $("[data-hold]");
-  if (hold) hold.textContent = holdText(data);
 
   current = data;
   draw();
   box.setAttribute("aria-busy", "false");
   // a problem in the routes never hides the rails, which are already drawn
   if (cctpBox) {
-    try { cctpBox.innerHTML = cctpSection(data); } catch (e) { console.error("CCTP routes:", e); cctpBox.innerHTML = `<p class="state state-error"><b>The routes could not be shown.</b></p>`; }
+    try { cctpBox.innerHTML = cctpSection(data, routesOpen); } catch (e) { console.error("CCTP routes:", e); cctpBox.innerHTML = `<p class="state state-error"><b>The routes could not be shown.</b></p>`; }
     cctpBox.setAttribute("aria-busy", "false");
   }
 
