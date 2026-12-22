@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { railsTable, payoutPanel, viewSay, cctpSection, cctpSources, cctpFeeNote } from "../site/render.js";
+import { railsTable, payoutPanel, viewSay, cctpSection, cctpSources, feeRange } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
 const NOW = Date.parse("2026-12-10T03:30:00Z");
@@ -24,14 +24,16 @@ test("a rail without a reader is not a row: one line under the table names it wi
   assert.match(html, /Also over \$2B but not measured: Hyperliquid USDC \(\$5\.60B\)\. <button type="button" class="why" data-why aria-expanded="false" aria-controls="unm-why">Why<\/button>/);
   assert.match(html, /<ul id="unm-why" hidden><li><b>Hyperliquid USDC:<\/b> Hyperliquid is a trading venue/);
   assert.match(railsTable(d, { why: true }), /aria-expanded="true"[^]*<ul id="unm-why">/);
-  // the share of supply on the measured rails is in the same line, so nothing is lost from above the table
-  assert.match(html, /class="unm"><p>The 2 measured rails hold/);
+  // the share of supply on the measured rails is over the supply bar above the table (#26)
+  assert.match(html, /<p class="sb-h">The 2 measured rails hold/);
 });
 
 test("the coin filter applies to the line under the table too", () => {
   const d = withHyperliquid();
-  assert.doesNotMatch(railsTable(d, { coin: "USDT" }), /Hyperliquid/);
-  assert.match(railsTable(d, { coin: "USDC" }), /Hyperliquid USDC/);
+  // the line comes after the table; the supply bar over it keeps every rail and dims the other coin (#26)
+  const under = (v) => railsTable(d, v).split("</table>")[1];
+  assert.doesNotMatch(under({ coin: "USDT" }), /Hyperliquid/);
+  assert.match(under({ coin: "USDC" }), /Hyperliquid USDC/);
   assert.match(viewSay(d, { coin: "all" }), /Showing all 2 rails/);
 });
 
@@ -42,11 +44,12 @@ test("the payout panel still counts every rail on the list, measured or not", ()
   assert.doesNotMatch(html, /the table shows Not measured/);
 });
 
-test("a closed row says a median's days only when they are fewer than the window", () => {
+test("a closed row is one line, without a median's days; the opened row always says them (#26)", () => {
   const full = railsTable(withHyperliquid(30));
   assert.doesNotMatch(full.match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0], /days</);
-  const short = railsTable(withHyperliquid(25)).match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0];
-  assert.equal((short.match(/25 of 30 days/g) || []).length, 2, "cost and high fee");
+  const short = railsTable(withHyperliquid(25), { open: "usdt-ethereum" });
+  assert.doesNotMatch(short.match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0], /of 30 days|median of/);
+  assert.match(short, /Cost per transfer<\/dt><dd>\$0\.030<small class="days">median of 25 days<\/small>/);
   // the opened row always says them
   assert.match(railsTable(withHyperliquid(30), { open: "usdt-ethereum" }), /High fee, 1 in 10 pays more<\/dt><dd>\$0\.090<small class="days">median of 30 days<\/small>/);
 });
@@ -76,38 +79,41 @@ const ccRow = (day, source, fast, standard) => {
 };
 const ccData = () => buildPageData({ rails: [], history: [], cctpHistory: [ccRow("2026-12-09", "Ethereum", line(20, 25, 0.0001), line(20, 1128, 0))], now: NOW });
 
-test("a closed route shows its median times with bands and its fast share; the figures are in its opened row", () => {
+// a route's square in the grid (#26)
+const squareOf = (html, i) => html.match(new RegExp(`<button type="button" class="sq [^"]*" data-route="${i}"[^]*?</button>`))[0];
+
+test("a route's square shows its median times with bands; the figures are under the grid when it is open", () => {
   const d = ccData();
   const i = d.cctp.routes.findIndex((r) => r.from === "Ethereum" && r.to === "Base");
   const html = cctpSection(d);
-  const row = html.match(new RegExp(`<tr data-route-row="${i}"[^]*?</tr>`))[0];
-  assert.match(row, /<button type="button" class="rail-open" data-route="\d+" aria-expanded="false" aria-controls="route-\d+">/);
-  assert.match(row, /<b>25 s<\/b><button type="button" class="bd good"/);
-  assert.match(row, /<b>18 min 48 s<\/b><button type="button" class="bd weak"/);
-  assert.match(row, /\d+% sent as fast/);
-  assert.doesNotMatch(row, /90th percentile|Median fee|timed transfer/);
-  const detail = html.match(new RegExp(`<tr class="detail" id="route-${i}" hidden>[^]*?</tr>`))[0];
+  const sq = squareOf(html, i);
+  assert.match(sq, /aria-expanded="false" aria-controls="route-detail"/);
+  assert.match(sq, /<b class="sq-t">25 s<\/b><span class="bd good">Good<\/span>/);
+  assert.match(sq, /Standard 18 min 48 s <span class="bd weak">Weak<\/span>/);
+  assert.doesNotMatch(sq, /90th percentile|Median fee|timed transfer|sent as fast/);
+  assert.match(html, /<div class="rd" id="route-detail" hidden><\/div>/);
+  const open = cctpSection(d, i);
+  const detail = open.slice(open.indexOf('id="route-detail"'));
   assert.match(detail, /90th percentile: 25 s<br>Median fee: 0\.010%<br>20 timed transfers in the last 7 days \(1 day read\)/);
   assert.match(detail, /<dt>Sent as fast<\/dt><dd>\d+% of \d+ transfers<\/dd>/);
-  assert.match(cctpSection(d, new Set([i])), new RegExp(`<tr class="detail" id="route-${i}"><td`));
 });
 
-test("delays show on a closed route only at 1% or more; the opened route always has them", () => {
+test("delays show in a square only at 1% or more; the open route's figures always have them", () => {
   const d = ccData();
   const i = d.cctp.routes.findIndex((r) => r.from === "Ethereum" && r.to === "Base");
   const r = d.cctp.routes[i];
-  const rowOf = (dd) => cctpSection(dd).match(new RegExp(`<tr data-route-row="${i}"[^]*?</tr>`))[0];
-  if (r.delayed && !r.delayed.notMeasured && r.delayed.share >= 0.01) assert.match(rowOf(d), /<small class="dl">\d+% delayed<\/small>/);
+  if (r.delayed && !r.delayed.notMeasured && r.delayed.share >= 0.01) assert.match(squareOf(cctpSection(d), i), /<small class="dl">\d+% delayed<\/small>/);
   const low = structuredClone(d); low.cctp.routes[i].delayed = { checked: 400, delayed: 1, share: 0.0025, reasons: [{ text: "fee set too low for a fast transfer", count: 1 }] };
-  assert.doesNotMatch(rowOf(low), /delayed/);
-  assert.match(cctpSection(low), /<dt>Delayed<\/dt><dd>1 of 400 transfers \(under 1%\): fee set too low for a fast transfer<\/dd>/);
+  assert.doesNotMatch(squareOf(cctpSection(low), i), /delayed/);
+  assert.match(cctpSection(low, i), /<dt>Delayed<\/dt><dd>1 of 400 transfers \(under 1%\): fee set too low for a fast transfer<\/dd>/);
 });
 
-test("the fee goes in the column header once when every timed line has one", () => {
+test("the fee is said once over the grid when every timed line has one", () => {
   const routes = [{ fast: { fee: { share: 0.0001 } }, standard: { fee: { share: 0 } } }, { fast: { fee: { share: 0.00014 } }, standard: { fee: { share: 0 } } }, { notMeasured: "x" }, { fast: { tooFew: true }, standard: { tooFew: true } }];
-  assert.equal(cctpFeeNote(routes, "fast"), "median time · fee 0.010% to 0.014%");
-  assert.equal(cctpFeeNote(routes, "standard"), "median time · no fee");
-  assert.equal(cctpFeeNote([{ fast: { fee: { notMeasured: "y" } } }], "fast"), "median time", "a fee not measured is not summed up");
+  assert.equal(feeRange(routes, "fast"), "fee 0.010% to 0.014%");
+  assert.equal(feeRange(routes, "standard"), "no fee");
+  assert.equal(feeRange([{ fast: { fee: { notMeasured: "y" } } }], "fast"), null, "a fee not measured is not summed up");
+  assert.match(cctpSection(ccData()), /<p class="cctp-key">Each square is a route: the fast median time, then the standard one\. Fast: fee 0\.010%; standard: no fee\.<\/p>/);
 });
 
 test("the notes on what each chain read are on the methodology page, not under the routes", async () => {

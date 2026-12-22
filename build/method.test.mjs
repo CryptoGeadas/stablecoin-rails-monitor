@@ -55,7 +55,7 @@ test("a band in the tables is a button that names its measure; the shown word st
 test("a CCTP time band opens the time-until-final lines", () => {
   const d = data();
   d.cctp.routes = [{ from: "Ethereum", to: "Base", days: 7, fast: { timed: 12, tooFew: false, median: { text: "10 s", band: "good", label: "Good" }, p90: { notMeasured: true }, fee: { share: 0.0001 } }, standard: { timed: 3, tooFew: true }, fastShare: { share: 0.8, sent: 15 }, delayed: { delayed: 0, checked: 15, reasons: [] } }];
-  assert.match(cctpSection(d), /data-band="cctp"/);
+  assert.match(cctpSection(d, 0), /data-band="cctp"/, "in the open route's figures");
   assert.match(bandTip(d.bands, "cctp", "good"), /under 2 min/);
 });
 
@@ -102,7 +102,7 @@ test("the methodology names the source of every column of both tables", async ()
   const m = await page("methodology.html");
   const sources = m.match(/<section[^>]*id="sources"[\s\S]*?<\/section>/)[0];
   const heads = [...railsTable(data()).matchAll(/<th scope="col"[^>]*>(?:<button[^>]*>)?([^<]+)/g)].map((x) => x[1].trim());
-  assert.equal(heads.length, 9);
+  assert.equal(heads.length, 10);
   for (const h of [...heads, "Median time", "90th percentile", "Median fee", "Sent as fast", "Delayed", "Fast capacity"]) assert.ok(sources.includes(`<th scope="row">${h}</th>`), `no source row for "${h}"`);
   for (const s of ["SQD Portal", "DefiLlama", "Circle", "status page", "documentation"]) assert.ok(sources.includes(s), s);
 });

@@ -25,18 +25,17 @@ test("cost, high fee and new-wallet cost are the 30-day median of the daily valu
   assert.ok(Math.abs(monthlyCost(r, { amount: 100, count: 1000, newPct: 20 }).usd - (800 * 0.02 + 200 * 0.06)) < 1e-9);
 });
 
-test("the page says how many days each 30-day figure used: the closed row when they are fewer than 30, the opened row always", () => {
+test("the page says how many days each 30-day figure used in the opened row; the closed row is one line (#26)", () => {
   const html = (n) => railsTable(page(days(n, (i) => row(i, 0.02, i < 4 ? {} : { newWallet: null }))), { open: "usdc-base" });
   const closed = html(6).match(/<tr data-rail[\s\S]*?<\/tr>/)[0];
-  assert.equal(closed.match(/6 of 30 days/g).length, 2, "cost and high fee");
-  assert.equal(closed.match(/4 of 30 days/g).length, 1, "new-wallet cost");
+  assert.doesNotMatch(closed, /of 30 days|median of/);
   const opened = html(6).match(/<dl>[\s\S]*?<\/dl>/)[0];
   assert.equal(opened.match(/median of 6 days/g).length, 2, "cost and high fee");
   assert.equal(opened.match(/median of 4 days/g).length, 1, "new-wallet cost");
-  // with 30 full days the cost and high fee say nothing (30 days is said once, above the table); the new-wallet cost still has 4
-  const full = html(45).match(/<tr data-rail[\s\S]*?<\/tr>/)[0];
-  assert.deepEqual(full.match(/\d+ of 30 days|median of/g), ["4 of 30 days"]);
-  assert.match(html(45).match(/<dl>[\s\S]*?<\/dl>/)[0], /median of 30 days/);
+  const full = html(45);
+  assert.doesNotMatch(full.match(/<tr data-rail[\s\S]*?<\/tr>/)[0], /of 30 days|median of/);
+  assert.match(full.match(/<dl>[\s\S]*?<\/dl>/)[0], /median of 30 days/);
+  assert.match(full.match(/<dl>[\s\S]*?<\/dl>/)[0], /median of 4 days/, "the new-wallet cost still says its 4 days");
 });
 
 test("the daily cost has one entry for each of the 90 days; a day not read and a day with too few transfers are gaps, never 0", () => {

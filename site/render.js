@@ -31,6 +31,25 @@ const payouts = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 // "est.": a new-wallet cost whose method is not proven yet, and anything using it
 export const EST = `<span class="est" title="Estimate: the method for new wallets on this chain is not proven yet.">est.</span>`;
 
+// ── chain logos ──
+// Local files only, listed here so the page never asks for a file that is not there (a test checks
+// each one exists). Any other chain gets a tile with its first letter.
+export const CHAIN_LOGOS = { Ethereum: "ethereum", Base: "base", Arbitrum: "arbitrum", Solana: "solana" };
+export function chainLogo(chain, cls = "lg") {
+  const f = CHAIN_LOGOS[chain];
+  if (f) return `<span class="${cls}" aria-hidden="true"><img src="assets/logos/chains/${f}.webp" alt="" width="20" height="20"></span>`;
+  return `<span class="${cls} lt" aria-hidden="true">${esc(String(chain ?? "?").charAt(0).toUpperCase())}</span>`;
+}
+// The measured chains as a stack of logos, most supply first, for the side card.
+export function chainStack(data) {
+  const sup = new Map();
+  for (const r of data.rails ?? []) if (!r.noReader) sup.set(r.chain, (sup.get(r.chain) ?? 0) + (r.supply?.usd ?? 0));
+  const chains = [...sup.keys()].sort((a, b) => sup.get(b) - sup.get(a));
+  if (!chains.length) return "";
+  const coins = [...new Set(data.rails.filter((r) => !r.noReader).map((r) => r.coin))];
+  return `<span class="stack" role="img" aria-label="Chains measured: ${esc(chains.join(", "))}">${chains.map((c) => chainLogo(c, "lg sk")).join("")}</span><span class="stack-n">${chains.length} chain${chains.length === 1 ? "" : "s"} · ${esc(coins.join(" and "))}</span>`;
+}
+
 // ── supply, the rail list and best tags ──
 // $90.7B · $2.08B · $421M. A figure under $2 billion, the line for the rail list, never shows as $2.00B.
 export function bigUsd(x) {
@@ -44,10 +63,18 @@ function changeText(c) {
   if (p < 0.05) return `under 0.1% in ${c.days} days`;
   return `${c.share > 0 ? "+" : "−"}${p.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% in ${c.days} days`;
 }
-function supplyCell(s) {
+// the 30-day change on the same line as the supply, in a closed row: "−1.7%", "under 0.1%"
+function changeShort(c) {
+  if (c.notMeasured) return `<small class="days">${c.days ?? 30}-day change Not measured</small>`;
+  const p = Math.abs(c.share) * 100;
+  if (p < 0.05) return `<span class="chg">under 0.1%</span>`;
+  return `<span class="chg">${c.share > 0 ? "+" : "−"}${p.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>`;
+}
+function supplyCell(s, long = false) {
   if (!s) return notMeasured("Not in this data file.");
   if (s.notMeasured) return notMeasured(`${s.notMeasured}${s.last ? ` Last read: ${bigUsd(s.last.usd)} on ${longDay(s.last.day)}.` : ""}`);
-  return `<b>${bigUsd(s.usd)}</b><small class="days">${esc(changeText(s.change))}</small>`;
+  if (long) return `<b>${bigUsd(s.usd)}</b><small class="days">${esc(changeText(s.change))}</small>`;
+  return `<span class="ce"><b>${bigUsd(s.usd)}</b>${changeShort(s.change)}</span>`;
 }
 // How much of all USDT and USDC the measured rails hold, in words (under the rule for the list).
 export function holdText(data) {
@@ -108,20 +135,56 @@ const pct = (x) => (x > 0 && x < 0.005 ? "under 1%" : x < 1 && x >= 0.995 ? "ove
 // note sits in the cost cell, so it shows on a phone too.
 export const oldData = (r, dataDay) => (r.lastDay && dataDay && r.lastDay < dataDay ? `<small class="old">Data from ${longDay(r.lastDay)}</small>` : "");
 
-// A closed row says a median's days only when they differ from the window, which the text above
-// the table says once ("30-day medians"); the opened row always says them.
-const fewerDays = (x, w) => (x.days && x.days !== w ? `<small class="days">${x.days} of ${w} days</small>` : "");
-function costCell(r, w) {
+// A closed row is one line: the number, its band and tag. How many days a median used and the
+// share of the money sent are in the opened row.
+function costCell(r) {
   const { cost } = r;
   if (cost.notMeasured) return notMeasured(cost.notMeasured);
-  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label, "cost")}${tag(r, "cost")}</span>${fewerDays(cost, w)}`;
+  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label, "cost")}${tag(r, "cost")}</span>`;
+}
+
+// The monthly cost bars share one ×10 scale (a log scale): from the power of 10 under the lowest
+// cost to the one over the highest, so $2 and $11,000 both show. A line marks each power of 10.
+export function costScale(values) {
+  const v = values.filter((x) => Number.isFinite(x) && x > 0);
+  if (!v.length) return null;
+  const lo = Math.floor(Math.log10(Math.min(...v)));
+  let hi = Math.ceil(Math.log10(Math.max(...v)));
+  if (hi <= lo) hi = lo + 1;
+  return { lo, hi };
+}
+export const barShare = (x, s) => (x > 0 ? Math.min(1, Math.max(0, (Math.log10(x) - s.lo) / (s.hi - s.lo))) : 0);
+function costBar(m, s) {
+  if (!s) return "";
+  const ticks = Array.from({ length: s.hi - s.lo - 1 }, (_, i) => `<i style="left:${(((i + 1) / (s.hi - s.lo)) * 100).toFixed(2)}%"></i>`).join("");
+  return `<span class="cb${m.est ? " est" : ""}" aria-hidden="true"><span style="width:${Math.max(2, barShare(m.usd, s) * 100).toFixed(1)}%"></span>${ticks}</span>`;
+}
+
+// The last 30 days of the daily cost per transfer as a small line, on the rail's own scale (its
+// low to its high): the shape, not the level. A day without a figure is a gap, never 0.
+export function trendCell(r, w = 30) {
+  const d = Array.isArray(r.daily) ? r.daily.slice(-w) : [];
+  const have = d.filter((x) => !x.gap);
+  if (!have.length) return notMeasured(d.length ? `No day with a cost in the last ${d.length} days.` : "Not in this data file.");
+  const lo = Math.min(...have.map((x) => x.usd)), hi = Math.max(...have.map((x) => x.usd));
+  const at = (i) => `${(d.length === 1 ? 50 : (i / (d.length - 1)) * 100).toFixed(2)} ${(hi === lo ? 50 : 88 - ((d[i].usd - lo) / (hi - lo)) * 76).toFixed(2)}`;
+  let line = "", dots = "", run = [];
+  const end = () => { if (run.length === 1) dots += `M${at(run[0])}h0`; else if (run.length) line += `M${run.map(at).join("L")}`; run = []; };
+  d.forEach((x, i) => { if (x.gap) end(); else run.push(i); });
+  end();
+  const last = d.findLastIndex((x) => !x.gap);
+  const first = have[0], lastDay = have.at(-1), gaps = d.length - have.length;
+  const said = have.length === 1
+    ? `Daily cost per transfer, last ${d.length} days: only ${longDay(first.day)} has a figure, ${usd(first.usd)}.${gaps ? ` ${plural(gaps, "day")} without a figure.` : ""}`
+    : `Daily cost per transfer, last ${d.length} days: ${usd(first.usd)} on ${longDay(first.day)}, ${usd(lastDay.usd)} on ${longDay(lastDay.day)}. Lowest ${usd(lo)}, highest ${usd(hi)}.${gaps ? ` ${plural(gaps, "day")} without a figure.` : ""}`;
+  return `<svg class="tl" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${esc(said)}"><path class="tl-l" d="${line}"/><path class="tl-d" d="${dots}"/><path class="tl-e" d="M${at(last)}h0"/></svg>`;
 }
 
 // Your monthly cost (no band). On Tron, "Full price" and the staked or rented share sit directly
 // under it, with the row closed. At phone width the cost per transfer and its band show under it
 // too (.ph), because that column is hidden there. A rail whose last update failed says how old
 // its data is here, so it shows on a phone as well.
-function monthlyCell(r, form, dataDay) {
+function monthlyCell(r, form, dataDay, scale) {
   const m = monthlyCost(r, form);
   const fp = r.fullPrice && !r.cost.notMeasured ? `<small class="fp"><b>Full price</b></small>` : ""; // no figure, so no "Full price" next to it
   const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${bandChip(r.cost.band, r.cost.label, "cost")}${tag(r, "cost")}</span>`;
@@ -129,8 +192,8 @@ function monthlyCell(r, form, dataDay) {
     ? `<span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span>`
     : m.notMeasured ? notMeasured(r.noReader ?? m.notMeasured) // why the whole rail is missing comes first
       : `<span class="ce"><b>${money(m.usd)}</b>${m.est ? EST : ""}</span>`;
-  const share = m && !m.notMeasured ? `<small>${shareText(m.share)} of the money sent</small>` : "";
-  return `${main}${fp}${share}${per}${oldData(r, dataDay)}`;
+  const bar = m && !m.notMeasured ? costBar(m, scale) : "";
+  return `${main}${fp}${bar}${per}${oldData(r, dataDay)}`;
 }
 
 // Lines for a rail's detail: what its figures mean and what is not measured.
@@ -146,9 +209,9 @@ export function railNotes(r) {
 const notes = (r) => { const n = railNotes(r); return n.length ? `<ul class="notes">${n.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
 // how many days a 30-day median used
 const medianDays = (x) => (x.days ? `<small class="days">median of ${x.days} day${x.days === 1 ? "" : "s"}</small>` : "");
-const highCell = (high, w) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>${fewerDays(high, w)}`);
+const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
 // fee plus the rent for the receiver's new token account; no band (the bands are for the cost)
-const newWalletCell = (nw, w) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b>${nw.est ? ` ${EST}` : ""}${fewerDays(nw, w)}`);
+const newWalletCell = (nw) => (!nw || nw.notMeasured ? notMeasured(nw?.notMeasured ?? "Not in this data file.") : `<b>${usd(nw.usd)}</b>${nw.est ? ` ${EST}` : ""}`);
 const transfersCell = (n, dataDay, noReader) => (n === null && noReader ? notMeasured("No reader for this rail.") : n === null ? notMeasured(dataDay ? `Not read on ${longDay(dataDay)}.` : "No day read yet.") : `${count(n)}`);
 
 // ── speed and outages ──
@@ -258,7 +321,7 @@ export function viewSay(data, view = {}) {
   return `Sorted by ${(SORTS[v.sort] ?? SORTS.cost).name}, ${v.dir === -1 ? "highest" : "lowest"} first. Showing ${showing}.`;
 }
 
-const COLS = 9;
+const COLS = 10;
 const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd) + (x.est ? ` ${EST}` : "") + medianDays(x));
 // the monthly cost split between wallets that hold the coin and new wallets
 function monthSplit(r, form) {
@@ -268,9 +331,10 @@ function monthSplit(r, form) {
   const est = m.est ? ` ${EST}` : "";
   return `<dt>${payouts(m.existing.payouts)} payout${m.existing.payouts === 1 ? "" : "s"} to wallets that hold ${esc(r.coin)}</dt><dd>${money(m.existing.usd)}</dd>
           <dt>${payouts(m.fresh.payouts)} payout${m.fresh.payouts === 1 ? "" : "s"} to new wallets</dt><dd>${money(m.fresh.usd)}${est}</dd>
-          <dt>Your monthly cost${r.fullPrice ? ", full price" : ""}</dt><dd>${money(m.usd)}${est}</dd>`;
+          <dt>Your monthly cost${r.fullPrice ? ", full price" : ""}</dt><dd>${money(m.usd)}${est}</dd>
+          <dt>Share of the money sent</dt><dd>${shareText(m.share)}</dd>`;
 }
-const supplyLine = (r) => `<dt>Supply${r.supply?.day ? ` on ${longDay(r.supply.day)}` : ""}</dt><dd>${supplyCell(r.supply)}</dd>`;
+const supplyLine = (r) => `<dt>Supply${r.supply?.day ? ` on ${longDay(r.supply.day)}` : ""}</dt><dd>${supplyCell(r.supply, true)}</dd>`;
 function detail(r, data, { open: openId, form, figuresOpen }) {
   const open = openId === r.id;
   const day = r.latest?.day ?? r.lastDay;
@@ -312,51 +376,78 @@ export function railsTable(data, view = {}) {
     return `<th scope="col"${cls ? ` class="${cls}"` : ""}${on ? ` aria-sort="${v.dir === -1 ? "descending" : "ascending"}"` : ""}><button type="button" class="th-sort${on ? " on" : ""}" data-sort="${key}">${label}<span class="arr" aria-hidden="true">${arrow}</span>${note ? `<span class="th-note">${note}</span>` : ""}</button></th>`;
   };
   const list = viewRails(data, v);
+  // one scale for every rail on the list, so the bars do not move when the coin filter changes
+  const scale = costScale(data.rails.map((r) => SORTS.monthly.value(r, v.form)));
   const empty = `<tr><td colspan="${COLS}" class="empty">No ${esc(v.coin)} rail is in the data.</td></tr>`;
   const rows = list.map((r) => {
     const open = v.open === r.id;
     return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
-        <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span><span class="chev" aria-hidden="true">›</span></button></th>
-        <td class="mo">${monthlyCell(r, v.form, data.dataDay)}</td>
-        <td class="hs">${costCell(r, data.windowDays)}</td>
-        <td class="q hs">${highCell(r.high, data.windowDays)}</td>
-        <td class="q hs">${newWalletCell(r.newWallet, data.windowDays)}</td>
+        <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn">${chainLogo(r.chain)}<span class="rt"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span></span><span class="chev" aria-hidden="true">›</span></button></th>
+        <td class="mo">${monthlyCell(r, v.form, data.dataDay, scale)}</td>
+        <td class="hs">${costCell(r)}</td>
+        <td class="hs tr">${trendCell(r, data.windowDays)}</td>
+        <td class="q hs r">${highCell(r.high)}</td>
+        <td class="q hs r">${newWalletCell(r.newWallet)}</td>
         <td>${finalCell(r)}</td>
         <td class="q hs">${outageCell(r, data.outageDays)}</td>
-        <td class="q hs">${supplyCell(r.supply)}</td>
-        <td class="q r hs">${transfersCell(r.transfers, data.dataDay, r.noReader)}</td>
+        <td class="q hs r">${supplyCell(r.supply)}</td>
+        <td class="q r hs n">${transfersCell(r.transfers, data.dataDay, r.noReader)}</td>
       </tr>
       ${detail(r, data, v)}`;
   }).join("");
-  return `<table class="rails">
-      <caption class="sr-only">Stablecoin rails with your monthly cost for the payouts above, the cost of one transfer, the time until a payment is final, the minutes without new blocks and the supply. Column headers sort the table; a rail's name opens its details.</caption>
+  return `${supplyBar(data, v)}<table class="rails">
+      <caption class="sr-only">Stablecoin rails with your monthly cost for the payouts above, the cost of one transfer and its trend over the last ${data.windowDays} days, the time until a payment is final, the minutes without new blocks and the supply. Column headers sort the table; a rail's name opens its details.</caption>
       <thead><tr>
         <th scope="col">Rail</th>
-        ${head("monthly", "Your monthly cost", "for the payouts above")}
+        ${head("monthly", "Your monthly cost", "for the payouts above; each bar line is ×10")}
         ${head("cost", "Cost per transfer", "", "hs")}
-        ${head("high", "High fee", "1 in 10 pays more", "hs")}
-        ${head("newWallet", "Cost to a new wallet", "a wallet without the coin yet", "hs")}
+        <th scope="col" class="hs">${data.windowDays}-day trend<span class="th-note">cost per transfer</span></th>
+        ${head("high", "High fee", "1 in 10 pays more", "hs r")}
+        ${head("newWallet", "Cost to a new wallet", "a wallet without the coin yet", "hs r")}
         ${head("final", "Time until final", "from chain rules")}
         ${head("outages", "Outages", `minutes without new blocks, ${data.outageDays ?? 90} days`, "hs")}
-        ${head("supply", "Supply", "with its 30-day change", "hs")}
+        ${head("supply", "Supply", "and its 30-day change", "hs r")}
         ${head("transfers", "Transfers measured", "last day", "hs r")}
       </tr></thead>
       <tbody>${list.length ? rows : empty}</tbody>
     </table>${unmeasuredLine(data, v)}`;
 }
 
-// Under the table: how much of all USDT and USDC the measured rails hold, then the rails on the
-// list that have no reader, by name with their supply. "Why" shows each one's reason.
+// Above the table: all USDT and USDC split by rail. Each rail on the list is a part as wide as its
+// supply, USDT and USDC in their own colour; a rail without a reader is grey; the rest of the supply
+// (other chains) is an outline. A rail whose supply was not read has no part: the rest then says so.
+// The coin filter dims the other coin. The line over the bar is holdText.
+export function supplyBar(data, v = DEFAULT_VIEW) {
+  const h = data.hold;
+  const title = `<p class="sb-h">${esc(holdText(data))}</p>`;
+  if (!h || h.notMeasured || !(h.total > 0)) return `<div class="sb">${title}</div>`;
+  const known = data.rails.filter((r) => r.supply && !r.supply.notMeasured).sort((a, b) => b.supply.usd - a.supply.usd);
+  const unread = data.rails.length - known.length;
+  const rest = Math.max(0, h.total - known.reduce((x, r) => x + r.supply.usd, 0));
+  const part = (cls, amount, name) => {
+    const share = amount / h.total, said = `${name}: ${bigUsd(amount)}, ${pct(share)}`;
+    return `<span class="sb-p ${cls}${share >= 0.07 ? " lb" : ""}${share >= 0.2 ? " lb2" : ""}" style="flex-grow:${(share * 1000).toFixed(2)}" title="${esc(said)}"><span class="sb-n">${esc(name)}</span><span class="sb-v">${bigUsd(amount)}</span></span>`;
+  };
+  const dim = (r) => (COINS.includes(v.coin) && r.coin !== v.coin ? " dim" : "");
+  const restName = unread ? "Other chains and rails not read" : "Other chains";
+  const parts = known.map((r) => part(`${r.noReader ? "nr" : r.coin.toLowerCase()}${dim(r)}`, r.supply.usd, `${r.chain} ${r.coin}`));
+  if (rest > 0) parts.push(part(`rest${COINS.includes(v.coin) ? " dim" : ""}`, rest, restName));
+  const said = known.map((r) => `${r.chain} ${r.coin} ${bigUsd(r.supply.usd)}${r.noReader ? " (not measured)" : ""}`).concat(rest > 0 ? [`${restName.toLowerCase()} ${bigUsd(rest)}`] : []).join(", ");
+  return `<div class="sb">${title}<div class="sb-bar" role="img" aria-label="All USDT and USDC, ${bigUsd(h.total)}, by rail: ${esc(said)}.">${parts.join("")}</div>
+      <p class="sb-key" aria-hidden="true"><span><i class="usdt"></i>USDT</span><span><i class="usdc"></i>USDC</span>${known.some((r) => r.noReader) ? `<span><i class="nr"></i>Not measured</span>` : ""}${rest > 0 ? `<span><i class="rest"></i>${esc(restName)}</span>` : ""}</p></div>`;
+}
+
+// Under the table: the rails on the list that have no reader, by name with their supply. "Why"
+// shows each one's reason. (How much the measured rails hold is over the supply bar.)
 // a round line in billions without decimals: $2B, not $2.00B
 const lineUsd = (x) => (x >= 1e9 && x % 1e8 === 0 ? `$${x / 1e9}B` : bigUsd(x));
 function unmeasuredLine(data, v) {
   const out = data.rails.filter((r) => r.noReader && (!COINS.includes(v.coin) || r.coin === v.coin));
-  const hold = COINS.includes(v.coin) ? "" : `${esc(holdText(data))} `;
-  if (!out.length) return hold ? `<div class="unm"><p>${hold}</p></div>` : "";
+  if (!out.length) return "";
   const line = data.rule?.joinUsd ? `Also over ${lineUsd(data.rule.joinUsd)} but not measured` : "Also on the list but not measured";
   const names = out.map((r) => `${esc(r.chain)} ${esc(r.coin)} (${r.supply && !r.supply.notMeasured ? bigUsd(r.supply.usd) : "supply Not measured"})`).join(", ");
   const why = out.map((r) => `<li><b>${esc(r.chain)} ${esc(r.coin)}:</b> ${esc(r.noReader)}</li>`).join("");
-  return `<div class="unm"><p>${hold}${line}: ${names}. <button type="button" class="why" data-why aria-expanded="${!!v.why}" aria-controls="unm-why">Why</button></p>
+  return `<div class="unm"><p>${line}: ${names}. <button type="button" class="why" data-why aria-expanded="${!!v.why}" aria-controls="unm-why">Why</button></p>
       <ul id="unm-why"${v.why ? "" : " hidden"}>${why}</ul></div>`;
 }
 
@@ -364,18 +455,25 @@ function unmeasuredLine(data, v) {
 // rails, before the form. Rails whose monthly cost is Not measured are left out, and it says how
 // many. A form with a problem shows no amount, only what to enter.
 const railName = (r) => `${r.chain} ${r.coin}`;
-function resultLine(key, x) {
-  if (!x) return `<div class="res-l"><span class="res-k">${key}</span><span class="res-v"><b>Not measured</b></span><small>No rail has a monthly cost for these payouts.</small></div>`;
-  const names = x.rails.map((r) => esc(railName(r))).join(" and ");
-  const full = x.rails.some((r) => r.fullPrice) ? ", full price" : "";
-  return `<div class="res-l"><span class="res-k">${key}</span><span class="res-v"><b>${money(x.cost.usd)}</b>${x.cost.est ? ` ${EST}` : ""} a month</span><span class="res-r">on ${names}${full}</span><small>${shareText(x.cost.share)} of the money sent</small></div>`;
+const resultRails = (x) => `${x.rails.map((r) => esc(railName(r))).join(" and ")}${x.rails.some((r) => r.fullPrice) ? ", full price" : ""}`;
+// the lowest: large, with its rail's logo
+function lowestBlock(x) {
+  const k = `<p class="sum-k">Lowest monthly cost</p>`;
+  if (!x) return `<div class="res-top">${k}<p class="sum-big is-text">Not measured</p><small>No rail has a monthly cost for these payouts.</small></div>`;
+  return `<div class="res-top">${k}<p class="sum-big">${money(x.cost.usd)}${x.cost.est ? EST : ""}<span class="per">a month</span></p>
+          <p class="res-r">${x.rails.map((r) => chainLogo(r.chain, "lg sm")).join("")}<span>on ${resultRails(x)}</span></p><small>${shareText(x.cost.share)} of the money sent</small></div>`;
+}
+// the highest: one line under it
+function highestLine(x) {
+  if (!x) return `<p class="res-hi"><span class="res-k">Highest</span><span><b>Not measured</b> No rail has a monthly cost for these payouts.</span></p>`;
+  return `<p class="res-hi"><span class="res-k">Highest</span><span><b>${money(x.cost.usd)}</b>${x.cost.est ? ` ${EST}` : ""} a month on ${resultRails(x)} <small>${shareText(x.cost.share)} of the money sent</small></span></p>`;
 }
 export function payoutPanel(data, form = EXAMPLE) {
   const res = payoutResult(data.rails, form);
   if (res.problem) return `<p class="res-problem"><b>No amount yet.</b> ${esc(res.problem)}</p>`;
   const sent = `<p class="res-sent">${payouts(form.count)} payout${form.count === 1 ? "" : "s"} of ${money(form.amount)}, ${form.newPct}% to new wallets: ${money(form.count * form.amount)} sent a month.</p>`;
   const left = res.leftOut ? `<p class="res-out">${res.leftOut} of ${res.total} rails left out: a cost they need is not measured.</p>` : "";
-  return `${resultLine("Lowest", res.lowest)}${resultLine("Highest", res.highest)}${left}${sent}`;
+  return `${lowestBlock(res.lowest)}${highestLine(res.highest)}${left}${sent}`;
 }
 
 // The top panel's grid: what the data covers. Dashes only while loading, never zeros.
@@ -393,21 +491,14 @@ export function panelStats(data) {
 }
 
 // ── CCTP: moving USDC between chains (under the rails) ──
-// Each route has a fast and a standard line. A line shows the median time with its band (on the
-// time-until-final lines), the 90th percentile, the median fee and the number of timed transfers;
-// under the minimum it says "Too few transfers to time". On a phone each route is a block with
-// fast and standard side by side (styles.css).
+// Each route has a fast and a standard line. Its square in the grid shows the median times with
+// their bands (on the time-until-final lines); the route's figures, opened under the grid, add the
+// 90th percentile, the median fee and the number of timed transfers. Under the minimum a line says
+// "Too few transfers to time".
 export function feeText(share) {
   if (share === 0) return "No fee";
   const p = share * 100;
   return p < 0.001 ? "under 0.001%" : `${p.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%`;
-}
-// A closed route shows the median time and its band; the 90th percentile, the fee and the timed
-// count are in the opened route (cctpDetail).
-function cctpCell(l, name) {
-  const label = `<span class="cl">${name}</span>`;
-  if (l.tooFew) return `${label}<span class="few"><b>Too few transfers to time</b></span>`;
-  return `${label}<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label, "cctp")}</span>`;
 }
 function cctpFigures(l, c, days) {
   const read = `in the last ${c.days} days (${plural(days, "day")} read)`;
@@ -416,17 +507,16 @@ function cctpFigures(l, c, days) {
   const fee = l.fee.notMeasured ? `Median fee: Not measured. ${esc(l.fee.notMeasured)}` : `Median fee: ${esc(feeText(l.fee.share))}`;
   return `${p90}<br>${fee}<br>${plural(l.timed, "timed transfer")} ${read}`;
 }
-// The fee once in the column header, when every timed line of that speed has one: "fee 0.010% to
-// 0.014%" or "no fee". Otherwise the header says nothing about fees and each opened route has its own.
-export function cctpFeeNote(routes, key) {
+// The fee once over the grid, when every timed line of that speed has one: "fee 0.010% to 0.014%"
+// or "no fee". Otherwise it says nothing about that speed's fee and each route's figures have their own.
+export function feeRange(routes, key) {
   const fees = routes.filter((r) => !r.notMeasured && !r[key].tooFew).map((r) => r[key].fee);
-  if (!fees.length || fees.some((f) => f.notMeasured)) return "median time";
+  if (!fees.length || fees.some((f) => f.notMeasured)) return null;
   const lo = Math.min(...fees.map((f) => f.share)), hi = Math.max(...fees.map((f) => f.share));
-  if (hi === 0) return "median time · no fee";
-  return `median time · fee ${lo === hi ? feeText(lo) : `${feeText(lo)} to ${feeText(hi)}`}`;
+  if (hi === 0) return "no fee";
+  return `fee ${lo === hi ? feeText(lo) : `${feeText(lo)} to ${feeText(hi)}`}`;
 }
 const fastShareText = (fs) => (fs.notMeasured ? `Sent as fast: Not measured. ${esc(fs.notMeasured)}` : `Sent as fast: ${pct(fs.share)} of ${plural(fs.sent, "transfer")}`);
-const fastShareShort = (fs) => (fs.notMeasured ? "Sent as fast: Not measured" : `${pct(fs.share)} sent as fast`);
 // on the closed route only when it matters: 1% or more of the transfers were delayed
 const delayedShort = (d) => (d && !d.notMeasured && d.delayed && d.share >= 0.01 ? `<small class="dl">${pct(d.share)} delayed</small>` : "");
 // "Delayed: 6 of 50 transfers (12%): fee set too low for a fast transfer"; with more than one reason,
@@ -460,28 +550,52 @@ export function cctpSources(data) {
   if (!c?.sources?.length) return `<p>${notMeasured("The data file has no CCTP routes yet.")}</p>`;
   return `<ul class="cctp-notes">${c.sources.map(sourceNote).join("")}</ul>`;
 }
-// open: the indexes of the routes that are open. A route's name opens it, like a rail.
-export function cctpSection(data, open = new Set()) {
-  const c = data.cctp;
-  if (!c) return `<p class="state">${notMeasured("The data file has no CCTP routes yet.")}</p>`;
-  const rows = c.routes.map((r, i) => {
-    const name = `<b>${esc(r.from)}</b> to <b>${esc(r.to)}</b>`;
-    if (r.notMeasured) return `<tr><th scope="row">${name}</th><td class="nm-route" colspan="2">${notMeasured(r.notMeasured)}</td></tr>`;
-    const old = r.lastDay && c.end && r.lastDay < c.end ? `<small class="old">Data from ${longDay(r.lastDay)}</small>` : "";
-    const on = open.has(i);
-    const btn = `<button type="button" class="rail-open" data-route="${i}" aria-expanded="${on}" aria-controls="route-${i}"><span class="rn">${name}</span><span class="chev" aria-hidden="true">›</span></button>`;
-    return `<tr data-route-row="${i}"${on ? ' class="open"' : ""}><th scope="row">${btn}<small>${fastShareShort(r.fastShare)}</small>${delayedShort(r.delayed)}${old}</th><td>${cctpCell(r.fast, "Fast")}</td><td>${cctpCell(r.standard, "Standard")}</td></tr>
-      <tr class="detail" id="route-${i}"${on ? "" : " hidden"}><td colspan="3"><dl>
+// A route's square in the grid: the fast median time with its band (colour and word), then the
+// standard time with its band. The square is a button that opens the route's figures under the grid,
+// so the bands in it are words, not buttons; the figures' bands are buttons.
+function routeSquare(r, i, on, c) {
+  const name = `<span class="sr-only">${esc(r.from)} to ${esc(r.to)}: </span>`;
+  const band = r.notMeasured || r.fast.tooFew ? "none" : r.fast.median.band;
+  const attrs = `type="button" class="sq ${band}${on ? " on" : ""}" data-route="${i}" aria-expanded="${on}" aria-controls="route-detail"`;
+  if (r.notMeasured) return `<button ${attrs}>${name}<b class="sq-t nm">Not measured</b></button>`;
+  const fast = r.fast.tooFew ? `<b class="sq-t few">Too few to time</b>` : `<span class="sq-f"><span class="sr-only">Fast </span><b class="sq-t">${esc(r.fast.median.text)}</b>${bandChip(r.fast.median.band, r.fast.median.label)}</span>`;
+  const std = `<small class="sq-s">Standard ${r.standard.tooFew ? "too few to time" : `${esc(r.standard.median.text)} ${bandChip(r.standard.median.band, r.standard.median.label)}`}</small>`;
+  const old = r.lastDay && c.end && r.lastDay < c.end ? `<small class="old">Data from ${longDay(r.lastDay)}</small>` : "";
+  return `<button ${attrs}>${name}${fast}${std}${delayedShort(r.delayed)}${old}</button>`;
+}
+// The figures of the route that is open, under the grid.
+function routeDetail(r, c) {
+  if (!r) return `<div class="rd" id="route-detail" hidden></div>`;
+  const h = `<p class="rd-h">${chainLogo(r.from, "lg sm")}<b>${esc(r.from)}</b> to ${chainLogo(r.to, "lg sm")}<b>${esc(r.to)}</b></p>`;
+  if (r.notMeasured) return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}${notMeasured(r.notMeasured)}</div>`;
+  const line = (l) => (l.tooFew ? "" : `<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label, "cctp")}</span>`);
+  return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}<dl>
+        <dt>Fast</dt><dd>${line(r.fast)}<small>${cctpFigures(r.fast, c, r.days)}</small></dd>
+        <dt>Standard</dt><dd>${line(r.standard)}<small>${cctpFigures(r.standard, c, r.days)}</small></dd>
         <dt>Sent as fast</dt><dd>${fastShareText(r.fastShare).replace(/^Sent as fast: /, "")}</dd>
         <dt>Delayed</dt><dd>${delayedText(r.delayed).replace(/^Delayed: /, "")}</dd>
-        <dt>Fast</dt><dd>${cctpFigures(r.fast, c, r.days)}</dd>
-        <dt>Standard</dt><dd>${cctpFigures(r.standard, c, r.days)}</dd>
-      </dl></td></tr>`;
-  }).join("");
+      </dl></div>`;
+}
+// The routes as a grid: from-chain down the side, to-chain across the top; a chain to itself is an
+// empty square. open: the index of the route whose figures show under the grid, or null.
+export function cctpSection(data, open = null) {
+  const c = data.cctp;
+  if (!c) return `<p class="state">${notMeasured("The data file has no CCTP routes yet.")}</p>`;
+  const chains = [...new Set(c.routes.flatMap((r) => [r.from, r.to]))];
+  const at = new Map(c.routes.map((r, i) => [`${r.from}\n${r.to}`, i]));
+  const ch = (x) => `<span class="ch">${chainLogo(x, "lg sm")}<span>${esc(x)}</span></span>`;
+  const rows = chains.map((from) => `<tr><th scope="row">${ch(from)}</th>${chains.map((to) => {
+    if (from === to) return `<td class="same"><span class="sr-only">Same chain</span></td>`;
+    const i = at.get(`${from}\n${to}`);
+    return i === undefined ? `<td><span class="sq none"><span class="sr-only">${esc(from)} to ${esc(to)}: </span><b class="sq-t nm">Not measured</b></span></td>` : `<td>${routeSquare(c.routes[i], i, i === open, c)}</td>`;
+  }).join("")}</tr>`).join("");
+  const fees = [["Fast", feeRange(c.routes, "fast")], ["standard", feeRange(c.routes, "standard")]].filter(([, f]) => f).map(([k, f]) => `${k}: ${f}`);
   return `${capacityNote(c.capacity)}
-    <table class="cctp">
-      <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes over the last ${c.days} days: for fast and standard transfers, the median time with its band; for each route, the share sent as fast. A route's name opens its 90th percentiles, fees, timed transfers and delays.</caption>
-      <thead><tr><th scope="col">Route</th><th scope="col">Fast<span class="th-note">${cctpFeeNote(c.routes, "fast")}</span></th><th scope="col">Standard<span class="th-note">${cctpFeeNote(c.routes, "standard")}</span></th></tr></thead>
+    <p class="cctp-key">Each square is a route: the fast median time, then the standard one.${fees.length ? ` ${esc(fees.join("; "))}.` : ""}</p>
+    <div class="grid-wrap"><table class="cctp-grid">
+      <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes over the last ${c.days} days. Rows are the chain it was sent from, columns the chain it went to. Each route gives the median time of fast and standard transfers with its band; a route opens its 90th percentiles, fees, timed transfers, share sent as fast and delays under the table.</caption>
+      <thead><tr><td class="corner"><span aria-hidden="true">to →<br>from ↓</span></td>${chains.map((x) => `<th scope="col">${ch(x)}</th>`).join("")}</tr></thead>
       <tbody>${rows}</tbody>
-    </table>`;
+    </table></div>
+    ${routeDetail(open === null ? null : c.routes[open], c)}`;
 }

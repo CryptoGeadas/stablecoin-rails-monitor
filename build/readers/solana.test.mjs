@@ -243,10 +243,11 @@ test("from the Portal to the page: both Solana rails show cost, band, high fee a
   const html = railsTable(buildPageData({ rails: ALL, history: rows, now: Date.parse("2026-12-10T04:00:00Z") }));
   for (const [coin, cost, newCost] of [["USDC", "$0.0005", usdOf(5000 + RENT)], ["USDT", "$0.0006", usdOf(6000 + RENT)]]) {
     const row = html.match(new RegExp(`<tr data-rail="${coin.toLowerCase()}-solana"[\\s\\S]*?</tr>`))[0];
-    const cells = row.split("<td").slice(2); // after the monthly cost
+    const cells = row.split("<td").slice(2); // after the monthly cost: cost, 30-day trend, high fee, new-wallet cost
     assert.match(cells[0], new RegExp(`<b>\\${cost}</b><button type="button" class="bd good" data-band="cost"[^>]*>Good</button>`), coin);
-    assert.match(cells[1], new RegExp(`<b>\\${cost}</b>`), "high fee");
-    assert.match(cells[2], new RegExp(`<b>\\${newCost}</b>`), "new-wallet cost");
+    assert.match(cells[1], /class="tl"/, "trend");
+    assert.match(cells[2], new RegExp(`<b>\\${cost}</b>`), "high fee");
+    assert.match(cells[3], new RegExp(`<b>\\${newCost}</b>`), "new-wallet cost");
   }
 });
 const usdOf = (lamports) => "$" + ((lamports / 1e9) * SOL).toFixed(3);
