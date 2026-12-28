@@ -1,12 +1,13 @@
 // Issue #26: a more visual page. Logos, one-line rows, a monthly cost bar on a ×10 scale, a 30-day
 // trend line, the supply bar over the table, the lowest cost large in the side card and the CCTP
 // routes as a grid. Unknown stays unknown in each of them.
+// Issue #28: a logo for every chain and for the USDT and USDC coins, as local files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { access } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import {
-  CHAIN_LOGOS, chainLogo, chainStack, costScale, barShare, trendCell, supplyBar, railsTable, payoutPanel, cctpSection,
+  CHAIN_LOGOS, COIN_LOGOS, chainLogo, coinLogo, chainStack, costScale, barShare, trendCell, supplyBar, railsTable, payoutPanel, cctpSection,
 } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
@@ -27,10 +28,27 @@ const NO_NEW = { amount: 200, count: 5000, newPct: 0 }; // the fixture has no ne
 const data = (days = 30, opts = {}) => buildPageData({ rails: RAILS, history: history(days, opts.skip), supplyHistory: opts.supply === false ? [] : [supplyRow("2026-12-09")], now: NOW, ...opts.extra });
 
 // ── logos ──
-test("every logo the page uses is a file on disk; any other chain gets a lettered tile", async () => {
-  for (const f of Object.values(CHAIN_LOGOS)) await access(fileURLToPath(new URL(`../site/assets/logos/chains/${f}.webp`, import.meta.url)));
+// A logo file is a real WebP image, 48 by 48 pixels and small (the page loads every one of them).
+async function webp48(path) {
+  const b = await readFile(fileURLToPath(new URL(path, import.meta.url)));
+  assert.equal(b.toString("latin1", 0, 4), "RIFF", path);
+  assert.equal(b.toString("latin1", 8, 12), "WEBP", path);
+  assert.ok(b.length < 8192, `${path} is ${b.length} bytes`);
+  const kind = b.toString("latin1", 12, 16);
+  let w, h;
+  if (kind === "VP8L") { const v = b.readUInt32LE(21); w = (v & 0x3fff) + 1; h = ((v >> 14) & 0x3fff) + 1; }
+  else if (kind === "VP8X") { w = b.readUIntLE(24, 3) + 1; h = b.readUIntLE(27, 3) + 1; }
+  else if (kind === "VP8 ") { w = b.readUInt16LE(26) & 0x3fff; h = b.readUInt16LE(28) & 0x3fff; }
+  assert.deepEqual([w, h], [48, 48], path);
+}
+
+test("every logo the page uses is a small 48 px image on disk; any other chain gets a lettered tile", async () => {
+  for (const f of Object.values(CHAIN_LOGOS)) await webp48(`../site/assets/logos/chains/${f}.webp`);
+  for (const f of Object.values(COIN_LOGOS)) await webp48(`../site/assets/logos/coins/${f}.webp`);
+  for (const c of ["Ethereum", "Base", "Arbitrum", "Solana", "BNB Chain", "Tron", "Hyperliquid", "Arc"]) assert.ok(CHAIN_LOGOS[c], `${c} has a logo`);
   assert.match(chainLogo("Base"), /<img src="assets\/logos\/chains\/base\.webp" alt=""/);
-  assert.equal(chainLogo("Tron"), `<span class="lg lt" aria-hidden="true">T</span>`);
+  assert.match(chainLogo("BNB Chain"), /<img src="assets\/logos\/chains\/bnb\.webp" alt=""/);
+  assert.equal(chainLogo("Polygon"), `<span class="lg lt" aria-hidden="true">P</span>`);
   assert.match(chainLogo("<x>"), /lt" aria-hidden="true">&lt;</, "a name is escaped");
 });
 
@@ -40,9 +58,16 @@ test("each rail row starts with its chain's logo or tile; the side card stacks t
   for (const r of RAILS) assert.match(html, new RegExp(`data-rail="${r.id}"[^]*?<span class="rn"><span class="lg[^"]*" aria-hidden="true">`));
   const stack = chainStack(d);
   assert.match(stack, /aria-label="Chains measured: Tron, Ethereum, Base"/);
-  assert.match(stack, /3 chains · USDT and USDC/);
+  assert.match(stack, /3 chains · <img class="ci" src="assets\/logos\/coins\/usdt\.webp" alt="" width="14" height="14">USDT and <img class="ci" src="assets\/logos\/coins\/usdc\.webp"[^>]*>USDC<\/span>$/);
   assert.doesNotMatch(stack, /Hyperliquid/, "a rail without a reader is not a measured chain");
   assert.equal(chainStack({ rails: [] }), "");
+});
+
+test("each row's coin label has the coin's logo; a coin without a logo file has none", () => {
+  const html = railsTable(data());
+  assert.match(html, /data-rail="usdt-tron"[^]*?<span class="coin"><img class="ci" src="assets\/logos\/coins\/usdt\.webp" alt="" width="14" height="14">USDT<\/span>/);
+  assert.match(html, /data-rail="usdc-base"[^]*?<span class="coin"><img class="ci" src="assets\/logos\/coins\/usdc\.webp" alt=""[^>]*>USDC<\/span>/);
+  assert.equal(coinLogo("DAI"), "", "no file, no image: the page never asks for a missing file");
 });
 
 // ── one-line rows ──

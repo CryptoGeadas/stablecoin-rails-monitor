@@ -21,7 +21,7 @@ test("a rail without a reader is not a row: one line under the table names it wi
   const html = railsTable(d);
   assert.doesNotMatch(html, /data-rail="usdc-hyperliquid"/);
   assert.equal((html.match(/<tr data-rail=/g) || []).length, 2);
-  assert.match(html, /Also over \$2B but not measured: Hyperliquid USDC \(\$5\.60B\)\. <button type="button" class="why" data-why aria-expanded="false" aria-controls="unm-why">Why<\/button>/);
+  assert.match(html, /Also over \$2B but not measured: <span class="lg sm" aria-hidden="true"><img src="assets\/logos\/chains\/hyperliquid\.webp" alt="" width="20" height="20"><\/span>Hyperliquid USDC \(\$5\.60B\)\. <button type="button" class="why" data-why aria-expanded="false" aria-controls="unm-why">Why<\/button>/);
   assert.match(html, /<ul id="unm-why" hidden><li><b>Hyperliquid USDC:<\/b> Hyperliquid is a trading venue/);
   assert.match(railsTable(d, { why: true }), /aria-expanded="true"[^]*<ul id="unm-why">/);
   // the share of supply on the measured rails is over the supply bar above the table (#26)

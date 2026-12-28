@@ -31,10 +31,18 @@ const payouts = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 // "est.": a new-wallet cost whose method is not proven yet, and anything using it
 export const EST = `<span class="est" title="Estimate: the method for new wallets on this chain is not proven yet.">est.</span>`;
 
-// ── chain logos ──
+// ── chain and coin logos ──
 // Local files only, listed here so the page never asks for a file that is not there (a test checks
-// each one exists). Any other chain gets a tile with its first letter.
-export const CHAIN_LOGOS = { Ethereum: "ethereum", Base: "base", Arbitrum: "arbitrum", Solana: "solana" };
+// each one exists). Any other chain gets a tile with its first letter; any other coin, no logo.
+export const CHAIN_LOGOS = {
+  Ethereum: "ethereum", Base: "base", Arbitrum: "arbitrum", Solana: "solana",
+  "BNB Chain": "bnb", Tron: "tron", Hyperliquid: "hyperliquid", Arc: "arc",
+};
+export const COIN_LOGOS = { USDT: "usdt", USDC: "usdc" };
+export function coinLogo(coin) {
+  const f = COIN_LOGOS[coin];
+  return f ? `<img class="ci" src="assets/logos/coins/${f}.webp" alt="" width="14" height="14">` : "";
+}
 export function chainLogo(chain, cls = "lg") {
   const f = CHAIN_LOGOS[chain];
   if (f) return `<span class="${cls}" aria-hidden="true"><img src="assets/logos/chains/${f}.webp" alt="" width="20" height="20"></span>`;
@@ -47,7 +55,7 @@ export function chainStack(data) {
   const chains = [...sup.keys()].sort((a, b) => sup.get(b) - sup.get(a));
   if (!chains.length) return "";
   const coins = [...new Set(data.rails.filter((r) => !r.noReader).map((r) => r.coin))];
-  return `<span class="stack" role="img" aria-label="Chains measured: ${esc(chains.join(", "))}">${chains.map((c) => chainLogo(c, "lg sk")).join("")}</span><span class="stack-n">${chains.length} chain${chains.length === 1 ? "" : "s"} · ${esc(coins.join(" and "))}</span>`;
+  return `<span class="stack" role="img" aria-label="Chains measured: ${esc(chains.join(", "))}">${chains.map((c) => chainLogo(c, "lg sk")).join("")}</span><span class="stack-n">${chains.length} chain${chains.length === 1 ? "" : "s"} · ${coins.map((c) => `${coinLogo(c)}${esc(c)}`).join(" and ")}</span>`;
 }
 
 // ── supply, the rail list and best tags ──
@@ -382,7 +390,7 @@ export function railsTable(data, view = {}) {
   const rows = list.map((r) => {
     const open = v.open === r.id;
     return `<tr data-rail="${esc(r.id)}"${open ? ' class="open"' : ""}>
-        <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn">${chainLogo(r.chain)}<span class="rt"><b>${esc(r.chain)}</b><span class="coin">${esc(r.coin)}</span></span></span><span class="chev" aria-hidden="true">›</span></button></th>
+        <th scope="row"><button type="button" class="rail-open" data-open="${esc(r.id)}" aria-expanded="${open}" aria-controls="detail-${esc(r.id)}"><span class="rn">${chainLogo(r.chain)}<span class="rt"><b>${esc(r.chain)}</b><span class="coin">${coinLogo(r.coin)}${esc(r.coin)}</span></span></span><span class="chev" aria-hidden="true">›</span></button></th>
         <td class="mo">${monthlyCell(r, v.form, data.dataDay, scale)}</td>
         <td class="hs">${costCell(r)}</td>
         <td class="hs tr">${trendCell(r, data.windowDays)}</td>
@@ -445,7 +453,7 @@ function unmeasuredLine(data, v) {
   const out = data.rails.filter((r) => r.noReader && (!COINS.includes(v.coin) || r.coin === v.coin));
   if (!out.length) return "";
   const line = data.rule?.joinUsd ? `Also over ${lineUsd(data.rule.joinUsd)} but not measured` : "Also on the list but not measured";
-  const names = out.map((r) => `${esc(r.chain)} ${esc(r.coin)} (${r.supply && !r.supply.notMeasured ? bigUsd(r.supply.usd) : "supply Not measured"})`).join(", ");
+  const names = out.map((r) => `${chainLogo(r.chain, "lg sm")}${esc(r.chain)} ${esc(r.coin)} (${r.supply && !r.supply.notMeasured ? bigUsd(r.supply.usd) : "supply Not measured"})`).join(", ");
   const why = out.map((r) => `<li><b>${esc(r.chain)} ${esc(r.coin)}:</b> ${esc(r.noReader)}</li>`).join("");
   return `<div class="unm"><p>${line}: ${names}. <button type="button" class="why" data-why aria-expanded="${!!v.why}" aria-controls="unm-why">Why</button></p>
       <ul id="unm-why"${v.why ? "" : " hidden"}>${why}</ul></div>`;

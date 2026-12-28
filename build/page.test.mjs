@@ -761,7 +761,7 @@ test("large amounts: billions and millions, and a figure under $2 billion never 
 test("a rail without a reader is named under the table with its reason, not as a row; the panel still counts it", () => {
   const html = railsTable(sup);
   assert.deepEqual(order(html), ["usdc-arbitrum", "usdt-ethereum"]);
-  assert.match(html, /but not measured: Hyperliquid USDC \(\$5\.60B\)/);
+  assert.match(html, /but not measured: <span class="lg sm"[^]*?<\/span>Hyperliquid USDC \(\$5\.60B\)/);
   assert.match(html, /<li><b>Hyperliquid USDC:<\/b> Hyperliquid is a trading venue/);
   assert.deepEqual(order(railsTable(sup, { coin: "USDT" })), ["usdt-ethereum"]);
   assert.match(payoutPanel(sup), /1 of 3 rails left out/);

@@ -124,7 +124,11 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 .rails tbody tr:hover { background: var(--panel); }
 .rn { display: flex; align-items: center; gap: 10px; }
 .rn b { font-weight: 600; white-space: nowrap; }
-.coin { font-size: 12px; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 99px; color: var(--fg-2); margin-left: 8px; white-space: nowrap; }
+.coin { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 99px; color: var(--fg-2); margin-left: 8px; white-space: nowrap; }
+.coin:has(.ci) { padding-left: 3px; }
+/* coin logo: in the coin label of a row and in the side card line */
+.ci { display: inline-block; width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.stack-n .ci { margin-right: 4px; vertical-align: -3px; }
 .ce { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .ce b, .rails td.q b { font-weight: 500; }
 .ce b { min-width: 58px; }
@@ -263,7 +267,7 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
   .rails th:first-child, .rails td:first-child { padding-left: 0; }
   .rails thead th { font-size: 12.5px; }
   .rt b { display: block; }
-  .coin { display: inline-block; margin: 4px 0 0; }
+  .coin { display: inline-flex; margin: 4px 0 0; }
   .rn { align-items: flex-start; gap: 8px; }
 }
 @media (max-width: 720px) {
@@ -274,7 +278,7 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
   .rails tr.detail td { padding-inline: 0; }
   .detail dl { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
   .rt b { display: block; }
-  .coin { display: inline-block; margin: 4px 0 0; }
+  .coin { display: inline-flex; margin: 4px 0 0; }
   .rn { align-items: flex-start; gap: 8px; }
   .sb-p.lb:not(.lb2) .sb-n, .sb-p.lb:not(.lb2) .sb-v { display: none; }
   .ce b { width: 100%; }
@@ -325,6 +329,7 @@ button.sq:hover { background: color-mix(in srgb, var(--b) 15%, var(--panel)); }
 /* under the rails: the share of supply and the rails with no reader */
 .unm { margin-top: 12px; max-width: 90ch; color: var(--muted); font-size: 13.5px; }
 .unm p { margin: 0; }
+.unm p .lg { width: 16px; height: 16px; margin-right: 5px; border: 0; border-radius: 50%; vertical-align: -4px; }
 .unm ul { margin: 8px 0 0; padding-left: 16px; }
 .unm li + li { margin-top: 4px; }
 .unm b { color: var(--fg-2); font-weight: 500; }
