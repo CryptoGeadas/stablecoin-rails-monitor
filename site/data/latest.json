@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-28T11:50:11.309Z",
+ "generatedAt": "2026-12-28T20:22:09.295Z",
  "dataDay": "2026-12-27",
  "windowDays": 30,
  "bands": {
@@ -2688,26 +2688,26 @@
    "id": "usdc-arbitrum",
    "chain": "Arbitrum",
    "coin": "USDC",
-   "lastDay": "2026-12-24",
+   "lastDay": "2026-12-27",
    "cost": {
-    "usd": 0.0014064986218314743,
+    "usd": 0.0014103345218584734,
     "band": "good",
     "label": "Good",
-    "days": 26
+    "days": 27
    },
    "high": {
     "usd": 0.0020190685022084365,
-    "days": 26
+    "days": 27
    },
    "newWallet": {
     "usd": 0.0019432305549918994,
-    "days": 21
+    "days": 22
    },
    "latest": {
-    "day": "2026-12-24",
-    "usd": 0.0014358029919450406
+    "day": "2026-12-27",
+    "usd": 0.0014491431235606367
    },
-   "transfers": null,
+   "transfers": 1843,
    "daily": [
     {
      "day": "2026-09-29",
@@ -3067,7 +3067,7 @@
     },
     {
      "day": "2026-12-27",
-     "gap": "notRead"
+     "usd": 0.00144914
     }
    ],
    "supply": {
