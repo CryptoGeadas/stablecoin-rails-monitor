@@ -96,3 +96,49 @@ test("retries of one block go round the nodes, whatever the other workers do", a
   await makeArbitrumL1Gas({ fetchImpl, sleep: noSleep, workers: 4 })(txs);
   for (const urls of Object.values(byBlock)) { assert.notEqual(urls[0], urls[1]); assert.notEqual(urls[1], urls[2]); }
 });
+
+// Issue #29: the Tenderly gateway now needs a key and answers 429 to every call; arb1 alone then
+// hits its own limit and the day fails.
+test("the node that needs a key is not used; four free nodes share the calls", () => {
+  assert.ok(!ARBITRUM_RPCS.some((u) => u.includes("tenderly")));
+  assert.deepEqual([...ARBITRUM_RPCS].sort(), ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com", "https://arbitrum.drpc.org", "https://arbitrum.meowrpc.com"]);
+});
+
+test("a node that refuses every call (429) does not fail the day, and is rested instead of asked again and again", async () => {
+  const urls = ["https://a", "https://b", "https://c"];
+  const asked = { "https://a": 0, "https://b": 0, "https://c": 0 };
+  let t = 0;
+  const fetchImpl = async (url) => {
+    asked[url]++;
+    return url === "https://a" ? { ok: false, status: 429, headers: new Headers(), json: async () => ({}) } : ok([receipt(0, 50_000, 7)]);
+  };
+  const txs = Array.from({ length: 40 }, (_, i) => ({ block: 1000 + i, index: 0, gas: 50_000 }));
+  const m = await makeArbitrumL1Gas({ urls, fetchImpl, sleep: async (ms) => { t += ms; }, now: () => t, workers: 4 })(txs);
+  assert.equal(m.size, 40, "every block read");
+  assert.ok(asked["https://a"] <= 4, `the refusing node was asked ${asked["https://a"]} times`);
+});
+
+test("a 429 waits longer than other failures, and as long as the node's Retry-After says", async () => {
+  const waits = [];
+  let n = 0, t = 0;
+  const refuse = (after) => ({ ok: false, status: 429, headers: new Headers(after ? { "retry-after": String(after) } : {}), json: async () => ({}) });
+  const fetchImpl = async () => (++n === 1 ? refuse(7) : n === 2 ? refuse() : n === 3 ? { ok: false, status: 502, headers: new Headers(), json: async () => ({}) } : ok([receipt(0, 50_000, 1)]));
+  await makeArbitrumL1Gas({ urls: ["https://a"], fetchImpl, sleep: async (ms) => { waits.push(ms); t += ms; }, now: () => t })([{ block: 1, index: 0, gas: 50_000 }]);
+  assert.equal(waits[0], 7000, "Retry-After of 7 s");
+  assert.ok(waits[1] >= 2000, `a 429 without Retry-After waits at least 2 s, not ${waits[1]}`);
+  assert.ok(waits[2] < waits[1], "a plain failure waits less than a 429");
+});
+
+test("a Retry-After longer than 30 s is cut to 30 s: the reading deadline is shared", async () => {
+  const waits = [];
+  let n = 0;
+  const fetchImpl = async () => (++n === 1 ? { ok: false, status: 429, headers: new Headers({ "retry-after": "600" }), json: async () => ({}) } : ok([receipt(0, 50_000, 1)]));
+  await makeArbitrumL1Gas({ urls: ["https://a"], fetchImpl, sleep: async (ms) => { waits.push(ms); }, now: () => 0 })([{ block: 1, index: 0, gas: 50_000 }]);
+  assert.deepEqual(waits, [30_000]);
+});
+
+test("when every node refuses, the block is still an error after the last try, never a guess", async () => {
+  let t = 0;
+  const fetchImpl = async () => ({ ok: false, status: 429, headers: new Headers(), json: async () => ({}) });
+  await assert.rejects(makeArbitrumL1Gas({ urls: ["https://a", "https://b"], fetchImpl, sleep: async (ms) => { t += ms; }, now: () => t, tries: 5 })([{ block: 9, index: 0, gas: 1 }]), /receipts of block 9 could not be read: HTTP 429/);
+});

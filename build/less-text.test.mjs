@@ -140,3 +140,17 @@ test("the text taken from above the tables is on the methodology page", async ()
     "for all chains together",
   ]) assert.ok(meth.includes(moved), moved);
 });
+
+// Issue #29: a rail stays on the list until it is under the line for 30 days, so the line under
+// the table cannot say "over $2B" when one of its rails is now under it (Arc at $1.89B).
+test("the not-measured line says over $2B only when every rail in it is over $2B now", () => {
+  const d = withHyperliquid();
+  const hl = d.rails.find((r) => r.noReader);
+  assert.match(railsTable(d), /Also over \$2B but not measured: /);
+  hl.supply = { ...hl.supply, usd: 1.89e9 };
+  const under = railsTable(d);
+  assert.match(under, /Also on the list but not measured: <span class="lg sm"[^]*?<\/span>Hyperliquid USDC \(\$1\.89B\)\./);
+  assert.doesNotMatch(under, /over \$2B/);
+  hl.supply = { notMeasured: "not read" };
+  assert.match(railsTable(d), /Also on the list but not measured: [^]*?Hyperliquid USDC \(supply Not measured\)/, "a supply not read is not known to be over $2B");
+});

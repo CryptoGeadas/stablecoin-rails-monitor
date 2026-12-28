@@ -452,7 +452,10 @@ const lineUsd = (x) => (x >= 1e9 && x % 1e8 === 0 ? `$${x / 1e9}B` : bigUsd(x));
 function unmeasuredLine(data, v) {
   const out = data.rails.filter((r) => r.noReader && (!COINS.includes(v.coin) || r.coin === v.coin));
   if (!out.length) return "";
-  const line = data.rule?.joinUsd ? `Also over ${lineUsd(data.rule.joinUsd)} but not measured` : "Also on the list but not measured";
+  // A rail stays on the list until it is under the line for 30 days, so "over $2B" only when every
+  // rail here is over it now (a supply not read is not known to be over it).
+  const over = data.rule?.joinUsd && out.every((r) => r.supply && !r.supply.notMeasured && r.supply.usd >= data.rule.joinUsd);
+  const line = over ? `Also over ${lineUsd(data.rule.joinUsd)} but not measured` : "Also on the list but not measured";
   const names = out.map((r) => `${chainLogo(r.chain, "lg sm")}${esc(r.chain)} ${esc(r.coin)} (${r.supply && !r.supply.notMeasured ? bigUsd(r.supply.usd) : "supply Not measured"})`).join(", ");
   const why = out.map((r) => `<li><b>${esc(r.chain)} ${esc(r.coin)}:</b> ${esc(r.noReader)}</li>`).join("");
   return `<div class="unm"><p>${line}: ${names}. <button type="button" class="why" data-why aria-expanded="${!!v.why}" aria-controls="unm-why">Why</button></p>
