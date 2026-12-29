@@ -77,7 +77,7 @@ test("a closed row has no share of the money sent and no day count; the opened r
   const row = html.slice(html.indexOf('data-rail="usdt-ethereum"'), html.indexOf("</tr>", html.indexOf('data-rail="usdt-ethereum"')));
   assert.doesNotMatch(row, /of the money sent|of 30 days|median of/);
   const detail = html.slice(html.indexOf('id="detail-usdt-ethereum"'));
-  assert.match(detail.slice(0, detail.indexOf("</tr>")), /<dt>Share of the money sent<\/dt>/);
+  assert.match(detail.slice(0, detail.indexOf("</tr>")), /<p class="card-s">[^<]+ of the money sent<\/p>/);
   assert.match(detail.slice(0, detail.indexOf("</tr>")), /median of 20 days/);
 });
 

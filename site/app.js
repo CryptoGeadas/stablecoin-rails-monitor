@@ -136,7 +136,12 @@ box.addEventListener("pointerout", (e) => {
   read.textContent = read.dataset.rest;
 });
 // the table stays open when the rails are drawn again (toggle does not bubble, so it is captured)
-box.addEventListener("toggle", (e) => { if (e.target.matches?.("[data-cc-fig]")) view.figuresOpen = e.target.open; }, true);
+box.addEventListener("toggle", (e) => {
+  if (e.target.matches?.("[data-cc-fig]")) view.figuresOpen = e.target.open;
+  // an outage or incident list in a rail's panel (#31): which ones are open
+  const k = e.target.dataset?.more;
+  if (k) view.moreOpen = e.target.open ? [...new Set([...(view.moreOpen ?? []), k])] : (view.moreOpen ?? []).filter((x) => x !== k);
+}, true);
 
 for (const b of document.querySelectorAll("[data-coin]")) {
   b.addEventListener("click", () => {

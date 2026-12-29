@@ -145,8 +145,9 @@ export const oldData = (r, dataDay) => (r.lastDay && dataDay && r.lastDay < data
 
 // A closed row is one line: the number, its band and tag. How many days a median used and the
 // share of the money sent are in the opened row.
-// A full price (Tron) has no band: most senders pay less (#30).
-const costChip = (r) => (r.cost.band ? `${bandChip(r.cost.band, r.cost.label, "cost")}${tag(r, "cost")}` : `<small class="fp"><b>Full price</b></small>`);
+// A full price (Tron) has no band: most senders pay less (#30). The row says "Full price" once,
+// under the monthly cost (#31).
+const costChip = (r) => (r.cost.band ? `${bandChip(r.cost.band, r.cost.label, "cost")}${tag(r, "cost")}` : "");
 function costCell(r) {
   const { cost } = r;
   if (cost.notMeasured) return notMeasured(cost.notMeasured);
@@ -157,6 +158,11 @@ export function paidLess(r) {
   const f = r.fullPrice;
   if (!f) return "";
   return f.notMeasured ? "Senders with staked or rented energy pay less; the share that did was not measured" : `${pct(f.stakedShare)} of ${r.chain} transfers paid less with staked or rented energy`;
+}
+// the same in a few words for the row: "92% paid less"; the whole sentence for screen readers and on hover
+function paidLessShort(r) {
+  const full = paidLess(r), short = r.fullPrice.notMeasured ? "share paying less not measured" : `${pct(r.fullPrice.stakedShare)} paid less`;
+  return `<span title="${esc(full)}" aria-hidden="true">${short}</span><span class="sr-only">: ${esc(full)}</span>`;
 }
 
 // The monthly cost bars share one ×10 scale (a log scale): from the power of 10 under the lowest
@@ -202,8 +208,8 @@ export function trendCell(r, w = 30) {
 // its data is here, so it shows on a phone as well.
 function monthlyCell(r, form, dataDay, scale) {
   const m = monthlyCost(r, form);
-  const fp = r.fullPrice && !r.cost.notMeasured ? `<small class="fp"><b>Full price</b> ${esc(paidLess(r))}</small>` : ""; // no figure, so no "Full price" next to it
-  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${r.cost.band ? costChip(r) : ""}</span>`;
+  const fp = r.fullPrice && !r.cost.notMeasured ? `<small class="fp"><b>Full price</b> · ${paidLessShort(r)}</small>` : ""; // no figure, so no "Full price" next to it
+  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${costChip(r)}</span>`;
   const main = !m
     ? `<span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span>`
     : m.notMeasured ? notMeasured(r.noReader ?? m.notMeasured) // why the whole rail is missing comes first
@@ -212,20 +218,14 @@ function monthlyCell(r, form, dataDay, scale) {
   return `${main}${fp}${bar}${per}${oldData(r, dataDay)}`;
 }
 
-// Lines for a rail's detail: what its figures mean and what is not measured.
-export function railNotes(r) {
-  if (!r.fullPrice) return [];
-  const share = r.fullPrice.notMeasured ? `The share of transfers that used staked or rented energy was not measured: ${r.fullPrice.notMeasured}` : `${pct(r.fullPrice.stakedShare)} of transfers used staked or rented energy and paid less (median of ${r.fullPrice.days} day${r.fullPrice.days === 1 ? "" : "s"}).`;
-  // the row says the share under its monthly cost (#30); the panel only when the row cannot
-  // (no cost) or to give the reason it was not measured
-  const inRow = !r.cost.notMeasured && !r.fullPrice.notMeasured;
-  return [
-    "Full price: the cost when the sender has no staked or rented energy and pays all of it in TRX (the burn price).",
-    ...(inRow ? [] : [share]),
-    "The cost with staked or rented energy is not measured: it depends on what each sender paid for it.",
-  ];
+// On Tron, a short note in the monthly cost card: what the full price is, that the cost with staked
+// or rented energy is not measured, and a link to the rest in the methodology (#31). The share that
+// paid less is in the row; the card gives it only when the row cannot (no cost), or why it is unknown.
+function fullPriceNote(r) {
+  const f = r.fullPrice;
+  const share = f.notMeasured ? ` ${esc(paidLess(r))}: ${esc(String(f.notMeasured).replace(/\.$/, ""))}.` : r.cost.notMeasured ? ` ${esc(paidLess(r))} (median of ${plural(f.days, "day")}).` : "";
+  return `<p class="card-s fp-note"><b>Full price:</b> no staked or rented energy. The cost with it is not measured.${share} <a href="./methodology.html#tron">How?</a></p>`;
 }
-const notes = (r) => { const n = railNotes(r); return n.length ? `<ul class="notes">${n.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; };
 // how many days a 30-day median used
 const medianDays = (x) => (x.days ? `<small class="days">median of ${x.days} day${x.days === 1 ? "" : "s"}</small>` : "");
 const highCell = (high) => (high.notMeasured ? notMeasured(high.notMeasured) : `<b>${usd(high.usd)}</b>`);
@@ -260,7 +260,6 @@ function outageCell(r, outageDays = 90) {
   if (w.band) return `<span class="ce"><b>${minutesText(w.minutes)}</b>${bandChip(w.band, w.label, "outages")}${tag(r, "outages")}</span>`;
   return `<b>${minutesText(w.minutes)}</b><small class="days">${w.daysRead} of ${outageDays} days read</small>`;
 }
-const outageLine = (w, days) => (!w.daysRead ? notMeasured(`No day read yet in the last ${days} days.`) : `${minutesText(w.minutes)} <small class="days">${plural(w.count, "outage")} · ${w.daysRead} of ${days} days read</small>`);
 
 const STRIP_WORDS = { clear: "no outage", outage: "outage", notRead: "not read" };
 function outageStrip(o) {
@@ -284,25 +283,6 @@ const host = (u) => { try { return new URL(u).host; } catch { return String(u); 
 // a page by its host; a place checked by its host and path, so two pages on one site differ
 const short = (u) => { try { const x = new URL(u); return (x.host + x.pathname).replace(/\/$/, ""); } catch { return String(u); } };
 const pageLink = (u, name = host) => (href(u) ? `<a href="${href(u)}" rel="noopener" target="_blank">${esc(name(u))}</a>` : esc(name(u)));
-function incidentList(r, days) {
-  const since = r.since ? `<p class="out-none">The feed lists incidents back to ${esc(longDay(r.since))} only; older incidents in the ${days} days may be missing.</p>` : "";
-  if (!r.list.length) return `<p class="one">No incident on ${pageLink(r.page)} in the last ${days} days.</p>${since}`;
-  const rows = r.list.map((i) => `<tr><td>${esc(longDay(i.day))}</td><td>${href(i.link) ? `<a href="${href(i.link)}" rel="noopener" target="_blank">${esc(i.title)}</a>` : esc(i.title)}</td></tr>`).join("");
-  return `<table class="out-list inc-list"><caption>${plural(r.list.length, "incident")} on ${esc(host(r.page))} in the last ${days} days, read for ${esc(longDay(r.day))}</caption><thead><tr><th scope="col">Date</th><th scope="col">Incident</th></tr></thead><tbody>${rows}</tbody></table>${since}`;
-}
-export function incidentsBlock(inc, days = 90) {
-  const head = `<p class="strip-h">Incidents on the chain's own status page, last ${days} days</p>`;
-  if (!inc || inc.notMeasured) return `<div class="inc">${head}${notMeasured(inc?.notMeasured ?? "Not in this data file.")}</div>`;
-  if (inc.noPage) return `<p class="one"><b>No status page found:</b> this chain has no official status page, so its incidents are not listed. That is not a clean record. Checked: ${inc.checked.map((u) => pageLink(u, short)).join(", ")}.</p>`;
-  if (inc.notYet) return `<div class="inc">${head}<p class="inc-state no-page"><b>Not read yet</b><small>${pageLink(inc.page)} has not been read yet. Its incidents show after the next daily update.</small></p></div>`;
-  if (inc.notRead) {
-    const when = inc.failedDay ? ` for ${esc(longDay(inc.failedDay))}` : "";
-    const last = inc.last ? `<p class="strip-h inc-last">Last read for ${esc(longDay(inc.last.day))}:</p>${incidentList({ ...inc.last, page: inc.page }, days)}` : "";
-    return `<div class="inc">${head}<p class="inc-state not-read"><b>Could not be read</b><small>${pageLink(inc.page)} could not be read${when}: ${esc(inc.notRead)}</small></p>${last}</div>`;
-  }
-  return inc.list.length ? `<div class="inc">${head}${incidentList(inc, days)}</div>` : incidentList(inc, days);
-}
-
 // The table's measure columns: header, words for screen readers, and the value sorted on
 // (null = not measured, always last whichever way the column is sorted).
 // A value may use the form (the monthly cost); the others ignore it.
@@ -342,54 +322,86 @@ export function viewSay(data, view = {}) {
 
 const COLS = 10;
 const detailValue = (x) => (x.notMeasured ? notMeasured(x.notMeasured) : usd(x.usd) + (x.est ? ` ${EST}` : "") + medianDays(x));
-// the monthly cost split between wallets that hold the coin and new wallets
-function monthSplit(r, form) {
+// ── a rail's panel (#31): three cards side by side, the same on every rail ──
+// 1. Your monthly cost: one bar split between payouts to wallets that hold the coin and to new
+//    wallets, the two amounts, the share of the money sent (the total is in the row).
+// 2. Cost per transfer, last 90 days: the chart (chart.js), made for the open row only.
+// 3. Reliability: time until final with a How? link to its rule in the methodology, how soon a
+//    transfer shows up in a block (Arbitrum and Base), outages and incidents. A list opens on
+//    demand (<details data-more>); which ones are open is kept in view.moreOpen.
+// A phone hides some of the row's columns, so their figures are in a block (.pho) above the cards
+// that shows at phone width only.
+const cardOf = (r, key, title, body) => `<section class="rail-card" aria-labelledby="c-${esc(r.id)}-${key}"><h3 class="card-h" id="c-${esc(r.id)}-${key}">${title}</h3>${body}</section>`;
+function monthCard(r, form) {
   const m = monthlyCost(r, form);
-  if (!m) return `<dt>Your monthly cost</dt><dd><span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span></dd>`;
-  if (m.notMeasured) return `<dt>Your monthly cost</dt><dd>${notMeasured(m.notMeasured)}</dd>`;
-  const est = m.est ? ` ${EST}` : "";
-  return `<dt>${payouts(m.existing.payouts)} payout${m.existing.payouts === 1 ? "" : "s"} to wallets that hold ${esc(r.coin)}</dt><dd>${money(m.existing.usd)}</dd>
-          <dt>${payouts(m.fresh.payouts)} payout${m.fresh.payouts === 1 ? "" : "s"} to new wallets</dt><dd>${money(m.fresh.usd)}${est}</dd>
-          <dt>Your monthly cost${r.fullPrice ? ", full price" : ""}</dt><dd>${money(m.usd)}${est}</dd>
-          <dt>Share of the money sent</dt><dd>${shareText(m.share)}</dd>`;
+  let body;
+  if (!m) body = `<span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span>`;
+  else if (m.notMeasured) body = notMeasured(m.notMeasured);
+  else {
+    const all = m.existing.usd + m.fresh.usd;
+    const held = all > 0 ? (m.existing.usd / all) * 100 : (m.existing.payouts / ((m.existing.payouts + m.fresh.payouts) || 1)) * 100;
+    body = `<span class="split" aria-hidden="true"><span class="sp-h" style="width:${held.toFixed(1)}%"></span><span class="sp-n" style="width:${(100 - held).toFixed(1)}%"></span></span>
+          <dl class="card-dl"><dt><i class="sp-h"></i>${payouts(m.existing.payouts)} to wallets that hold ${esc(r.coin)}</dt><dd>${money(m.existing.usd)}</dd><dt><i class="sp-n"></i>${payouts(m.fresh.payouts)} to new wallets</dt><dd>${money(m.fresh.usd)}${m.est ? ` ${EST}` : ""}</dd></dl>
+          <p class="card-s">${shareText(m.share)} of the money sent</p>`;
+  }
+  return cardOf(r, "cost", "Your monthly cost", body + (r.fullPrice ? fullPriceNote(r) : ""));
+}
+// the methodology's row for a chain's time until final: "final-bnb-chain"
+export const finalAnchor = (chain) => `final-${String(chain).toLowerCase().replace(/\s+/g, "-")}`;
+const more = (key, open, summary, body) => `<details class="more" data-more="${esc(key)}"${open ? " open" : ""}><summary>${summary}</summary>${body}</details>`;
+function outagesValue(r, days, open) {
+  const o = r.outages;
+  if (!o || o.notMeasured) return notMeasured(o?.notMeasured ?? "Not in this data file.");
+  const w = o.days90;
+  if (!w.daysRead) return notMeasured(`No day read yet in the last ${days} days.`);
+  const read = w.daysRead === days ? `in ${days} days` : `on the ${w.daysRead} of ${days} days read`;
+  if (!o.list.length) return `none ${read}`;
+  return more(`${r.id}:outages`, open, `${minutesText(w.minutes)}, ${plural(w.count, "outage")}${w.daysRead === days ? "" : ` ${read}`}`, outageStrip(o) + outageList(o));
+}
+function incidentTable(r, days) {
+  const rows = r.list.map((i) => `<tr><td>${esc(longDay(i.day))}</td><td>${href(i.link) ? `<a href="${href(i.link)}" rel="noopener" target="_blank">${esc(i.title)}</a>` : esc(i.title)}</td></tr>`).join("");
+  return `<table class="out-list inc-list"><caption>${plural(r.list.length, "incident")} on ${esc(host(r.page))} in the last ${days} days, read for ${esc(longDay(r.day))}</caption><thead><tr><th scope="col">Date</th><th scope="col">Incident</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+const sinceNote = (r, days) => (r.since ? `<small class="days">The feed lists incidents back to ${esc(longDay(r.since))} only; older ones in the ${days} days may be missing.</small>` : "");
+function incidentsValue(r, days, open) {
+  const inc = r.incidents, key = `${r.id}:incidents`;
+  if (!inc || inc.notMeasured) return notMeasured(inc?.notMeasured ?? "Not in this data file.");
+  // never a clean record: there is no page to read incidents from
+  if (inc.noPage) return more(key, open, "No status page found: not a clean record", `<p>This chain has no official status page, so its incidents are not listed. Checked: ${inc.checked.map((u) => pageLink(u, short)).join(", ")}.</p>`);
+  if (inc.notYet) return `Not read yet <small class="days">${pageLink(inc.page)} is read in the next daily update.</small>`;
+  if (inc.notRead) {
+    const when = inc.failedDay ? ` for ${esc(longDay(inc.failedDay))}` : "";
+    const last = !inc.last ? "" : inc.last.list.length ? `<p>Last read for ${esc(longDay(inc.last.day))}:</p>${incidentTable({ ...inc.last, page: inc.page }, days)}${sinceNote(inc.last, days)}` : `<p>Last read for ${esc(longDay(inc.last.day))}: none.</p>`;
+    return more(key, open, "Could not be read", `<p>${pageLink(inc.page)} could not be read${when}: ${esc(inc.notRead)}</p>${last}`);
+  }
+  if (!inc.list.length) return `none on ${pageLink(inc.page)}${sinceNote(inc, days)}`;
+  return more(key, open, `${count(inc.list.length)} on ${esc(host(inc.page))}`, incidentTable(inc, days) + sinceNote(inc, days));
+}
+function reliabilityCard(r, data, moreOpen) {
+  const f = r.final, bt = r.blockTime;
+  const final = !f || f.notMeasured ? notMeasured(f?.notMeasured ?? "Not in this data file.") : `<b>${esc(f.text)}</b> <a href="./methodology.html#${finalAnchor(r.chain)}">How?</a>`;
+  const block = !r.showsUp ? "" : `<dt>In a block</dt><dd>${bt && !bt.notMeasured ? `about ${esc(secondsText(bt.seconds))}` : notMeasured(bt?.notMeasured ?? "Not in this data file.")}</dd>`;
+  const isOpen = (k) => moreOpen.includes(`${r.id}:${k}`);
+  return cardOf(r, "rel", "Reliability", `<dl class="card-dl rel"><dt>Final</dt><dd>${final}</dd>${block}<dt>Outages</dt><dd>${outagesValue(r, data.outageDays ?? 90, isOpen("outages"))}</dd><dt>Incidents</dt><dd>${incidentsValue(r, data.incidentDays ?? 90, isOpen("incidents"))}</dd></dl>`);
 }
 const supplyLine = (r) => `<dt>Supply${r.supply?.day ? ` on ${longDay(r.supply.day)}` : ""}</dt><dd>${supplyCell(r.supply, true)}</dd>`;
-// A rail's panel (#30): the monthly cost split, the rule for the time until final with its source,
-// the daily cost chart, then outages and incidents, one line each when there is nothing to show.
-// Figures the row already shows are not repeated. A phone hides some of the row's columns, so
-// their figures are in a block (.pho) that shows at phone width only.
-function outagesBlock(o, days) {
-  if (!o || o.notMeasured) return `<p class="one">Outages: ${notMeasured(o?.notMeasured ?? "Not in this data file.")}</p>`;
-  const w = o.days90;
-  if (!w.daysRead) return `<p class="one">Outages: ${notMeasured(`No day read yet in the last ${days} days.`)}</p>`;
-  if (!o.list.length) return `<p class="one">${w.daysRead === days ? `No outage in the last ${days} days.` : `No outage on the ${w.daysRead} of ${days} days read.`}</p>`;
-  return outageStrip(o) + outageList(o);
-}
-function detail(r, data, { open: openId, form, figuresOpen }) {
+function detail(r, data, { open: openId, form, figuresOpen, moreOpen = [] }) {
   const open = openId === r.id;
-  const days = data.outageDays ?? 90;
-  const finalNote = r.final && !r.final.notMeasured ? `<p class="final-note">${esc(r.final.rule)} <a href="${esc(r.final.source)}" rel="noopener" target="_blank">Source ↗</a></p>` : "";
-  const bt = r.blockTime;
-  const showsUp = !r.showsUp ? "" : bt && !bt.notMeasured
-    ? `<p class="final-note">A transfer shows up in a block in about ${esc(secondsText(bt.seconds))}, the measured time between blocks. It can still be reversed until it is final.</p>`
-    : `<p class="final-note">How soon a transfer shows up: ${notMeasured(bt?.notMeasured ?? "Not in this data file.")}</p>`;
   const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
-  const o = r.outages;
   const pho = `<dl class="pho">
           <dt>High fee, 1 in 10 pays more</dt><dd>${detailValue(r.high)}</dd>
           <dt>Cost to a new wallet</dt><dd>${detailValue(r.newWallet ?? { notMeasured: "Not in this data file." })}</dd>
-          ${o && !o.notMeasured && o.days90.daysRead ? `<dt>Outages, ${days} days</dt><dd>${outageLine(o.days90, days)}</dd>` : ""}
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
           ${supplyLine(r)}
         </dl>`;
-  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}">${notes(r)}<dl>
-          ${monthSplit(r, form)}
-        </dl>${pho}${finalNote}${showsUp}${open ? costChart(r, { figuresOpen }) : ""}${outagesBlock(o, days)}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}</td></tr>`;
+  const days = Array.isArray(r.daily) && r.daily.length ? r.daily.length : 90;
+  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}">${pho}<div class="cards">${monthCard(r, form)}${cardOf(r, "trend", `Cost per transfer, last ${days} days`, open ? costChart(r, { figuresOpen }) : "")}${reliabilityCard(r, data, moreOpen)}</div></td></tr>`;
 }
 
 // view = { sort: "monthly" | "cost" | "high" | "newWallet" | "final" | "outages" | "supply" | "transfers", dir: 1 | -1,
 //   coin: "all" | "USDT" | "USDC", open: railId | null, form: the payout form (payout.js),
-//   figuresOpen: the table under the daily cost chart is open }. The chart is only made for the open row.
+//   figuresOpen: the table under the daily cost chart is open,
+//   moreOpen: the outage and incident lists open in a panel, as "railId:outages" / "railId:incidents" }. The chart is only made for the open row.
 export function railsTable(data, view = {}) {
   const v = { ...DEFAULT_VIEW, ...view };
   const head = (key, label, note = "", cls = "") => {

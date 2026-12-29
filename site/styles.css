@@ -108,7 +108,7 @@ tr.open { background: var(--panel); }
 tr.open .chev { transform: rotate(90deg); color: var(--accent); }
 tr.open > th, tr.open > td { border-bottom-color: transparent; }
 .rails tr.detail { background: var(--panel); }
-.rails tr.detail td { padding: 4px 12px 22px; border-bottom: 1px solid var(--border-strong); }
+.rails tr.detail td { padding: 4px 12px 16px; border-bottom: 1px solid var(--border-strong); }
 .detail dl { display: grid; grid-template-columns: minmax(0, max-content) auto; gap: 8px 32px; margin: 0; font-size: 14px; max-width: 520px; }
 .detail dt { color: var(--muted); }
 .rails td.empty { color: var(--muted); }
@@ -182,20 +182,31 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
 .rails .ph { display: none; }
 .nm-cell small { max-width: 30ch; white-space: normal; }
 
-/* a rail's notes, in its detail */
-.rails .notes { margin: 10px 0 0; padding-left: 16px; max-width: 72ch; color: var(--muted); font-size: 13px; }
-.rails .notes li + li { margin-top: 4px; }
-
-/* speed and outages, in a rail's detail */
-/* a rail's panel (#30): figures of the columns a phone hides, at phone width only; one-line states */
+/* a rail's panel (#31): three cards side by side, stacked on a phone */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-top: 6px; }
+.rail-card { min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--bg); }
+.card-h { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em; }
+.detail .card-dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; max-width: none; font-size: 13.5px; }
+.detail .card-dl dd { text-align: right; }
+.detail .card-dl.rel dd { text-align: left; color: var(--fg-2); font-weight: 400; }
+.detail .card-dl.rel dd b { color: var(--fg); font-weight: 500; }
+.detail .card-dl.rel { grid-template-columns: max-content minmax(0, 1fr); }
+.rail-card a { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; }
+.rail-card a:hover { color: var(--fg); }
+.card-s { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
+.card-s b { color: var(--fg-2); font-weight: 500; }
+/* the monthly cost split: wallets that hold the coin, then new wallets */
+.split { display: flex; height: 8px; margin-bottom: 10px; border-radius: 2px; overflow: hidden; background: var(--border); }
+.split > span, .card-dl i { display: block; background: var(--violet); }
+.split .sp-n, .card-dl i.sp-n { background: var(--accent); }
+.card-dl i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 1px; vertical-align: 0; }
+/* an outage or incident list opens on demand */
+.more summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.more p { margin: 8px 0 0; font-size: 13px; }
+.more .strip-wrap { margin-top: 10px; }
+.more .out-list { width: 100%; }
+/* figures of the columns a phone hides, at phone width only */
 .detail .pho { display: none; }
-.rails p.one { margin: 12px 0 0; max-width: 72ch; color: var(--muted); font-size: 13px; }
-.rails p.one a { color: var(--fg-2); }
-.rails p.one b { color: var(--fg-2); font-weight: 500; }
-.rails .notes + dl { margin-top: 12px; }
-.rails .final-note { margin: 12px 0 0; max-width: 72ch; color: var(--muted); font-size: 13px; }
-.rails .final-note a { color: var(--fg-2); }
-.rails .final-note + dl { margin-top: 12px; }
 .strip-wrap { margin-top: 16px; }
 .strip-h { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
 .strip { display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: 2px; max-width: 720px; height: 22px; }
@@ -213,25 +224,23 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
 .rails .out-list thead th { font-size: 12.5px; padding-block: 4px; }
 .rails .out-none { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
 
-.cc + .strip-wrap { margin-top: 24px; }
-
-/* the daily cost chart, in a rail's detail: one neutral line (the band colours keep their meaning) */
-.cc { margin-top: 20px; max-width: 720px; }
-.cc-read { margin: 0 0 12px; color: var(--fg-2); font-size: 13.5px; min-height: 1.5em; }
-.cc-box { display: flex; gap: 10px; padding-top: 6px; }
-.cc-y { position: relative; flex: none; width: 58px; height: 150px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+/* the daily cost chart, in a rail's panel: one neutral line (the band colours keep their meaning) */
+.cc { margin: 0; }
+.cc-read { margin: 0 0 6px; color: var(--fg-2); font-size: 12.5px; min-height: 1.5em; }
+.cc-box { display: flex; gap: 8px; padding-top: 4px; }
+.cc-y { position: relative; flex: none; width: 50px; height: 72px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cc-y span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
-.cc-plot { position: relative; flex: 1; min-width: 0; height: 150px; cursor: crosshair; touch-action: pan-y; }
+.cc-plot { position: relative; flex: 1; min-width: 0; height: 72px; cursor: crosshair; touch-action: pan-y; }
 .cc-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cc-plot path { fill: none; vector-effect: non-scaling-stroke; }
 .cc-grid { stroke: var(--border); stroke-width: 1; }
 .cc-line { stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .cc-dot { stroke: var(--fg); stroke-width: 6; stroke-linecap: round; }
 .cc-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--muted); pointer-events: none; }
-.cc-x { display: flex; justify-content: space-between; margin: 8px 0 0 68px; color: var(--muted); font-size: 12px; }
+.cc-x { display: flex; justify-content: space-between; margin: 6px 0 0 58px; color: var(--muted); font-size: 12px; }
 .cc-key { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
-.cc-fig { margin-top: 10px; font-size: 13.5px; }
-.cc-fig summary { display: inline-block; padding: 6px 0; color: var(--fg-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cc-fig { margin-top: 4px; font-size: 13px; }
+.cc-fig summary { display: inline-block; padding: 4px 0; color: var(--fg-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .cc-scroll { max-height: 240px; overflow-y: auto; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .cc-fig table { width: 100%; border-collapse: collapse; }
 .rails .cc-fig th, .rails tr.detail .cc-fig td { padding: 4px 12px 4px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
@@ -239,21 +248,8 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
 .rails .cc-fig thead th:last-child { text-align: right; }
 .rails .cc-fig td small { display: inline; margin: 0 0 0 4px; }
 
-/* incidents from the chain's own status page, in a rail's detail: no band */
-.inc { margin-top: 20px; max-width: 720px; }
-.rails .inc-list { width: 100%; }
+/* incidents from the chain's own status page, in a rail's panel: no band */
 .rails .inc-list td:first-child { white-space: nowrap; color: var(--fg-2); }
-.rails .inc-list a, .rails .inc a { color: var(--fg-2); }
-.rails .inc-list a:hover, .rails .inc a:hover { color: var(--fg); }
-.rails .inc-last { margin-top: 14px; }
-/* no page: muted, like Not measured; could not be read: the warning colour, like old data.
-   Neither looks like a clean list. */
-.inc-state { margin: 0; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--r-ctl); font-size: 13.5px; }
-.inc-state b { display: block; font-weight: 500; }
-.inc-state.no-page b { color: var(--fg-2); }
-.inc-state.not-read { border-style: solid; border-color: var(--warn); }
-.inc-state.not-read b { color: var(--warn); }
-.rails .inc-state small { max-width: 72ch; }
 
 /* loading and error states: words, never numbers */
 .state { display: flex; align-items: center; gap: 12px; min-height: 120px; padding: 24px 12px; color: var(--muted); border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border); }
@@ -293,7 +289,8 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
   .rails .ph.ce small { margin: 0; }
   .rails td.mo .ce b { width: auto; }
   .strip { height: 18px; gap: 1px; }
-  .detail .pho { display: grid; margin-top: 8px; }
+  .detail .pho { display: grid; margin: 8px 0 14px; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* CCTP routes, under the rails: a grid, from-chain down the side and to-chain across the top.
@@ -373,6 +370,9 @@ button.sq:hover { background: color-mix(in srgb, var(--b) 15%, var(--panel)); }
 .meth section p, .meth section ul { margin: 0 0 12px; }
 .meth section ul { padding-left: 20px; }
 .meth section li { margin-bottom: 6px; }
+/* a rail's How? link lands on its chain's row: marked, and clear of the top of the screen (#31) */
+.meth tr[id] { scroll-margin-top: 96px; }
+.meth tr:target { background: var(--panel); }
 .meth .terms { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; }
 .meth .terms dt { color: var(--fg); font-weight: 500; }
 .meth .terms dd { margin: 0; color: var(--fg-2); }

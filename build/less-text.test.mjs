@@ -66,8 +66,11 @@ test("Tron's closed row says Full price and the share that paid less; the opened
   const d = buildPageData({ rails: [{ id: "usdt-tron", chain: "Tron", coin: "USDT", burnPrice: true }], history: [{ day: "2026-12-09", rail: "usdt-tron", median: 1.8, high: 2, transfers: 400, stakedShare: 0.9 }], now: NOW });
   const html = railsTable(d, { open: "usdt-tron" });
   const row = html.match(/<tr data-rail="usdt-tron"[^]*?<\/tr>/)[0];
-  assert.match(row, /<small class="fp"><b>Full price<\/b> 90% of Tron transfers paid less with staked or rented energy<\/small>/);
-  assert.equal((html.match(/90%/g) || []).length, 1, "said once, in the row (#30)");
+  assert.match(row, /<small class="fp"><b>Full price<\/b> · <span title="90% of Tron transfers paid less with staked or rented energy" aria-hidden="true">90% paid less<\/span>/);
+  assert.equal((row.match(/Full price/g) || []).length, 1, "said once in the row (#31)");
+  const panel = html.slice(html.indexOf('id="detail-usdt-tron"'));
+  assert.doesNotMatch(panel.replace(/ style="[^"]*"/g, ""), /90%/, "the share is not again in the panel (#30)");
+  assert.match(panel, /<b>Full price:<\/b> no staked or rented energy\. The cost with it is not measured\./, "the panel says what full price means");
 });
 
 // ── CCTP routes ──

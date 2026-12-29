@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { railsTable, dataDate, bandChip, usd, panelStats, viewSay, SORTS, railNotes, DEFAULT_VIEW, payoutPanel, money, shareText } from "../site/render.js";
+import { railsTable, dataDate, bandChip, usd, panelStats, viewSay, SORTS, DEFAULT_VIEW, payoutPanel, money, shareText } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
 const RAILS = [{ id: "usdt-ethereum", chain: "Ethereum", coin: "USDT" }, { id: "usdc-ethereum", chain: "Ethereum", coin: "USDC" }];
@@ -298,37 +298,37 @@ const tronDetail = (html) => html.match(/<tr class="detail" id="detail-usdt-tron
 
 test("the Tron row shows Full price and the share that paid less directly under its monthly cost; its cost has no band (#30)", () => {
   const cost = tronCost(railsTable(tronData(0.912)));
-  assert.match(tronPer(railsTable(tronData(0.912))), /\$1\.83<\/b><small class="fp"><b>Full price<\/b><\/small>/);
-  assert.match(cost, /^ class="mo"><span class="ce"><b>\$[\d,.]+<\/b>[^]*?<\/span><small class="fp"><b>Full price<\/b> 91% of Tron transfers paid less with staked or rented energy<\/small>/, "directly under the monthly cost");
+  assert.match(tronPer(railsTable(tronData(0.912))), /\$1\.83<\/b><\/span><\/td>/, "Full price once in the row, under the monthly cost (#31)");
+  assert.match(cost, /^ class="mo"><span class="ce"><b>\$[\d,.]+<\/b>[^]*?<\/span><small class="fp"><b>Full price<\/b> · <span title="91% of Tron transfers paid less with staked or rented energy" aria-hidden="true">91% paid less<\/span><span class="sr-only">: 91% of Tron transfers paid less with staked or rented energy<\/span><\/small>/, "directly under the monthly cost");
   assert.doesNotMatch(tronDetail(railsTable(tronData(0.912))), /used staked or rented energy and paid less/, "not again in the panel (#30)");
   assert.doesNotMatch(railRow(railsTable(tronData(0.9)), "usdt-ethereum"), /Full price/, "only burn-price rails get the note");
 });
 
 test("a share of 0 shows 0%; a share not measured shows Not measured, never 0%", () => {
-  assert.match(tronCost(railsTable(tronData(0))), /0% of Tron transfers paid less/);
+  assert.match(tronCost(railsTable(tronData(0))), />0% paid less</);
   const d = tronData(0.9);
   d.rails.find((r) => r.id === "usdt-tron").fullPrice = { notMeasured: "The share was not measured on the days read." };
   assert.match(tronCost(railsTable(d)), /Full price/);
   const detail = tronDetail(railsTable(d));
-  assert.match(detail, /was not measured: The share was not measured on the days read\./);
-  assert.doesNotMatch(detail, /\b0%/);
+  assert.match(detail, /the share that did was not measured: The share was not measured on the days read\./);
+  assert.match(tronCost(railsTable(d)), />share paying less not measured</);
+  assert.doesNotMatch(detail.replace(/ style="[^"]*"/g, ""), /\b0%/, "bar widths aside");
 });
 
 test("the Tron detail, closed at first, says the cost with staked or rented energy is not measured", () => {
   const html = railsTable(tronData(0.91));
   const detail = tronDetail(html);
   assert.match(detail, /^<tr[^>]* hidden>/);
-  assert.match(detail, /The cost with staked or rented energy is not measured/);
+  assert.match(detail, /The cost with it is not measured\./);
   assert.doesNotMatch(detail, /91%/, "the row says it");
-  assert.equal((html.match(/class="notes"/g) || []).length, 1, "other rails have no notes");
+  assert.equal((html.match(/class="card-s fp-note"/g) || []).length, 1, "other rails have no full-price note");
   assert.doesNotMatch(tronDetail(railsTable(tronData(0.91), { open: "usdt-tron" })), /^<tr[^>]* hidden>/);
-  assert.deepEqual(railNotes(tronData(0.91).rails[0]), []);
 });
 
 test("a Tron cost that is Not measured shows no Full price label next to it; the detail still explains", () => {
   const html = railsTable(tronData(0.9, null));
   assert.doesNotMatch(tronCost(html), /Full price/);
-  assert.match(tronDetail(html), /cost with staked or rented energy is not measured/);
+  assert.match(tronDetail(html), /The cost with it is not measured\./);
 });
 
 test("a not-measured reason in the Tron note is escaped", () => {
@@ -338,9 +338,9 @@ test("a not-measured reason in the Tron note is escaped", () => {
 });
 
 test("a share near 0 or 100 never shows as 0% or 100%; with no cost in the row, the detail gives the share and its days", () => {
-  assert.match(tronCost(railsTable(tronData(0.004))), /under 1% of Tron transfers paid less/);
-  assert.match(tronCost(railsTable(tronData(0.996))), /over 99% of Tron transfers paid less/);
-  assert.match(tronDetail(railsTable(tronData(0.91, null))), /91% of transfers used staked or rented energy and paid less \(median of 1 day\)/);
+  assert.match(tronCost(railsTable(tronData(0.004))), />under 1% paid less</);
+  assert.match(tronCost(railsTable(tronData(0.996))), />over 99% paid less</);
+  assert.match(tronDetail(railsTable(tronData(0.91, null))), /91% of Tron transfers paid less with staked or rented energy \(median of 1 day\)\./);
 });
 
 // ---- old data after a failed update (issue #13) ----
@@ -436,22 +436,22 @@ test("the row detail has a 90-day strip where days not read look different from 
   // each outage once, newest first, with date, start and length
   const list = d.match(/<table class="out-list">[\s\S]*?<\/table>/)[0];
   assert.deepEqual([...list.matchAll(/<tr><td>([^<]+)<\/td><td>([^<]+)<\/td><td class="r">([^<]+)<\/td><\/tr>/g)].map((m) => m.slice(1)), [["9 Dec 2026", "14:03 UTC", "1.3 min"], ["8 Dec 2026", "23:58 UTC", "5.0 min"]]);
-  assert.match(d, /19 of the 27 block producers[^<]*<a href="https:\/\/developers\.tron\.network\/docs\/concensus"/);
+  assert.match(d, /<dt>Final<\/dt><dd><b>about 57 s<\/b> <a href="\.\/methodology\.html#final-tron">How\?<\/a><\/dd>/, "the rule is in the methodology (#31)");
   assert.doesNotMatch(d, /<dt>(Time until final|Minutes without new blocks)/, "the row shows them (#30)");
 });
 
 test("a chain with no day read says so in the detail, with no strip of clean days", () => {
   const d = detailOf(railsTable(speedData([]), { open: "usdt-tron" }), "usdt-tron");
   assert.doesNotMatch(d, /<span class="sd /, "no strip at all (#30)");
-  assert.doesNotMatch(d, /No outage/);
-  assert.match(d, /<p class="one">Outages: <span class="nm-cell"><b>Not measured<\/b><small>No day read yet in the last 90 days\./);
+  assert.doesNotMatch(d, /none in|none on the/);
+  assert.match(d, /<dt>Outages<\/dt><dd><span class="nm-cell"><b>Not measured<\/b><small>No day read yet in the last 90 days\./);
 });
 
 test("the Arbitrum detail says how soon a transfer shows up, from the measured block time", () => {
   const data = speedData([crow("2026-12-09", "Arbitrum", [], 0.25), crow("2026-12-08", "Arbitrum", [], 0.26), crow("2026-12-07", "Arbitrum", [], 0.25)]);
   const d = detailOf(railsTable(data, { open: "usdc-arbitrum" }), "usdc-arbitrum");
-  assert.match(d, /A transfer shows up in a block in about 0\.25 s, the measured time between blocks\./);
-  assert.doesNotMatch(detailOf(railsTable(data, { open: "usdt-tron" }), "usdt-tron"), /shows up/);
+  assert.match(d, /<dt>In a block<\/dt><dd>about 0\.25 s<\/dd>/);
+  assert.doesNotMatch(detailOf(railsTable(data, { open: "usdt-tron" }), "usdt-tron"), /In a block/);
 });
 
 test("outage minutes never show 0 for a real outage, nor 60 for a figure under the line", () => {
@@ -484,7 +484,7 @@ test("the data commit passes the CCTP rows to the merge as well", async () => {
 
 test("the Arbitrum detail says Not measured with a reason when its block time is not read", () => {
   const d = detailOf(railsTable(speedData([]), { open: "usdc-arbitrum" }), "usdc-arbitrum");
-  assert.match(d, /How soon a transfer shows up: <span class="nm-cell"><b>Not measured<\/b><small>No day read yet/);
+  assert.match(d, /<dt>In a block<\/dt><dd><span class="nm-cell"><b>Not measured<\/b><small>No day read yet/);
 });
 
 // ── incidents from status pages, in a rail's detail ──
@@ -505,18 +505,18 @@ test("incidents show date, title and a link to the chain's own page", () => {
 
 test("a clean read, no status page and a feed that failed each read differently", () => {
   const clean = incHtml({ Solana: { day: "2026-12-09", page: "https://status.solana.com", incidents: [] } }, "usdc-solana");
-  assert.match(clean, /<p class="one">No incident on <a href="https:\/\/status\.solana\.com"[^>]*>status\.solana\.com<\/a> in the last 90 days\./);
+  assert.match(clean, /<dt>Incidents<\/dt><dd>none on <a href="https:\/\/status\.solana\.com"[^>]*>status\.solana\.com<\/a><\/dd>/);
   const none = incHtml({}, "usdt-ethereum");
-  assert.match(none, /<p class="one"><b>No status page found:<\/b>[^]*That is not a clean record\./);
-  assert.doesNotMatch(none, /No incident on/);
+  assert.match(none, /<summary>No status page found: not a clean record<\/summary><p>This chain has no official status page/);
+  assert.doesNotMatch(none, /none on/);
   const failed = incHtml({ Base: { ...baseRead, failed: { day: "2026-12-10", reason: "timed out after 15 s" } } }, "usdc-base");
-  assert.match(failed, /class="inc-state not-read"><b>Could not be read<\/b>/);
+  assert.match(failed, /<summary>Could not be read<\/summary>/);
   assert.match(failed, /timed out after 15 s/);
   assert.match(failed, /Last read for 9 Dec 2026/, "the last good list is shown apart, with its day");
-  assert.doesNotMatch(failed, /No incident on/);
+  assert.doesNotMatch(failed, /none on/);
   const never = incHtml({ Base: { page: "https://status.base.org", failed: { day: "2026-12-10", reason: "HTTP 503" } } }, "usdc-base");
   assert.match(never, /Could not be read/);
-  assert.doesNotMatch(never, /<table class="out-list inc-list"|No incident on/);
+  assert.doesNotMatch(never, /<table class="out-list inc-list"|none on/);
   for (const h of [none, failed, never]) assert.doesNotMatch(h.replace(/preserveAspectRatio="none"/g, ""), /\bnone\b/i);
 });
 
@@ -540,8 +540,8 @@ test("a failure reason is plain text too: feed text in it cannot add markup", ()
 
 test("a chain not read yet says so, in the same muted style as no page, never as a clean record or a failure", () => {
   const html = incHtml({}, "usdc-base");
-  assert.match(html, /class="inc-state no-page"><b>Not read yet<\/b>/);
-  assert.doesNotMatch(html, /No incident listed|Could not be read/);
+  assert.match(html, /<dt>Incidents<\/dt><dd>Not read yet <small class="days">/);
+  assert.doesNotMatch(html, /none on|Could not be read/);
 });
 
 // ── CCTP routes, under the rails ──
@@ -704,12 +704,11 @@ test("est. shows on a new-wallet cost whose method is not proven yet, and on the
 
 test("the row detail splits the monthly cost between existing and new wallets", () => {
   const d = railsTable(pay, { open: "usdc-solana" }).match(/<tr class="detail" id="detail-usdc-solana">[\s\S]*?<\/tr>/)[0];
-  assert.match(d, /<dt>4,000 payouts to wallets that hold USDC<\/dt><dd>\$2\.40<\/dd>/);
-  assert.match(d, /<dt>1,000 payouts to new wallets<\/dt><dd>\$45\.00<\/dd>/);
-  assert.match(d, /<dt>Your monthly cost<\/dt><dd>\$47\.40<\/dd>/);
+  assert.match(d, /<dt><i class="sp-h"><\/i>4,000 to wallets that hold USDC<\/dt><dd>\$2\.40<\/dd>/);
+  assert.match(d, /<dt><i class="sp-n"><\/i>1,000 to new wallets<\/dt><dd>\$45\.00<\/dd>/);
+  assert.doesNotMatch(d, /<dt>Your monthly cost/, "the total is in the row (#31)");
   const t = railsTable(pay, { open: "usdt-tron" }).match(/<tr class="detail" id="detail-usdt-tron">[\s\S]*?<\/tr>/)[0];
-  assert.match(t, /<dt>1,000 payouts to new wallets<\/dt><dd>\$3,600\.00 <span class="est"/);
-  assert.match(t, /<dt>Your monthly cost, full price<\/dt><dd>\$10,800\.00 <span class="est"/);
+  assert.match(t, /<dt><i class="sp-n"><\/i>1,000 to new wallets<\/dt><dd>\$3,600\.00 <span class="est"/);
 });
 
 test("the payout form is in the page with the example values, a labelled slider read as a percentage, and no names to send", async () => {

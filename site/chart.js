@@ -39,19 +39,19 @@ function linePaths(daily, top) {
 
 export function costChart(r, { figuresOpen = false } = {}) {
   const daily = r.daily;
-  const head = (n) => `<p class="strip-h">Daily median cost per transfer, last ${n} days</p>`;
-  if (!Array.isArray(daily) || !daily.length) return `<div class="cc">${head(90)}${notMeasured("Not in this data file.")}</div>`;
+  // the card around the chart gives its title (#31); the line under it gives the low and high
+  if (!Array.isArray(daily) || !daily.length) return `<div class="cc">${notMeasured("Not in this data file.")}</div>`;
   const n = daily.length, have = daily.filter((d) => !d.gap);
-  if (!have.length) return `<div class="cc">${head(n)}${notMeasured(`No day with a cost in the last ${n} days.`)}</div>`;
+  if (!have.length) return `<div class="cc">${notMeasured(`No day with a cost in the last ${n} days.`)}</div>`;
   const low = have.reduce((m, d) => (d.usd < m.usd ? d : m)), high = have.reduce((m, d) => (d.usd > m.usd ? d : m));
-  const said = `${have.length} of ${n} days measured. Lowest ${usd(low.usd)} on ${longDay(low.day)}, highest ${usd(high.usd)} on ${longDay(high.day)}.`;
+  const said = `Low ${usd(low.usd)} · high ${usd(high.usd)}${have.length < n ? ` · ${have.length} of ${n} days measured` : ""}`;
   const top = scaleTop(high.usd), { line, dots } = linePaths(daily, top);
   const labels = scaleLabels(top).map((t, i) => `<span style="top:${i * 50}%">${t}</span>`).join("");
   const rows = [...daily].reverse().map((d) => `<tr><th scope="row">${longDay(d.day)}</th><td>${d.gap ? `Not measured <small>${esc(GAPS[d.gap] ?? "no figure")}</small>` : usd(d.usd)}</td></tr>`).join("");
-  return `<div class="cc">${head(n)}
+  return `<div class="cc">
           <p class="cc-read" data-cc-read data-rest="${esc(said)}">${esc(said)}</p>
           <div class="cc-box"><div class="cc-y" aria-hidden="true">${labels}</div>
-            <div class="cc-plot" data-cc-plot><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Line chart of the daily median cost. ${esc(said)} The figures are in the table after the chart."><path class="cc-grid" d="M0 0H100M0 50H100M0 100H100"/><path class="cc-line" d="${line}"/><path class="cc-dot" d="${dots}"/></svg><span class="cc-cross" data-cc-cross hidden></span></div></div>
+            <div class="cc-plot" data-cc-plot><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Line chart of the daily median cost. Lowest ${esc(usd(low.usd))} on ${esc(longDay(low.day))}, highest ${esc(usd(high.usd))} on ${esc(longDay(high.day))}. ${have.length} of ${n} days measured. The figures are in the table after the chart."><path class="cc-grid" d="M0 0H100M0 50H100M0 100H100"/><path class="cc-line" d="${line}"/><path class="cc-dot" d="${dots}"/></svg><span class="cc-cross" data-cc-cross hidden></span></div></div>
           <p class="cc-x" aria-hidden="true"><span>${longDay(daily[0].day)}</span><span>${longDay(daily[n - 1].day)}</span></p>
           ${have.length < n ? `<p class="cc-key">A gap in the line is a day without a figure, never a cost of 0.${dots ? " A dot is a single day between two gaps." : ""}</p>` : ""}
           <details class="cc-fig" data-cc-fig${figuresOpen ? " open" : ""}><summary>Daily figures</summary><div class="cc-scroll" tabindex="0" role="region" aria-label="Daily figures of ${esc(r.chain)} ${esc(r.coin)}"><table><caption class="sr-only">Median cost per transfer on each day, newest first</caption><thead><tr><th scope="col">Day</th><th scope="col">Median cost</th></tr></thead><tbody>${rows}</tbody></table></div></details></div>`;

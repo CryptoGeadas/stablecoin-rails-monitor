@@ -62,7 +62,8 @@ test("the chart reads without colour and with a screen reader: a summary in word
   const r = page([row(0, 0.02), row(1, 0.05), row(3, 0.01)]).rails[0];
   const html = costChart(r);
   const label = html.match(/role="img" aria-label="([^"]*)"/)[1];
-  assert.match(label, /3 of 90 days measured\. Lowest \$0\.010 on 6 Dec 2026, highest \$0\.050 on 8 Dec 2026\./);
+  assert.match(label, /Lowest \$0\.010 on 6 Dec 2026, highest \$0\.050 on 8 Dec 2026\. 3 of 90 days measured\./);
+  assert.match(html, /data-rest="Low \$0\.010 · high \$0\.050 · 3 of 90 days measured"/, "the line over the chart (#31)");
   assert.equal(html.match(/<th scope="row">/g).length, 90);
   assert.match(html, /<th scope="row">7 Dec 2026<\/th><td>Not measured <small>day not read<\/small><\/td>/);
   assert.match(costChart(r, { figuresOpen: true }), /<details[^>]* open>/);
@@ -99,7 +100,7 @@ test("outage minutes show for 30 and 90 days; the band needs 90 complete days an
     assert.deepEqual([o.days30.minutes, o.days30.daysRead, o.days30.band], [0, 30, undefined]);
     const html = railsTable(d, { open: "usdc-base" });
     assert.ok(html.includes(`<b>${text}</b><button type="button" class="bd ${band}"`), `${sec} s shows as ${text}`);
-    assert.ok(html.includes(`Outages, 90 days</dt><dd>${text} <small`), "the phone block (#30)");
+    assert.ok(html.includes(sec ? `<summary>${text}, 1 outage</summary>` : "<dt>Outages</dt><dd>none in 90 days</dd>"), "the reliability card (#31)");
     assert.doesNotMatch(html, /30 days<\/dt>/, "no 30-day outage line (#30)");
   }
   const short = page([row(0, 0.02)], rows(3600).filter((_, i) => i !== 70));

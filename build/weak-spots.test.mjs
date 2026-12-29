@@ -39,8 +39,8 @@ test("Tron's full price gets no band and no tag; the other rails keep theirs", (
 test("the Tron row says Full price and that most senders paid less, with no band button for its cost", () => {
   const html = row(railsTable(data(), { form: EXAMPLE }), "usdt-tron");
   assert.doesNotMatch(html, /data-band="cost"/, "no cost band in the row");
-  assert.match(html, /<td class="hs"><span class="ce"><b>\$1\.90<\/b><small class="fp"><b>Full price<\/b><\/small><\/span><\/td>/);
-  assert.match(html, new RegExp(`<small class="fp"><b>Full price</b> ${SAYS_LESS}</small>`), "under the monthly cost");
+  assert.match(html, /<td class="hs"><span class="ce"><b>\$1\.90<\/b><\/span><\/td>/, "Full price once, under the monthly cost (#31)");
+  assert.match(html, new RegExp(`<small class="fp"><b>Full price</b> · <span title="${SAYS_LESS}" aria-hidden="true">92% paid less</span>`), "under the monthly cost");
   // other rails keep the band
   assert.match(row(railsTable(data(), { form: EXAMPLE }), "usdc-base"), /data-band="cost"/);
 });
@@ -86,10 +86,11 @@ test("a wide panel holds no figure the row already shows; the phone-only block h
   for (const gone of ["Cost per transfer", "High fee", "Cost to a new wallet", "Supply", "Transfers measured", "Time until final, from chain rules", "Time between blocks", "Median on", "Minutes without new blocks, 30 days", "Minutes without new blocks, 90 days"]) {
     assert.ok(!wide(p).includes(`<dt>${gone}`), `${gone} is not in the wide panel`);
   }
-  assert.match(wide(p), /payouts to wallets that hold USDC<\/dt>/, "the monthly cost split stays");
+  assert.match(wide(p), /to wallets that hold USDC<\/dt>/, "the monthly cost split stays");
   // a phone hides those columns, so their figures are in the panel at phone width only
   const pho = p.match(/<dl class="pho">[^]*?<\/dl>/)[0];
-  for (const kept of ["High fee, 1 in 10 pays more", "Cost to a new wallet", "Supply", "Transfers measured", "Outages, 90 days"]) assert.ok(pho.includes(`<dt>${kept}`), `${kept} at phone width`);
+  for (const kept of ["High fee, 1 in 10 pays more", "Cost to a new wallet", "Supply", "Transfers measured"]) assert.ok(pho.includes(`<dt>${kept}`), `${kept} at phone width`);
+  assert.match(wide(p), /<dt>Outages<\/dt><dd>none in 90 days<\/dd>/, "outages are in the reliability card at every width (#31)");
   assert.doesNotMatch(pho, /<dt>(Cost per transfer|Time until final)/, "a phone row shows these already");
 });
 
@@ -99,38 +100,36 @@ test("the phone-only block shows only at phone width", async () => {
   assert.match(css, /@media \(max-width: 720px\) \{[^]*?\.detail \.pho \{ display: grid;/);
 });
 
-test("with no outage and no incident, each is one line", () => {
+test("with no outage and no incident, each is one short line (#31 cards)", () => {
   const d = data();
   const base = d.rails.find((r) => r.id === "usdc-base");
   base.outages = clean90();
   base.incidents = { page: "https://status.base.org", day: "2026-12-09", list: [] };
   const p = panel(d, "usdc-base");
-  assert.match(p, /<p class="one">No outage in the last 90 days\.<\/p>/);
+  assert.match(p, /<dt>Outages<\/dt><dd>none in 90 days<\/dd>/);
   assert.doesNotMatch(p, /class="strip"/, "no strip of 90 clear days");
-  assert.match(p, /<p class="one">No incident on <a href="https:\/\/status\.base\.org"[^>]*>status\.base\.org<\/a> in the last 90 days\.<\/p>/);
-  assert.doesNotMatch(p, /Incidents on the chain's own status page/, "no heading over one line");
-  // some days not read: says how many were read, never "no outage" for all 90
+  assert.match(p, /<dt>Incidents<\/dt><dd>none on <a href="https:\/\/status\.base\.org"[^>]*>status\.base\.org<\/a><\/dd>/);
+  // some days not read: says how many were read, never "none" for all 90
   base.outages.days90.daysRead = 60; delete base.outages.days90.band;
-  assert.match(panel(d, "usdc-base"), /<p class="one">No outage on the 60 of 90 days read\.<\/p>/);
-  // an outage keeps the strip and the list
+  assert.match(panel(d, "usdc-base"), /<dd>none on the 60 of 90 days read<\/dd>/);
+  // an outage keeps the strip and the list, on demand
   base.outages.days90 = { minutes: 6, count: 1, daysRead: 90, band: "middle", label: "Middle" };
   base.outages.strip[3] = { day: dayBack(3), state: "outage", minutes: 6 };
   base.outages.list = [{ day: dayBack(3), start: "04:10 UTC", minutes: 6 }];
-  assert.match(panel(d, "usdc-base"), /class="strip"[^]*class="out-list"/);
+  assert.match(panel(d, "usdc-base"), /<details class="more"[^>]*>[^]*class="strip"[^]*class="out-list"/);
 });
 
-test("no status page is one line that still says it is not a clean record", () => {
+test("no status page still says it is not a clean record", () => {
   const d = data();
   d.rails.find((r) => r.id === "usdt-tron").incidents = { noPage: true, checked: ["https://tron.network", "https://developers.tron.network"] };
   const p = panel(d, "usdt-tron");
-  assert.match(p, /<p class="one"><b>No status page found:<\/b> this chain has no official status page, so its incidents are not listed\. That is not a clean record\. Checked: /);
+  assert.match(p, /<summary>No status page found: not a clean record<\/summary><p>This chain has no official status page, so its incidents are not listed\. Checked: /);
 });
 
-test("on Tron the full-price note is at the top of the panel", () => {
+test("on Tron the full-price note is in the monthly cost card, without the share the row gives", () => {
   const p = panel(data(), "usdt-tron");
-  assert.ok(p.indexOf('class="notes"') < p.indexOf("<dl"), "notes come first");
-  assert.match(p, /^<tr class="detail" id="detail-usdt-tron"><td colspan="\d+"><ul class="notes"><li>Full price: /);
-  assert.doesNotMatch(p, /92%/, "the share is in the row, not again in the panel");
+  assert.match(p, /<section class="rail-card"[^>]*><h3[^>]*>Your monthly cost<\/h3>[^]*?<p class="card-s fp-note"><b>Full price:<\/b> /);
+  assert.doesNotMatch(p.replace(/ style="[^"]*"/g, ""), /92%/, "the share is in the row, not again in the panel");
 });
 
 // ── 5. one total in a CCTP route's panel ──
@@ -221,7 +220,7 @@ test("the methodology lists each chain's rule as the page gives it, with the day
   assert.match(page, /Checked against each chain's own documentation on 29 Dec 2026\./);
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   for (const [chain, f] of Object.entries(FINALITY)) {
-    const row = `<tr><th scope="row">${chain}</th><td>${finalText(f)}</td><td>${esc(f.rule)} <a href="${f.source}" rel="noopener" target="_blank">Source</a></td></tr>`;
+    const row = `<tr id="final-${chain.toLowerCase().replace(/\s+/g, "-")}"><th scope="row">${chain}</th><td>${finalText(f)}</td><td>${esc(f.rule)} <a href="${f.source}" rel="noopener" target="_blank">Source</a></td></tr>`;
     assert.ok(page.includes(row), `${chain} row:\n${row}`);
   }
   assert.doesNotMatch(page, /Base works the same way: about 20 minutes/);
