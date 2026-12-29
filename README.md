@@ -2,7 +2,7 @@
 
 A public page that compares the largest USDT and USDC rails (one coin on one chain) on cost, speed, outages and size. It uses data measured once a day from real transfers and blocks. A second section measures how long USDC takes to move between chains with Circle's CCTP.
 
-**Status:** built and tested, waiting for launch ([issue 18](https://github.com/CryptoGeadas/stablecoin-rails-monitor/issues/18)). It measures 8 rails: USDT on Ethereum, BNB Chain, Tron and Solana, and USDC on Ethereum, Arbitrum, Base and Solana. Hyperliquid USDC and Arc USDC are over the supply line but have no reader, so they show "Not measured". The full plan is in [issue 1](https://github.com/CryptoGeadas/stablecoin-rails-monitor/issues/1).
+**Status:** live at [bernardogeadas.com/stablecoin-rails-monitor](https://bernardogeadas.com/stablecoin-rails-monitor/) since 29 Dec 2026. It measures 8 rails: USDT on Ethereum, BNB Chain, Tron and Solana, and USDC on Ethereum, Arbitrum, Base and Solana. Hyperliquid USDC and Arc USDC are over the supply line but have no reader, so they show "Not measured". The full plan is in [issue 1](https://github.com/CryptoGeadas/stablecoin-rails-monitor/issues/1).
 
 ## How it works
 
