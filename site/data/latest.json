@@ -56,7 +56,7 @@
     "day": "2026-12-28",
     "usd": 0.027513331796253485
    },
-   "transfers": 17279,
+   "transfers": 26685,
    "daily": [
     {
      "day": "2026-09-30",
@@ -429,11 +429,11 @@
    },
    "final": {
     "seconds": 900,
-    "text": "15 min",
+    "text": "about 15 min",
     "band": "middle",
     "label": "Middle",
     "from": "chain rules",
-    "rule": "A block is final after about 15 minutes: two checkpoints, 32 slots of 12 s apart, must be confirmed by validators holding two thirds of the stake.",
+    "rule": "A block is final once validators holding two thirds of the stake have confirmed two checkpoints after it. Checkpoints come every 32 slots of 12 s, so this takes 13 to 19 minutes, about 15 minutes.",
     "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
    },
    "blockTime": {
@@ -939,7 +939,7 @@
     "day": "2026-12-28",
     "usd": 0.023507714068924858
    },
-   "transfers": 9196,
+   "transfers": 13207,
    "daily": [
     {
      "day": "2026-09-30",
@@ -1312,11 +1312,11 @@
    },
    "final": {
     "seconds": 900,
-    "text": "15 min",
+    "text": "about 15 min",
     "band": "middle",
     "label": "Middle",
     "from": "chain rules",
-    "rule": "A block is final after about 15 minutes: two checkpoints, 32 slots of 12 s apart, must be confirmed by validators holding two thirds of the stake.",
+    "rule": "A block is final once validators holding two thirds of the stake have confirmed two checkpoints after it. Checkpoints come every 32 slots of 12 s, so this takes 13 to 19 minutes, about 15 minutes.",
     "source": "https://ethereum.org/en/roadmap/single-slot-finality/"
    },
    "blockTime": {
@@ -1822,7 +1822,7 @@
     "day": "2026-12-28",
     "usd": 0.0007845390263241874
    },
-   "transfers": 111651,
+   "transfers": 155779,
    "daily": [
     {
      "day": "2026-09-30",
@@ -2195,7 +2195,7 @@
    },
    "final": {
     "seconds": 1.125,
-    "text": "1.1 s",
+    "text": "about 1.1 s",
     "band": "good",
     "label": "Good",
     "from": "chain rules",
@@ -2680,9 +2680,7 @@
      "https://docs.bnbchain.org/"
     ]
    },
-   "best": [
-    "final"
-   ]
+   "best": []
   },
   {
    "id": "usdc-arbitrum",
@@ -2707,7 +2705,7 @@
     "day": "2026-12-28",
     "usd": 0.0014047935886328192
    },
-   "transfers": 2120,
+   "transfers": 3278,
    "daily": [
     {
      "day": "2026-09-30",
@@ -3079,13 +3077,12 @@
     }
    },
    "final": {
-    "seconds": 900,
-    "over": true,
-    "text": "Over 15 min",
+    "seconds": 1080,
+    "text": "about 18 min",
     "band": "weak",
     "label": "Weak",
     "from": "chain rules",
-    "rule": "A transaction is final once its batch is posted to Ethereum and that Ethereum block is final: about 15 minutes after the batch, plus the wait for the batch, which has no fixed length.",
+    "rule": "A transaction is final once its batch is posted to Ethereum, usually after about 3 minutes, and that Ethereum block is final, about 15 minutes later: about 18 minutes in all. Arbitrum's docs give no usual wait: on 28 Dec 2026 a batch was posted every 2.6 minutes (median of 552 batches).",
     "source": "https://docs.arbitrum.io/how-arbitrum-works/deep-dives/finality"
    },
    "blockTime": {
@@ -3611,7 +3608,7 @@
     "day": "2026-12-28",
     "usd": 0.0004015966359187935
    },
-   "transfers": 9771,
+   "transfers": 14923,
    "daily": [
     {
      "day": "2026-09-30",
@@ -3983,12 +3980,12 @@
     }
    },
    "final": {
-    "seconds": 1200,
-    "text": "20 min",
+    "seconds": 1020,
+    "text": "about 17 min",
     "band": "weak",
     "label": "Weak",
     "from": "chain rules",
-    "rule": "A transaction is final once its batch is posted to Ethereum, after about 2 minutes, and that Ethereum block is final: about 20 minutes in all.",
+    "rule": "A transaction is final once its batch is posted to Ethereum, usually after about 2 minutes, and that Ethereum block is final, about 15 minutes later: about 17 minutes in all.",
     "source": "https://docs.base.org/base-chain/network-information/transaction-finality"
    },
    "blockTime": {
@@ -4505,8 +4502,7 @@
    "lastDay": "2026-12-28",
    "cost": {
     "usd": 1.9031483007695256,
-    "band": "weak",
-    "label": "Weak",
+    "fullPrice": true,
     "days": 30
    },
    "high": {
@@ -4515,14 +4511,13 @@
    },
    "newWallet": {
     "usd": 3.7575483576203217,
-    "days": 30,
-    "est": true
+    "days": 30
    },
    "latest": {
     "day": "2026-12-28",
     "usd": 1.924986565541818
    },
-   "transfers": 152624,
+   "transfers": 193241,
    "daily": [
     {
      "day": "2026-09-30",
@@ -4899,11 +4894,11 @@
    },
    "final": {
     "seconds": 57,
-    "text": "57 s",
+    "text": "about 57 s",
     "band": "good",
     "label": "Good",
     "from": "chain rules",
-    "rule": "A block is final once 19 of the 27 block producers have built on it: 19 blocks of 3 s, about 1 minute.",
+    "rule": "A block is final once 19 of the 27 block producers have built a block on it or after it. They take turns, one block every 3 s, so that is 19 blocks, about 57 s.",
     "source": "https://developers.tron.network/docs/concensus"
    },
    "blockTime": {
@@ -5409,7 +5404,7 @@
     "day": "2026-12-28",
     "usd": 0.0003636926249904075
    },
-   "transfers": 899,
+   "transfers": 981,
    "daily": [
     {
      "day": "2026-09-30",
@@ -5781,13 +5776,13 @@
     }
    },
    "final": {
-    "seconds": 12.8,
-    "text": "13 s",
+    "seconds": 0.15,
+    "text": "about 0.15 s",
     "band": "good",
     "label": "Good",
     "from": "chain rules",
-    "rule": "A block is final once 31 more confirmed blocks are built on it: 32 slots, at most about 13 s with slots of 0.4 s or shorter.",
-    "source": "https://docs.anza.xyz/consensus/commitments"
+    "rule": "Since Alpenglow went live on 21 October 2026, a block is final once validators holding 80% of the stake vote for it, or 60% in two rounds. The target is about 0.15 s; it can take longer when the network is slow.",
+    "source": "https://solana.com/upgrades/alpenglow"
    },
    "blockTime": {
     "seconds": 0.215,
@@ -6266,7 +6261,8 @@
     "list": []
    },
    "best": [
-    "cost"
+    "cost",
+    "final"
    ]
   },
   {
@@ -6292,7 +6288,7 @@
     "day": "2026-12-28",
     "usd": 0.0005852437558373396
    },
-   "transfers": 4631,
+   "transfers": 4964,
    "daily": [
     {
      "day": "2026-09-30",
@@ -6664,13 +6660,13 @@
     }
    },
    "final": {
-    "seconds": 12.8,
-    "text": "13 s",
+    "seconds": 0.15,
+    "text": "about 0.15 s",
     "band": "good",
     "label": "Good",
     "from": "chain rules",
-    "rule": "A block is final once 31 more confirmed blocks are built on it: 32 slots, at most about 13 s with slots of 0.4 s or shorter.",
-    "source": "https://docs.anza.xyz/consensus/commitments"
+    "rule": "Since Alpenglow went live on 21 October 2026, a block is final once validators holding 80% of the stake vote for it, or 60% in two rounds. The target is about 0.15 s; it can take longer when the network is slow.",
+    "source": "https://solana.com/upgrades/alpenglow"
    },
    "blockTime": {
     "seconds": 0.215,
@@ -7148,7 +7144,9 @@
     "day": "2026-12-28",
     "list": []
    },
-   "best": []
+   "best": [
+    "final"
+   ]
   },
   {
    "id": "usdc-hyperliquid",
