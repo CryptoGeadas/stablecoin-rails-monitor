@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { railsTable, payoutPanel, viewSay, cctpSection, cctpSources, feeRange } from "../site/render.js";
+import { railsTable, payoutPanel, viewSay, cctpSection, cctpSources } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
 const NOW = Date.parse("2026-12-10T03:30:00Z");
@@ -97,8 +97,8 @@ test("a route's square shows its median times with bands; the figures are under 
   assert.match(html, /<div class="rd" id="route-detail" hidden><\/div>/);
   const open = cctpSection(d, i);
   const detail = open.slice(open.indexOf('id="route-detail"'));
-  assert.match(detail, /<small>\d+ (timed transfers|of the \d+ checked \(\d+%\)) · 90th percentile 25 s · median fee 0\.010%<\/small>/);
-  assert.match(detail, /<p class="rd-n">\d+ transfers read in the last 7 days \(1 day read\)/);
+  assert.match(detail, /<li title="90th percentile">1 in 10 slower than 25 s<\/li><li>Fee 0\.010%<\/li>/);
+  assert.match(detail, /<p class="card-s">\d+ read on 1 of the 7 days · /);
 });
 
 test("delays show in a square only at 1% or more; the open route's figures always have them", () => {
@@ -108,15 +108,15 @@ test("delays show in a square only at 1% or more; the open route's figures alway
   if (r.delayed && !r.delayed.notMeasured && r.delayed.share >= 0.01) assert.match(squareOf(cctpSection(d), i), /<small class="dl">\d+% delayed<\/small>/);
   const low = structuredClone(d); low.cctp.routes[i].delayed = { checked: 400, delayed: 1, share: 0.0025, reasons: [{ text: "fee set too low for a fast transfer", count: 1 }] };
   assert.doesNotMatch(squareOf(cctpSection(low), i), /delayed/);
-  assert.match(cctpSection(low, i), /<dt>Delayed<\/dt><dd>1 of the 400 checked \(under 1%\): fee set too low for a fast transfer<\/dd>/);
+  assert.match(cctpSection(low, i), /<p class="card-s">Delayed: 1 of the 400 checked \(under 1%\): fee set too low for a fast transfer <a href="\.\/methodology\.html#cctp">How/);
 });
 
-test("the fee is said once over the grid when every timed line has one", () => {
-  const routes = [{ fast: { fee: { share: 0.0001 } }, standard: { fee: { share: 0 } } }, { fast: { fee: { share: 0.00014 } }, standard: { fee: { share: 0 } } }, { notMeasured: "x" }, { fast: { tooFew: true }, standard: { tooFew: true } }];
-  assert.equal(feeRange(routes, "fast"), "fee 0.010% to 0.014%");
-  assert.equal(feeRange(routes, "standard"), "no fee");
-  assert.equal(feeRange([{ fast: { fee: { notMeasured: "y" } } }], "fast"), null, "a fee not measured is not summed up");
-  assert.match(cctpSection(ccData()), /<p class="cctp-key">Each square is a route: the fast median time, then the standard one\. Fast: fee 0\.010%; standard: no fee\.<\/p>/);
+test("the fee is in each open route's Fast and Standard cards, not over the grid (#32)", () => {
+  const d = ccData();
+  const i = d.cctp.routes.findIndex((r) => r.from === "Ethereum" && r.to === "Base");
+  const html = cctpSection(d, i);
+  assert.doesNotMatch(html.slice(0, html.indexOf('<div class="grid-wrap">')), /fee/i);
+  assert.match(html, /<li>Fee 0\.010%<\/li>[^]*<li>No fee<\/li>/);
 });
 
 test("the notes on what each chain read are on the methodology page, not under the routes", async () => {

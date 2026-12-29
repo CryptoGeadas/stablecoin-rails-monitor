@@ -231,10 +231,10 @@ test("a square opens its route's figures under the grid; only that square is pre
   assert.match(html, new RegExp(`class="sq good on" data-route="${i}" aria-expanded="true" aria-controls="route-detail"`));
   const rd = html.slice(html.indexOf('id="route-detail"'));
   assert.match(rd, /role="region" aria-label="Ethereum to Base"/);
-  assert.match(rd, /<dt>Fast<\/dt><dd><span class="ce"><b>25 s<\/b><button type="button" class="bd good" data-band="cctp"[^>]*>Good<\/button><\/span><small>12 timed transfers · 90th percentile needs 20 timed transfers · median fee 0\.010%<\/small>/);
-  assert.match(rd, /<dt>Standard<\/dt><dd><span class="ce"><b>18 min 48 s<\/b><button type="button" class="bd weak"/);
-  assert.match(rd, /<p class="rd-n">24 transfers read in the last 7 days \(1 day read\)\. Checked with Circle: Not measured\./);
-  assert.match(rd, /<dt>Delayed<\/dt><dd>Not measured/);
+  assert.match(rd, /id="rc-fast">Fast<\/h3><p class="card-big"><b>25 s<\/b><button type="button" class="bd good" data-band="cctp"[^>]*>Good<\/button><\/p>\s*<ul class="card-l"><li title="90th percentile">Slowest 1 in 10: Not measured\. Needs 20 timed transfers<\/li><li>Fee 0\.010%<\/li>/);
+  assert.match(rd, /id="rc-standard">Standard<\/h3><p class="card-big"><b>18 min 48 s<\/b><button type="button" class="bd weak"/);
+  assert.match(rd, /<p class="card-s">24 read on 1 of the 7 days · Checked with Circle: Not measured\./);
+  assert.match(rd, /Delayed: Not measured/);
 });
 
 test("every band in a square says its word; the bands in a square are not buttons", () => {
@@ -247,7 +247,6 @@ test("every band in a square says its word; the bands in a square are not button
     for (const [, cls, word] of bands) assert.equal(word.toLowerCase(), cls);
     assert.doesNotMatch(s.slice(1), /<button/);
   }
-  assert.match(html, /Fast: fee 0\.010%; standard: no fee\./);
 });
 
 test("a route not read is Not measured in its square and in its figures; too few transfers says so", () => {
@@ -262,5 +261,5 @@ test("a route not read is Not measured in its square and in its figures; too few
   const fi = fd.cctp.routes.findIndex((r) => r.from === "Ethereum" && r.to === "Base");
   const fh = cctpSection(fd, fi);
   assert.match(fh, /<b class="sq-t few">Too few to time<\/b>/);
-  assert.match(fh.slice(fh.indexOf('id="route-detail"')), /Too few transfers to time: 9 timed transfers; 10 needed/);
+  assert.match(fh.slice(fh.indexOf('id="route-detail"')), /<b>Too few to time<\/b><\/p><p class="card-s">9 timed transfers; 10 needed/);
 });

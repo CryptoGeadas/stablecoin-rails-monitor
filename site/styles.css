@@ -296,10 +296,9 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
 /* CCTP routes, under the rails: a grid, from-chain down the side and to-chain across the top.
    Each square is tinted with its fast band's colour and always says the band's word. */
 .cctp-wrap { margin-top: 18px; }
-.cctp-cap { margin: 0 0 6px; max-width: 90ch; color: var(--fg-2); font-size: 15px; }
-.cctp-cap b { color: var(--fg); font-weight: 600; font-family: var(--font-mono); letter-spacing: -0.02em; }
-.cctp-cap small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
-.cctp-key { margin: 0 0 14px; max-width: 90ch; color: var(--muted); font-size: 13.5px; }
+.cctp-cap { margin: 0 0 14px; }
+.cap-chip { display: inline-block; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-ctl); color: var(--fg-2); font-size: 13.5px; cursor: help; }
+.cap-chip b { color: var(--fg); font-weight: 600; font-family: var(--font-mono); letter-spacing: -0.02em; }
 .cctp-grid { width: calc(100% + 12px); margin: 0 -6px; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
 .cctp-grid th, .cctp-grid td { padding: 0; text-align: left; vertical-align: middle; font-weight: 400; }
 .cctp-grid .corner { width: 15%; color: var(--faint); font: 11px/1.5 var(--font-mono); letter-spacing: 0.06em; vertical-align: bottom; }
@@ -320,17 +319,20 @@ button.sq:hover { background: color-mix(in srgb, var(--b) 15%, var(--panel)); }
 .sq-s .bd { font-size: 12px; }
 .sq small.dl, .sq small.old { color: var(--warn); font-size: 12px; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .sq { transition: none; } }
-/* the figures of the open route, under the grid */
-.rd { margin-top: 10px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--r-panel); }
+/* the open route, under the grid: three cards like a rail's (#32) */
+.rd { margin-top: 14px; }
 .rd[hidden] { display: none; }
-.rd-h { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 16px; color: var(--fg-2); }
-.rd-n { margin: 0 0 10px; color: var(--muted); font-size: 13px; } /* the route's one total (#30) */
+.rd-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; color: var(--fg-2); }
 .rd-h b { font-weight: 600; color: var(--fg); }
-.rd dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 28px; margin: 0; font-size: 14px; }
-.rd dt { color: var(--muted); }
-.rd dd { margin: 0; color: var(--fg-2); }
-.rd dd .ce b { font: 500 16px var(--font-mono); letter-spacing: -0.02em; color: var(--fg); }
-.rd dd small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.card-big { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+.card-big > b { font: 500 20px var(--font-mono); letter-spacing: -0.02em; color: var(--fg); }
+.card-big.nm > b { font: 500 15px var(--font-body); color: var(--fg-2); }
+.card-l { margin: 10px 0 0; padding: 0; list-style: none; color: var(--fg-2); font-size: 13.5px; }
+.card-l li + li { margin-top: 4px; }
+.rd .card-dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 0; font-size: 13.5px; }
+.rd .card-dl dt { color: var(--fg-2); }
+.rd .card-dl dd { margin: 0; text-align: right; color: var(--fg); font-family: var(--font-mono); letter-spacing: -0.02em; }
+.split .sp-s, .card-dl i.sp-s { background: var(--accent); }
 /* under the rails: the share of supply and the rails with no reader */
 .unm { margin-top: 12px; max-width: 90ch; color: var(--muted); font-size: 13.5px; }
 .unm p { margin: 0; }
@@ -357,9 +359,6 @@ button.sq:hover { background: color-mix(in srgb, var(--b) 15%, var(--panel)); }
   .sq-s { display: none; }
   .sq small.dl, .sq small.old { font-size: 10.5px; }
   .sq-t.few, .sq-t.nm { font-size: 11.5px; }
-  .rd { padding: 14px; }
-  .rd dl { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
-  .rd dt { margin-top: 10px; }
 }
 
 /* the pointer to the methodology page, under the routes */

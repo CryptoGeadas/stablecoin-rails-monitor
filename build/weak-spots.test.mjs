@@ -150,23 +150,22 @@ test("a route's panel has one total: the transfers read and the ones checked wit
   // 120 sent on the chain, 50 checked with Circle: 30 fast and 20 standard timed, 2 delayed
   const fast = { ...ccLine(30, 25, 0.0001), sent: 90 }, standard = { ...ccLine(20, 1128, 0), sent: 30 };
   const p = routePanel(ccRow(fast, standard));
-  assert.match(p, /<p class="rd-n">120 transfers read in the last 7 days \(1 day read\), 50 checked with Circle\.<\/p>/);
-  assert.match(p, /<dt>Fast<\/dt><dd><span class="ce"><b>25 s<\/b>[^]*?<\/span><small>30 of the 50 checked \(60%\) · 90th percentile 25 s · median fee 0\.010%<\/small>/);
-  assert.match(p, /<dt>Standard<\/dt><dd>[^]*?<small>20 of the 50 checked \(40%\) · 90th percentile 18 min 48 s · no fee<\/small>/);
-  assert.match(p, /<dt>Delayed<\/dt><dd>2 of the 50 checked \(4%\): fee set too low for a fast transfer<\/dd>/);
+  assert.match(p, /<p class="card-s">120 read on 1 of the 7 days · 50 checked with Circle<\/p>/);
+  assert.match(p, /<dt><i class="sp-f"><\/i>Fast<\/dt><dd>30 \(60%\)<\/dd><dt><i class="sp-s"><\/i>Standard<\/dt><dd>20 \(40%\)<\/dd>/);
+  assert.match(p, /Delayed: 2 of the 50 checked \(4%\): fee set too low for a fast transfer <a href="\.\/methodology\.html#cctp">How/);
   assert.doesNotMatch(p, /Sent as fast|timed transfers in the last/, "no second total");
 });
 
 test("too few to time and a missing Circle check still say what they are, never a share of nothing", () => {
   const few = routePanel(ccRow({ ...ccLine(9, 25, 0.0001), sent: 30 }, { ...ccLine(20, 1128, 0), sent: 20 }));
-  assert.match(few, /<dt>Fast<\/dt><dd><small>Too few transfers to time: 9 of the 50 checked \(18%\); 10 needed<\/small>/);
+  assert.match(few, /<b>Too few to time<\/b><\/p><p class="card-s">9 of the 50 checked \(18%\); 10 needed<\/p>/);
   // Circle's details not read on the route: the lines count timed transfers, the delays are not measured
   const row = ccRow({ ...ccLine(12, 25, 0.0001), sent: 30 }, { ...ccLine(12, 1128, 0), sent: 24 });
   for (const x of Object.values(row.routes)) { delete x.details; delete x.delays; } // a row read before they were kept
   const p = routePanel(row);
-  assert.match(p, /<p class="rd-n">54 transfers read in the last 7 days \(1 day read\)\. Checked with Circle: Not measured\. /);
-  assert.match(p, /<small>12 timed transfers · 90th percentile needs 20 timed transfers · median fee 0\.010%<\/small>/);
-  assert.match(p, /<dt>Delayed<\/dt><dd>Not measured\. /);
+  assert.match(p, /<p class="card-s">54 read on 1 of the 7 days · Checked with Circle: Not measured\. /);
+  assert.match(p, /<dt>Fast<\/dt><dd>12 timed<\/dd>/);
+  assert.match(p, /Delayed: Not measured\. /);
 });
 
 // ── 6. every plain transfer read is counted ──

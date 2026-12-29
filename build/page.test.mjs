@@ -561,13 +561,13 @@ const routeRow = (d, from, to) => {
   return html.slice(html.lastIndexOf("<button", at), html.indexOf("</button>", at) + 9) + html.slice(html.indexOf('id="route-detail"'));
 };
 
-test("a CCTP line with 9 timed transfers shows Too few transfers to time; one with 10 shows its median time and band", () => {
+test("a CCTP line with 9 timed transfers shows Too few to time; one with 10 shows its median time and band", () => {
   const nine = routeRow(ccData([ccRow("2026-12-09", "Ethereum", ccLine(9))]), "Ethereum", "Base");
-  assert.match(nine, /Too few transfers to time/);
-  assert.match(nine, /Too few transfers to time: 9 timed transfers; 10 needed/);
+  assert.match(nine, /<b class="sq-t few">Too few to time<\/b>/);
+  assert.match(nine, /<b>Too few to time<\/b><\/p><p class="card-s">9 timed transfers; 10 needed/);
   const ten = routeRow(ccData([ccRow("2026-12-09", "Ethereum", ccLine(10))]), "Ethereum", "Base");
   assert.match(ten, /<b>30 s<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button>/);
-  assert.match(ten, /<small>10 timed transfers · /);
+  assert.match(ten, /<dt>Fast<\/dt><dd>10 timed<\/dd>/);
 });
 
 test("each route shows fast and standard apart: median with band, 90th percentile from 20, median fee and count, under one total", () => {
@@ -575,9 +575,10 @@ test("each route shows fast and standard apart: median with band, 90th percentil
   // the square: both median times with their bands
   assert.match(html, /<b class="sq-t">25 s<\/b><span class="bd good">Good<\/span>[^]*Standard 18 min 48 s <span class="bd weak">Weak<\/span>/);
   // the opened route
-  assert.match(html, /<dt>Fast<\/dt><dd><span class="ce"><b>25 s<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><\/span><small>20 timed transfers · 90th percentile 25 s · median fee 0\.010%<\/small>/);
-  assert.match(html, /<dt>Standard<\/dt><dd><span class="ce"><b>18 min 48 s<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button><\/span><small>12 timed transfers · 90th percentile needs 20 timed transfers · no fee<\/small>/);
-  assert.match(html, /<p class="rd-n">32 transfers read in the last 7 days \(1 day read\)\. Checked with Circle: Not measured\./);
+  assert.match(html, /<h3 class="card-h" id="rc-fast">Fast<\/h3><p class="card-big"><b>25 s<\/b><button type="button" class="bd good" data-band="\w+"[^>]*>Good<\/button><\/p>\s*<ul class="card-l"><li title="90th percentile">1 in 10 slower than 25 s<\/li><li>Fee 0\.010%<\/li><\/ul>/);
+  assert.match(html, /<h3 class="card-h" id="rc-standard">Standard<\/h3><p class="card-big"><b>18 min 48 s<\/b><button type="button" class="bd weak" data-band="\w+"[^>]*>Weak<\/button><\/p>\s*<ul class="card-l"><li title="90th percentile">Slowest 1 in 10: Not measured\. Needs 20 timed transfers<\/li><li>No fee<\/li><\/ul>/);
+  assert.match(html, /<dt>Fast<\/dt><dd>20 timed<\/dd><dt>Standard<\/dt><dd>12 timed<\/dd>/);
+  assert.match(html, /<p class="card-s">32 read on 1 of the 7 days · Checked with Circle: Not measured\./);
 });
 
 test("a CCTP route not read in 7 days says Not measured with a reason, and an old route says how old", () => {
@@ -610,28 +611,28 @@ test("the CCTP table has all 12 routes, the 3 from Solana included", () => {
 
 test("each route says how many transfers were delayed and why, in plain words; an unknown reason is shown as given", () => {
   const withD = (details, delays) => { const r = ccRow("2026-12-09", "Solana", ccLine(10)); r.chosen = r.burns.routes = r.routes.Base.fast.sent = details; r.notTimed.notArrived = details - 10; for (const to of Object.keys(r.routes)) Object.assign(r.routes[to], to === "Base" ? { details, delays } : { details: 0, delays: {} }); return routeRow(ccData([r]), "Solana", "Base"); };
-  assert.match(withD(50, { insufficient_fee: 6 }), /<dt>Delayed<\/dt><dd>6 of the 50 checked \(12%\): fee set too low for a fast transfer</);
-  assert.match(withD(50, { insufficient_fee: 6 }), /<small>10 of the 50 checked \(20%\) · /, "the line is a share of the checked");
+  assert.match(withD(50, { insufficient_fee: 6 }), /<p class="card-s">Delayed: 6 of the 50 checked \(12%\): fee set too low for a fast transfer <a href="\.\/methodology\.html#cctp">How/);
+  assert.match(withD(50, { insufficient_fee: 6 }), /<dt><i class="sp-f"><\/i>Fast<\/dt><dd>10 \(20%\)<\/dd>/, "the line is a share of the checked");
   assert.match(withD(50, { insufficient_fee: 6 }), /<small class="dl">12% delayed<\/small>/, "on the closed route too");
-  assert.match(withD(50, { insufficient_fee: 3, "new <reason>": 1 }), /<dd>4 of the 50 checked \(8%\): fee set too low for a fast transfer \(3\), Circle's reason "new &lt;reason&gt;" \(1\)</);
-  assert.match(withD(50, {}), /<dt>Delayed<\/dt><dd>0 of the 50 checked</);
+  assert.match(withD(50, { insufficient_fee: 3, "new <reason>": 1 }), /Delayed: 4 of the 50 checked \(8%\): fee set too low for a fast transfer \(3\), Circle's reason "new &lt;reason&gt;" \(1\) <a href="\.\/methodology\.html#cctp">How/);
+  assert.match(withD(50, {}), /Delayed: 0 of the 50 checked <a href="\.\/methodology\.html#cctp">How/);
   assert.doesNotMatch(withD(50, {}), /class="dl"/);
-  assert.match(routeRow(ccData([ccRow("2026-12-09", "Solana", ccLine(10))]), "Solana", "Base"), /<dt>Delayed<\/dt><dd>Not measured/);
+  assert.match(routeRow(ccData([ccRow("2026-12-09", "Solana", ccLine(10))]), "Solana", "Base"), /Delayed: Not measured/);
 });
 
 test("the fast capacity shows with the date it was read; one that was not read says so and never shows 0", () => {
   const cap = (capacityHistory, now = Date.parse("2026-12-15T04:00:00Z")) => cctpSection(buildPageData({ rails: [], history: [], capacityHistory, now }));
   const row = (day, usdc) => ({ day, usdc, at: `${day}T03:20:00.000Z` });
-  assert.match(cap([row("2026-12-15", 53_853_810.05)]), /53\.8 million USDC<\/b>, read on 15 Dec 2026 at 03:20 UTC/);
+  assert.match(cap([row("2026-12-15", 53_853_810.05)]), /53\.8 million USDC<\/b> · read 15 Dec 2026, 03:20 UTC/);
   assert.match(cap([row("2026-12-15", 853_810.9)]), /853,810 USDC/);
-  assert.match(cap([row("2026-12-15", 0)]), /No fast capacity left<\/b> when it was read on 15 Dec 2026/);
+  assert.match(cap([row("2026-12-15", 0)]), /None left<\/b> · read 15 Dec 2026/);
   const old = cap([row("2026-12-14", 53_853_810.05)]);
-  assert.match(old, /Not measured<\/b>\. It was not read on 15 Dec 2026\. Last read: 53\.8 million USDC on 14 Dec 2026/);
+  assert.match(old, /Not measured<\/b> · not read on 15 Dec 2026 · last read 53\.8 million USDC on 14 Dec 2026/);
   const never = cap([]);
-  assert.match(never, /fast capacity: <b>Not measured<\/b>\. It was not read on 15 Dec 2026\./);
-  assert.doesNotMatch(never, /Last read|0 USDC|million/);
+  assert.match(never, /Fast capacity <b>Not measured<\/b> · not read on 15 Dec 2026/);
+  assert.doesNotMatch(never, /last read|0 USDC|million/);
   const { cctp, ...rest } = buildPageData({ rails: [], history: [], now: Date.parse("2026-12-15T04:00:00Z") });
-  assert.match(cctpSection({ ...rest, cctp: { ...cctp, capacity: undefined } }), /fast capacity: <b>Not measured<\/b>/); // an older data file
+  assert.match(cctpSection({ ...rest, cctp: { ...cctp, capacity: undefined } }), /Fast capacity <b>Not measured<\/b> · not in this data file/); // an older data file
 });
 
 test("the data commit passes the fast capacity rows to the merge as well", async () => {

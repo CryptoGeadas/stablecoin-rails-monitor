@@ -530,9 +530,10 @@ export function panelStats(data) {
 
 // ── CCTP: moving USDC between chains (under the rails) ──
 // Each route has a fast and a standard line. Its square in the grid shows the median times with
-// their bands (on the time-until-final lines); the route's figures, opened under the grid, have one
-// total (the transfers read and the ones checked with Circle, #30), and each line its share of the
-// checked, 90th percentile and median fee. Under the minimum a line says "Too few transfers to time".
+// their bands (on the time-until-final lines). An open route shows three cards (#32): Fast and
+// Standard (median with band, 1 in 10 slower than the 90th percentile, fee) and Transfers (the
+// share of the checked that was timed fast or standard as one bar, the counts, the delays). Under the
+// minimum a line says "Too few to time".
 export function feeText(share) {
   if (share === 0) return "No fee";
   const p = share * 100;
@@ -540,27 +541,33 @@ export function feeText(share) {
 }
 // "30 of the 50 checked (60%)"; with Circle's details not read, "30 timed transfers"
 const ofChecked = (n, checked) => (checked ? `${count(n)} of the ${count(checked)} checked${n ? ` (${pct(n / checked)})` : ""}` : plural(n, "timed transfer"));
-function cctpFigures(l, c, checked) {
-  if (l.tooFew) return `Too few transfers to time: ${ofChecked(l.timed, checked)}; ${c.minTimed} needed`;
-  const p90 = l.p90.notMeasured ? `90th percentile needs ${c.p90From} timed transfers` : `90th percentile ${esc(l.p90.text)}`;
-  const fee = l.fee.notMeasured ? `median fee not measured: ${esc(l.fee.notMeasured)}` : l.fee.share === 0 ? "no fee" : `median fee ${esc(feeText(l.fee.share))}`;
-  return [ofChecked(l.timed, checked), p90, fee].join(" · ");
+// one card per route card, the ids unique on the page (one route is open at a time)
+const routeCard = (key, title, body) => `<section class="rail-card" aria-labelledby="rc-${key}"><h3 class="card-h" id="rc-${key}">${title}</h3>${body}</section>`;
+// a line's card: the median time big with its band, then 1 in 10 slower than the 90th percentile and the fee
+function lineCard(key, title, l, c, checked) {
+  if (l.tooFew) return routeCard(key, title, `<p class="card-big nm"><b>Too few to time</b></p><p class="card-s">${ofChecked(l.timed, checked)}; ${c.minTimed} needed</p>`);
+  const p90 = l.p90.notMeasured ? `Slowest 1 in 10: Not measured. Needs ${c.p90From} timed transfers` : `1 in 10 slower than ${esc(l.p90.text)}`;
+  const fee = l.fee.notMeasured ? `Fee: Not measured. ${esc(l.fee.notMeasured)}` : l.fee.share === 0 ? "No fee" : `Fee ${esc(feeText(l.fee.share))}`;
+  return routeCard(key, title, `<p class="card-big"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label, "cctp")}</p>
+          <ul class="card-l"><li title="90th percentile">${p90}</li><li>${fee}</li></ul>`);
 }
-// the route's one total: "120 transfers read in the last 7 days (1 day read), 50 checked with Circle."
-function routeTotal(r, c, checked) {
-  const days = `in the last ${c.days} days${r.days < c.days ? ` (${plural(r.days, "day")} read)` : ""}`;
-  const read = r.fastShare.notMeasured ? `Transfers read: Not measured. ${esc(r.fastShare.notMeasured)}` : `${plural(r.fastShare.sent, "transfer")} read ${days}`;
-  const circle = checked ? `, ${count(checked)} checked with Circle.` : `. Checked with Circle: Not measured. ${esc(r.delayed?.notMeasured ?? "Not in this data file.")}`;
-  return `<p class="rd-n">${read}${circle}</p>`;
-}
-// The fee once over the grid, when every timed line of that speed has one: "fee 0.010% to 0.014%"
-// or "no fee". Otherwise it says nothing about that speed's fee and each route's figures have their own.
-export function feeRange(routes, key) {
-  const fees = routes.filter((r) => !r.notMeasured && !r[key].tooFew).map((r) => r[key].fee);
-  if (!fees.length || fees.some((f) => f.notMeasured)) return null;
-  const lo = Math.min(...fees.map((f) => f.share)), hi = Math.max(...fees.map((f) => f.share));
-  if (hi === 0) return "no fee";
-  return `fee ${lo === hi ? feeText(lo) : `${feeText(lo)} to ${feeText(hi)}`}`;
+const width = (n, of) => `${((n / of) * 100).toFixed(1)}%`;
+// the Transfers card: of the transfers checked with Circle, the share timed fast and standard as one
+// bar (the rest were not timed); the delays are a line of their own, since a delayed transfer is
+// also a fast or standard one. With Circle's details not read: no bar, the lines' timed counts.
+function transfersCard(r, c, checked) {
+  const read = r.fastShare.notMeasured ? `Transfers read: Not measured. ${esc(r.fastShare.notMeasured)}` : `${count(r.fastShare.sent)} read${r.days < c.days ? ` on ${r.days} of the ${c.days} days` : ""}`;
+  let body;
+  if (checked) {
+    const f = r.fast.timed, st = r.standard.timed, rest = checked - f - st;
+    body = `<span class="split" aria-hidden="true"><span class="sp-f" style="width:${width(f, checked)}"></span><span class="sp-s" style="width:${width(st, checked)}"></span></span>
+          <dl class="card-dl"><dt><i class="sp-f"></i>Fast</dt><dd>${count(f)}${f ? ` (${pct(f / checked)})` : ""}</dd><dt><i class="sp-s"></i>Standard</dt><dd>${count(st)}${st ? ` (${pct(st / checked)})` : ""}</dd></dl>
+          <p class="card-s">${read} · ${count(checked)} checked with Circle${rest > 0 ? `, ${count(rest)} not timed` : ""}</p>`;
+  } else {
+    body = `<dl class="card-dl"><dt>Fast</dt><dd>${count(r.fast.timed)} timed</dd><dt>Standard</dt><dd>${count(r.standard.timed)} timed</dd></dl>
+          <p class="card-s">${read} · Checked with Circle: Not measured. ${esc(r.delayed?.notMeasured ?? "Not in this data file.")}</p>`;
+  }
+  return routeCard("transfers", `Transfers, last ${c.days} days`, `${body}<p class="card-s">Delayed: ${delayedText(r.delayed)} <a href="./methodology.html#cctp">How?</a></p>`);
 }
 // on the closed route only when it matters: 1% or more of the transfers were delayed
 const delayedShort = (d) => (d && !d.notMeasured && d.delayed && d.share >= 0.01 ? `<small class="dl">${pct(d.share)} delayed</small>` : "");
@@ -575,15 +582,13 @@ function delayedText(d) {
 }
 // rounded down: the capacity never looks larger than it was
 const usdcText = (x) => (x >= 1e6 ? `${(Math.floor(x / 1e5) / 10).toLocaleString("en-US", { minimumFractionDigits: 1 })} million USDC` : `${count(Math.floor(x))} USDC`);
+// one chip over the grid; what the figure means is on hover and for screen readers
 function capacityNote(cap) {
-  const name = "Circle's fast capacity";
   const what = "This is how much USDC Circle can still send as fast transfers, for all chains together. It changes during the day. A fast transfer larger than this may not fit.";
-  if (cap && !cap.notMeasured) {
-    const when = `read on ${longDay(cap.day)} at ${esc(cap.at.slice(11, 16))} UTC`;
-    return `<p class="cctp-cap">${cap.usdc < 1 ? `${name}: <b>No fast capacity left</b> when it was ${when}` : `${name}: <b>${usdcText(cap.usdc)}</b>, ${when}. A larger fast transfer may not fit`}.</p>`;
-  }
-  const last = cap?.last ? ` Last read: ${usdcText(cap.last.usdc)} on ${longDay(cap.last.day)}.` : "";
-  return `<p class="cctp-cap">${name}: <b>Not measured</b>. ${cap?.day ? `It was not read on ${longDay(cap.day)}.` : "Not in this data file."}${last} <small>${what}</small></p>`;
+  let text;
+  if (cap && !cap.notMeasured) text = `<b>${cap.usdc < 1 ? "None left" : usdcText(cap.usdc)}</b> · read ${longDay(cap.day)}, ${esc(cap.at.slice(11, 16))} UTC`;
+  else text = `<b>Not measured</b> · ${cap?.day ? `not read on ${longDay(cap.day)}` : "not in this data file"}${cap?.last ? ` · last read ${usdcText(cap.last.usdc)} on ${longDay(cap.last.day)}` : ""}`;
+  return `<p class="cctp-cap"><span class="cap-chip" title="${what}">Fast capacity ${text}<span class="sr-only">. ${what}</span></span></p>`;
 }
 function sourceNote(s) {
   if (s.notMeasured) return `<li><b>From ${esc(s.chain)}:</b> Not measured. ${esc(s.notMeasured)}</li>`;
@@ -613,13 +618,9 @@ function routeDetail(r, c) {
   if (!r) return `<div class="rd" id="route-detail" hidden></div>`;
   const h = `<p class="rd-h">${chainLogo(r.from, "lg sm")}<b>${esc(r.from)}</b> to ${chainLogo(r.to, "lg sm")}<b>${esc(r.to)}</b></p>`;
   if (r.notMeasured) return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}${notMeasured(r.notMeasured)}</div>`;
-  const line = (l) => (l.tooFew ? "" : `<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label, "cctp")}</span>`);
   const checked = r.delayed && !r.delayed.notMeasured ? r.delayed.checked : null;
-  return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}${routeTotal(r, c, checked)}<dl>
-        <dt>Fast</dt><dd>${line(r.fast)}<small>${cctpFigures(r.fast, c, checked)}</small></dd>
-        <dt>Standard</dt><dd>${line(r.standard)}<small>${cctpFigures(r.standard, c, checked)}</small></dd>
-        <dt>Delayed</dt><dd>${delayedText(r.delayed)}</dd>
-      </dl></div>`;
+  return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}
+      <div class="cards">${lineCard("fast", "Fast", r.fast, c, checked)}${lineCard("standard", "Standard", r.standard, c, checked)}${transfersCard(r, c, checked)}</div></div>`;
 }
 // The routes as a grid: from-chain down the side, to-chain across the top; a chain to itself is an
 // empty square. open: the index of the route whose figures show under the grid, or null.
@@ -634,9 +635,7 @@ export function cctpSection(data, open = null) {
     const i = at.get(`${from}\n${to}`);
     return i === undefined ? `<td><span class="sq none"><span class="sr-only">${esc(from)} to ${esc(to)}: </span><b class="sq-t nm">Not measured</b></span></td>` : `<td>${routeSquare(c.routes[i], i, i === open, c)}</td>`;
   }).join("")}</tr>`).join("");
-  const fees = [["Fast", feeRange(c.routes, "fast")], ["standard", feeRange(c.routes, "standard")]].filter(([, f]) => f).map(([k, f]) => `${k}: ${f}`);
   return `${capacityNote(c.capacity)}
-    <p class="cctp-key">Each square is a route: the fast median time, then the standard one.${fees.length ? ` ${esc(fees.join("; "))}.` : ""}</p>
     <div class="grid-wrap"><table class="cctp-grid">
       <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes over the last ${c.days} days. Rows are the chain it was sent from, columns the chain it went to. Each route gives the median time of fast and standard transfers with its band; a route opens its transfers read and checked with Circle, 90th percentiles, fees and delays under the table.</caption>
       <thead><tr><td class="corner"><span aria-hidden="true">to →<br>from ↓</span></td>${chains.map((x) => `<th scope="col">${ch(x)}</th>`).join("")}</tr></thead>
