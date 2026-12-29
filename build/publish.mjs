@@ -2,9 +2,11 @@
 //
 //   buildPageData({ rails: [{ id, chain, coin, measuresNewWallet?, newWalletEst?, burnPrice? }], history: rows, now }) →
 //     { generatedAt, dataDay, windowDays, bands, rails: [{ id, chain, coin, lastDay, cost, high, newWallet, latest, transfers, fullPrice? }] }
-//   lastDay = the rail's latest day read; transfers = its count on dataDay, or null
+//   lastDay = the rail's latest day read; transfers = its count on dataDay, or null: every plain
+//     transfer read, to wallets that hold the coin and to new wallets (#30)
 //   latest = { day, usd }: the median of the rail's latest day read, or { day?, notMeasured: reason }
-//   cost = { usd, band, label, days } or { notMeasured: reason }
+//   cost = { usd, band, label, days } or { notMeasured: reason }; on a burn-price rail (Tron)
+//     { usd, fullPrice: true, days }: no band, as most senders pay less than the full price (#30)
 //   high = { usd, days }              or { notMeasured: reason }
 //   newWallet = { usd, days, est? }   or { notMeasured: reason }: the cost to a wallet that does not
 //     hold the coin yet. Only for rails whose reader measuresNewWallet. est: true on rails whose
@@ -139,7 +141,7 @@ function outagesOf(rows, lastDay) {
 
 // measure → { value: lower is better, null when it cannot compete; text: the same text is a tie }
 const BEST = {
-  cost: { value: (r) => r.cost.usd ?? null, text: usdText },
+  cost: { value: (r) => (r.cost.band ? r.cost.usd : null), text: usdText }, // a full price does not compete
   final: { value: (r) => (r.final.notMeasured ? null : r.final.seconds + (r.final.over ? 0.5 : 0)), text: String },
   outages: { value: (r) => (r.outages.days90?.band ? r.outages.days90.minutes : null), text: minutesText },
 };
@@ -257,7 +259,7 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
     let cost, high;
     if (measured.length) {
       const usd = quantile(measured.map((r) => r.median), 0.5);
-      cost = { usd, band: costBand(usd), label: BAND_LABELS[costBand(usd)], days: measured.length };
+      cost = burnPrice ? { usd, fullPrice: true, days: measured.length } : { usd, band: costBand(usd), label: BAND_LABELS[costBand(usd)], days: measured.length };
       high = { usd: quantile(measured.map((r) => r.high), 0.5), days: measured.length };
     } else {
       const why = rows.length
@@ -272,7 +274,7 @@ export function buildPageData({ rails, history, chainHistory = [], incidents = {
         ? { day: latest.day, notMeasured: "Too few plain transfers in the samples on its last day." }
         : { day: latest.day, usd: latest.median };
     // the count is for the data day only; a rail not read that day has no count
-    const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows, newWalletEst), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers : null };
+    const out = { id, chain, coin, lastDay: latest ? latest.day : null, cost, high, newWallet: newWalletCost(measuresNewWallet, rows, newWalletEst), latest: latestValue, transfers: latest?.day === dataDay ? latest.transfers + (latest.newTransfers ?? 0) : null };
     if (noReader) {
       out.noReader = noReader;
       for (const k of ["cost", "high", "newWallet", "latest"]) out[k] = { notMeasured: "No reader for this rail." };

@@ -49,9 +49,10 @@ test("a closed row is one line, without a median's days; the opened row always s
   assert.doesNotMatch(full.match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0], /days</);
   const short = railsTable(withHyperliquid(25), { open: "usdt-ethereum" });
   assert.doesNotMatch(short.match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0], /of 30 days|median of/);
-  assert.match(short, /Cost per transfer<\/dt><dd>\$0\.030<small class="days">median of 25 days<\/small>/);
-  // the opened row always says them
+  assert.match(short, /High fee, 1 in 10 pays more<\/dt><dd>\$0\.090<small class="days">median of 25 days<\/small>/);
+  // the opened row always says them, in its phone block (#30); its chart says the days measured
   assert.match(railsTable(withHyperliquid(30), { open: "usdt-ethereum" }), /High fee, 1 in 10 pays more<\/dt><dd>\$0\.090<small class="days">median of 30 days<\/small>/);
+  assert.match(short, /25 of 90 days measured\./);
 });
 
 test("time until final and outages say their source and window once, in the column header", () => {
@@ -61,13 +62,12 @@ test("time until final and outages say their source and window once, in the colu
   assert.doesNotMatch(row, /from chain rules/);
 });
 
-test("Tron's closed row says Full price; the staked or rented share is in its opened row", () => {
+test("Tron's closed row says Full price and the share that paid less; the opened row says what full price means", () => {
   const d = buildPageData({ rails: [{ id: "usdt-tron", chain: "Tron", coin: "USDT", burnPrice: true }], history: [{ day: "2026-12-09", rail: "usdt-tron", median: 1.8, high: 2, transfers: 400, stakedShare: 0.9 }], now: NOW });
   const html = railsTable(d, { open: "usdt-tron" });
   const row = html.match(/<tr data-rail="usdt-tron"[^]*?<\/tr>/)[0];
-  assert.match(row, /<small class="fp"><b>Full price<\/b><\/small>/);
-  assert.doesNotMatch(row, /staked or rented/);
-  assert.match(html, /90% of transfers used staked or rented energy/);
+  assert.match(row, /<small class="fp"><b>Full price<\/b> 90% of Tron transfers paid less with staked or rented energy<\/small>/);
+  assert.equal((html.match(/90%/g) || []).length, 1, "said once, in the row (#30)");
 });
 
 // ── CCTP routes ──
@@ -94,8 +94,8 @@ test("a route's square shows its median times with bands; the figures are under 
   assert.match(html, /<div class="rd" id="route-detail" hidden><\/div>/);
   const open = cctpSection(d, i);
   const detail = open.slice(open.indexOf('id="route-detail"'));
-  assert.match(detail, /90th percentile: 25 s<br>Median fee: 0\.010%<br>20 timed transfers in the last 7 days \(1 day read\)/);
-  assert.match(detail, /<dt>Sent as fast<\/dt><dd>\d+% of \d+ transfers<\/dd>/);
+  assert.match(detail, /<small>\d+ (timed transfers|of the \d+ checked \(\d+%\)) · 90th percentile 25 s · median fee 0\.010%<\/small>/);
+  assert.match(detail, /<p class="rd-n">\d+ transfers read in the last 7 days \(1 day read\)/);
 });
 
 test("delays show in a square only at 1% or more; the open route's figures always have them", () => {
@@ -105,7 +105,7 @@ test("delays show in a square only at 1% or more; the open route's figures alway
   if (r.delayed && !r.delayed.notMeasured && r.delayed.share >= 0.01) assert.match(squareOf(cctpSection(d), i), /<small class="dl">\d+% delayed<\/small>/);
   const low = structuredClone(d); low.cctp.routes[i].delayed = { checked: 400, delayed: 1, share: 0.0025, reasons: [{ text: "fee set too low for a fast transfer", count: 1 }] };
   assert.doesNotMatch(squareOf(cctpSection(low), i), /delayed/);
-  assert.match(cctpSection(low, i), /<dt>Delayed<\/dt><dd>1 of 400 transfers \(under 1%\): fee set too low for a fast transfer<\/dd>/);
+  assert.match(cctpSection(low, i), /<dt>Delayed<\/dt><dd>1 of the 400 checked \(under 1%\): fee set too low for a fast transfer<\/dd>/);
 });
 
 test("the fee is said once over the grid when every timed line has one", () => {

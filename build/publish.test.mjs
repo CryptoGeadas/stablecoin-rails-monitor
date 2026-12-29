@@ -184,9 +184,9 @@ test("the outage band is right at 0 and around 60 minutes", () => {
 
 test("time until final comes from chain rules, with its source link, and is labelled so", () => {
   const d = page([]);
-  assert.deepEqual(tronRail(d).final, { seconds: 57, text: "57 s", band: "good", label: "Good", from: "chain rules", rule: tronRail(d).final.rule, source: "https://developers.tron.network/docs/concensus" });
+  assert.deepEqual(tronRail(d).final, { seconds: 57, text: "about 57 s", band: "good", label: "Good", from: "chain rules", rule: tronRail(d).final.rule, source: "https://developers.tron.network/docs/concensus" });
   const arb = d.rails.find((r) => r.id === "usdc-arbitrum").final;
-  assert.equal(arb.text, "Over 15 min");
+  assert.match(arb.text, /^about \d+ min$/);
   assert.equal(arb.band, "weak");
   assert.equal(arb.from, "chain rules");
   assert.match(d.rails.find((r) => r.id === "usdc-new").final.notMeasured, /not added yet/);
@@ -251,10 +251,10 @@ test("Base and Solana show speed, time until final from chain rules and outages 
   ];
   const d = buildPageData({ rails, history: [row("2026-12-09", "usdc-base", 0.001), row("2026-12-09", "usdc-solana", 0.001)], chainHistory, now: NOW });
   const [base, sol] = d.rails;
-  assert.deepEqual([base.final.text, base.final.band, base.final.from], ["20 min", "weak", "chain rules"]);
+  assert.deepEqual([base.final.text, base.final.band, base.final.from], ["about 17 min", "weak", "chain rules"]);
   assert.match(base.final.source, /^https:\/\/docs\.base\.org\//);
-  assert.deepEqual([sol.final.text, sol.final.band, sol.final.from], ["13 s", "good", "chain rules"]);
-  assert.match(sol.final.source, /^https:\/\/docs\.anza\.xyz\//);
+  assert.deepEqual([sol.final.text, sol.final.band, sol.final.from], ["about 0.15 s", "good", "chain rules"]);
+  assert.match(sol.final.source, /^https:\/\/solana\.com\//);
   assert.deepEqual(base.blockTime, { seconds: 2, days: 1 });
   assert.equal(base.showsUp, true);
   assert.equal(sol.showsUp, undefined, "Solana is final in seconds: nothing to add");

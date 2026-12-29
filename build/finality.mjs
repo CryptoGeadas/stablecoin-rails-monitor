@@ -5,27 +5,32 @@
 //     over: true = more than `seconds` (the rules give a part with no fixed length on top)
 //   finalBand({ seconds, over }) → "good" | "middle" | "weak", on the PRD's lines:
 //     under 2 min good, 2 to 15 min middle (both ends included), over 15 min weak
-//   finalText({ seconds, over }) → "1.1 s", "57 s", "15 min", "Over 15 min"
+//   finalText({ seconds, over }) → "about 0.15 s", "about 1.1 s", "about 57 s", "about 15 min" (#30)
 // CCTP times use the same lines (finalBand).
 //
-// Checked against each chain's own documentation on 2026-12-12:
-//   • Ethereum: ethereum.org says a block takes about 15 minutes to finalize (two epochs of
-//     32 slots of 12 s, 12.8 min, after the epoch the block is in).
-//   • Tron: a block is final (solidified) once 19 of the 27 block producers have built on it;
-//     with one block every 3 s that is 19 blocks, 57 s ("about 1 minute" in the docs).
-//   • BNB Chain: fast finality makes a block final two blocks later when enough validators
-//     vote; with 0.45 s blocks the docs give about 1.125 s.
-//   • Arbitrum: a transaction is final once its batch is posted to Ethereum and that Ethereum
-//     block is final. That is Ethereum's 15 minutes plus the wait for the batch, which has no
-//     fixed length (the batch poster's default limit is one hour), so: over 15 minutes.
-// Checked on 2026-12-14:
-//   • Base: Base's docs give three stages. A transaction is in a block within a second, its batch
-//     is posted to Ethereum after about 2 minutes, and it is final once that Ethereum block is
-//     final (older than 2 epochs, 64 blocks): about 20 minutes.
-//   • Solana: a block is finalized once 31 or more confirmed blocks are built on it (Tower BFT,
-//     Anza's docs): 32 slots, 12.8 s with the 0.4 s slots the docs plan for. The slots measured
-//     on 2026-12-13 were shorter (about 0.21 s), so 12.8 s is the upper end. The same page
-//     describes Alpenglow, where final comes sooner; whether it is live was not confirmed.
+// Checked against each chain's own documentation on 2026-12-29 (FINAL_CHECKED, #30):
+//   • Ethereum: ethereum.org says a block takes about 15 minutes to finalize. Two checkpoints of
+//     32 slots of 12 s must be confirmed after it: 64 to 96 slots, 13 to 19 minutes.
+//   • Tron: a block is solidified once 19 of the 27 producers have built a block at its height or
+//     above; with producers in turn and one block every 3 s that is 19 blocks, 57 s.
+//   • BNB Chain: fast finality makes a block final two blocks later when two thirds of the
+//     validators vote; with 0.45 s blocks the docs give about 1.125 s.
+//   • Solana: Alpenglow went live on mainnet on 21 October 2026 (epoch 1064, solana.com). A block
+//     is final once 80% of the stake votes for it, or 60% in two rounds (Anza's commitments page);
+//     the target is about 150 ms. Anza's Alpenglow page still called it "upcoming" on 2026-12-29.
+//   • Base and Arbitrum: a transaction is final once its batch is posted to Ethereum and that
+//     Ethereum block is final (about 15 minutes, as above). Base's docs give about 2 minutes for
+//     the batch. Arbitrum's docs give no usual wait, so it is the median time between Arbitrum
+//     One batches posted to Ethereum on 2026-12-28 (SequencerInbox, read with the SQD Portal):
+//     552 batches, 156 s apart (90th percentile 216 s, longest 336 s), so about 3 minutes.
+
+export const FINAL_CHECKED = "2026-12-29";
+const ETH_FINAL_MIN = 15;
+const ARB_BATCH_MIN = 3; // measured, see above: a median of 2.6 min between batches
+const rollup = (wait, extra = "") => ({
+  seconds: (wait + ETH_FINAL_MIN) * 60,
+  rule: `A transaction is final once its batch is posted to Ethereum, usually after about ${wait} minute${wait === 1 ? "" : "s"}, and that Ethereum block is final, about ${ETH_FINAL_MIN} minutes later: about ${wait + ETH_FINAL_MIN} minutes in all.${extra}`,
+});
 
 // Chains whose time until final is long, but where a transfer shows up in a block within
 // seconds: their detail also says how soon, from the measured time between blocks.
@@ -35,13 +40,13 @@ export const FINAL_LINES = { good: 120, weak: 900 }; // seconds: under 2 min goo
 
 export const FINALITY = {
   Ethereum: {
-    seconds: 900,
-    rule: "A block is final after about 15 minutes: two checkpoints, 32 slots of 12 s apart, must be confirmed by validators holding two thirds of the stake.",
+    seconds: ETH_FINAL_MIN * 60,
+    rule: "A block is final once validators holding two thirds of the stake have confirmed two checkpoints after it. Checkpoints come every 32 slots of 12 s, so this takes 13 to 19 minutes, about 15 minutes.",
     source: "https://ethereum.org/en/roadmap/single-slot-finality/",
   },
   Tron: {
     seconds: 57,
-    rule: "A block is final once 19 of the 27 block producers have built on it: 19 blocks of 3 s, about 1 minute.",
+    rule: "A block is final once 19 of the 27 block producers have built a block on it or after it. They take turns, one block every 3 s, so that is 19 blocks, about 57 s.",
     source: "https://developers.tron.network/docs/concensus",
   },
   "BNB Chain": {
@@ -50,20 +55,17 @@ export const FINALITY = {
     source: "https://docs.bnbchain.org/bnb-smart-chain/introduction/",
   },
   Arbitrum: {
-    seconds: 900,
-    over: true,
-    rule: "A transaction is final once its batch is posted to Ethereum and that Ethereum block is final: about 15 minutes after the batch, plus the wait for the batch, which has no fixed length.",
+    ...rollup(ARB_BATCH_MIN, " Arbitrum's docs give no usual wait: on 28 Dec 2026 a batch was posted every 2.6 minutes (median of 552 batches)."),
     source: "https://docs.arbitrum.io/how-arbitrum-works/deep-dives/finality",
   },
   Base: {
-    seconds: 1200,
-    rule: "A transaction is final once its batch is posted to Ethereum, after about 2 minutes, and that Ethereum block is final: about 20 minutes in all.",
+    ...rollup(2),
     source: "https://docs.base.org/base-chain/network-information/transaction-finality",
   },
   Solana: {
-    seconds: 12.8,
-    rule: "A block is final once 31 more confirmed blocks are built on it: 32 slots, at most about 13 s with slots of 0.4 s or shorter.",
-    source: "https://docs.anza.xyz/consensus/commitments",
+    seconds: 0.15,
+    rule: "Since Alpenglow went live on 21 October 2026, a block is final once validators holding 80% of the stake vote for it, or 60% in two rounds. The target is about 0.15 s; it can take longer when the network is slow.",
+    source: "https://solana.com/upgrades/alpenglow",
   },
 };
 
@@ -74,6 +76,6 @@ export function finalBand({ seconds, over = false }) {
 }
 
 export function finalText({ seconds, over = false }) {
-  const t = seconds < 10 ? `${Math.round(seconds * 10) / 10} s` : seconds < 120 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
-  return over ? `Over ${t}` : t;
+  const t = seconds < 1 ? `${Number(seconds.toPrecision(2))} s` : seconds < 10 ? `${Math.round(seconds * 10) / 10} s` : seconds < 120 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
+  return over ? `Over ${t}` : `about ${t}`;
 }

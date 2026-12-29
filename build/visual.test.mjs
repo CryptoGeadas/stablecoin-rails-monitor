@@ -231,9 +231,9 @@ test("a square opens its route's figures under the grid; only that square is pre
   assert.match(html, new RegExp(`class="sq good on" data-route="${i}" aria-expanded="true" aria-controls="route-detail"`));
   const rd = html.slice(html.indexOf('id="route-detail"'));
   assert.match(rd, /role="region" aria-label="Ethereum to Base"/);
-  assert.match(rd, /<dt>Fast<\/dt><dd><span class="ce"><b>25 s<\/b><button type="button" class="bd good" data-band="cctp"[^>]*>Good<\/button><\/span><small>90th percentile: needs 20 timed transfers, 12 so far<br>Median fee: 0\.010%<br>12 timed transfers in the last 7 days \(1 day read\)<\/small>/);
+  assert.match(rd, /<dt>Fast<\/dt><dd><span class="ce"><b>25 s<\/b><button type="button" class="bd good" data-band="cctp"[^>]*>Good<\/button><\/span><small>12 timed transfers · 90th percentile needs 20 timed transfers · median fee 0\.010%<\/small>/);
   assert.match(rd, /<dt>Standard<\/dt><dd><span class="ce"><b>18 min 48 s<\/b><button type="button" class="bd weak"/);
-  assert.match(rd, /<dt>Sent as fast<\/dt><dd>50% of 24 transfers<\/dd>/);
+  assert.match(rd, /<p class="rd-n">24 transfers read in the last 7 days \(1 day read\)\. Checked with Circle: Not measured\./);
   assert.match(rd, /<dt>Delayed<\/dt><dd>Not measured/);
 });
 
@@ -262,5 +262,5 @@ test("a route not read is Not measured in its square and in its figures; too few
   const fi = fd.cctp.routes.findIndex((r) => r.from === "Ethereum" && r.to === "Base");
   const fh = cctpSection(fd, fi);
   assert.match(fh, /<b class="sq-t few">Too few to time<\/b>/);
-  assert.match(fh.slice(fh.indexOf('id="route-detail"')), /Too few transfers to time: 9 timed transfers/);
+  assert.match(fh.slice(fh.indexOf('id="route-detail"')), /Too few transfers to time: 9 timed transfers; 10 needed/);
 });

@@ -79,8 +79,8 @@
               <tr><th scope="row">Time until final</th><td>Not measured: it comes from each chain's published rules. Each rail's details link to the source.</td><td>Each chain's own documentation</td></tr>
               <tr><th scope="row">Outages</th><td>Minutes without new blocks over the last 90 days.</td><td>Blocks from the SQD Portal; Base samples from Base's public node</td></tr>
               <tr><th scope="row">Supply</th><td>How much of the coin is on the chain, in US dollars, and its 30-day change. The share held by the measured rails is their supply divided by all USDT and USDC on all chains.</td><td>DefiLlama</td></tr>
-              <tr><th scope="row">Transfers measured</th><td>The number of plain transfers in the samples of the last day.</td><td>The SQD Portal</td></tr>
-              <tr><th scope="row">Time between blocks</th><td>In a rail's details: the measured time between blocks over the last 30 days.</td><td>Blocks from the SQD Portal; Base samples from Base's public node</td></tr>
+              <tr><th scope="row">Transfers measured</th><td>The number of plain transfers in the samples of the last day, to wallets that hold the coin and to new wallets.</td><td>The SQD Portal</td></tr>
+              <tr><th scope="row">Time between blocks</th><td>In the details of Arbitrum and Base: how soon a transfer shows up in a block, from the measured time between blocks over the last 30 days.</td><td>Blocks from the SQD Portal; Base samples from Base's public node</td></tr>
               <tr><th scope="row">Incidents</th><td>In a rail's details: problems the chain reports itself in the last 90 days.</td><td>Each chain's own official status page</td></tr>
             </tbody>
           </table></div>
@@ -91,9 +91,9 @@
               <tr><th scope="row">Median time</th><td>From the block that sent the transfer to the block it arrived in, over the last 7 days.</td><td>Sending block from the SQD Portal; arrival transaction from Circle's public API; arrival time from public nodes of each chain</td></tr>
               <tr><th scope="row">90th percentile</th><td>1 in 10 transfers took longer. Needs 20 timed transfers.</td><td>The same transfers</td></tr>
               <tr><th scope="row">Median fee</th><td>The median fee Circle took, as a share of the amount.</td><td>Circle's public API</td></tr>
-              <tr><th scope="row">Timed transfers</th><td>How many transfers each figure is based on.</td><td>The same transfers</td></tr>
-              <tr><th scope="row">Sent as fast</th><td>The share of transfers on the route sent as fast transfers.</td><td>Circle's public API</td></tr>
-              <tr><th scope="row">Delayed</th><td>The transfers Circle marks as delayed, with Circle's reason in plain words.</td><td>Circle's public API</td></tr>
+              <tr><th scope="row">Transfers read</th><td>All transfers on the route in the blocks read over the last 7 days.</td><td>The SQD Portal</td></tr>
+              <tr><th scope="row">Checked with Circle</th><td>The transfers Circle gave details for. The fast line, the standard line and the delays are each a share of them.</td><td>Circle's public API</td></tr>
+              <tr><th scope="row">Delayed</th><td>The checked transfers Circle marks as delayed, with Circle's reason in plain words.</td><td>Circle's public API</td></tr>
               <tr><th scope="row">Fast capacity</th><td>How much USDC Circle can still send as fast transfers, read once a day.</td><td>Circle's public API</td></tr>
             </tbody>
           </table></div>
@@ -111,17 +111,29 @@
           <h2 id="new-wallets-h">New wallets</h2>
           <p>Paying a wallet that holds none of the coin uses more gas. On Ethereum, BNB Chain, Arbitrum and Base, a transfer that uses at least 15,000 more gas than the usual transfer (the day's 5th percentile) is counted as going to a new wallet. It is left out of the cost per transfer, and the median fee of these transfers is the cost to a new wallet. On Arbitrum the gas also holds a part for posting to Ethereum that can rise sharply for a short time, so it is taken out before this check. This method was checked against real wallet balances on these four chains: every checked transfer was classed correctly.</p>
           <p>On Solana it is the fee plus the rent for the receiver's new token account, read from the transaction. A wallet counts as new only if that account is created in the same transaction.</p>
-          <p>On Tron a transfer to a new wallet uses about twice the energy of a usual one (about 130,000 instead of 65,000), so it is counted as new when it uses at least 1.5 times the day's usual energy. Like the Tron cost, it is the full price. This rule has not been checked against wallet balances yet, so the Tron cost to a new wallet shows "est.", and so does any monthly cost that uses it.</p>
+          <p>On Tron a transfer to a new wallet uses about twice the energy of a usual one (about 130,000 instead of 65,000), so it is counted as new when it uses at least 1.5 times the day's usual energy. Like the Tron cost, it is the full price. This rule was checked against real wallet balances on 29 Dec 2026: of 57 transfers checked (30 flagged new, 27 not), all 57 were classed correctly.</p>
         </section>
 
         <section id="tron" aria-labelledby="tron-h">
           <h2 id="tron-h">Tron: full price</h2>
-          <p>The Tron cost is the burn price: what a sender pays with no staked or rented energy, all in TRX. It is the energy of each transfer at that day's burn price, plus bandwidth, at the day's TRX price. Most senders pay less with staked or rented energy. The page shows the share of transfers that did, but not what they paid for it.</p>
+          <p>The Tron cost is the burn price: what a sender pays with no staked or rented energy, all in TRX. It is the energy of each transfer at that day's burn price, plus bandwidth, at the day's TRX price. Most senders pay less with staked or rented energy. The page shows the share of transfers that did, but not what they paid for it. The Tron cost has no band and no tag: it is a price most senders do not pay.</p>
         </section>
 
         <section id="final" aria-labelledby="final-h">
           <h2 id="final-h">Time until final</h2>
-          <p>How long until a payment can no longer be reversed. It comes from each chain's published rules, not from a measurement; each rail's details link to the source. On Arbitrum a transfer is final once its batch is posted to Ethereum and that Ethereum block is final, so it takes longer than Ethereum itself. Base works the same way: about 20 minutes. On these two chains a transfer shows up in a block within seconds, so their details also give the measured time between blocks.</p>
+          <p>How long until a payment can no longer be reversed. It comes from each chain's published rules, not from a measurement. Checked against each chain's own documentation on 29 Dec 2026.</p>
+          <div class="src-wrap"><table class="src">
+            <thead><tr><th scope="col">Chain</th><th scope="col">Time until final</th><th scope="col">Rule</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Ethereum</th><td>about 15 min</td><td>A block is final once validators holding two thirds of the stake have confirmed two checkpoints after it. Checkpoints come every 32 slots of 12 s, so this takes 13 to 19 minutes, about 15 minutes. <a href="https://ethereum.org/en/roadmap/single-slot-finality/" rel="noopener" target="_blank">Source</a></td></tr>
+              <tr><th scope="row">Tron</th><td>about 57 s</td><td>A block is final once 19 of the 27 block producers have built a block on it or after it. They take turns, one block every 3 s, so that is 19 blocks, about 57 s. <a href="https://developers.tron.network/docs/concensus" rel="noopener" target="_blank">Source</a></td></tr>
+              <tr><th scope="row">BNB Chain</th><td>about 1.1 s</td><td>Fast finality: a block is final two blocks later when two thirds of the validators vote for it. With 0.45 s blocks that is about 1.1 s. <a href="https://docs.bnbchain.org/bnb-smart-chain/introduction/" rel="noopener" target="_blank">Source</a></td></tr>
+              <tr><th scope="row">Arbitrum</th><td>about 18 min</td><td>A transaction is final once its batch is posted to Ethereum, usually after about 3 minutes, and that Ethereum block is final, about 15 minutes later: about 18 minutes in all. Arbitrum's docs give no usual wait: on 28 Dec 2026 a batch was posted every 2.6 minutes (median of 552 batches). <a href="https://docs.arbitrum.io/how-arbitrum-works/deep-dives/finality" rel="noopener" target="_blank">Source</a></td></tr>
+              <tr><th scope="row">Base</th><td>about 17 min</td><td>A transaction is final once its batch is posted to Ethereum, usually after about 2 minutes, and that Ethereum block is final, about 15 minutes later: about 17 minutes in all. <a href="https://docs.base.org/base-chain/network-information/transaction-finality" rel="noopener" target="_blank">Source</a></td></tr>
+              <tr><th scope="row">Solana</th><td>about 0.15 s</td><td>Since Alpenglow went live on 21 October 2026, a block is final once validators holding 80% of the stake vote for it, or 60% in two rounds. The target is about 0.15 s; it can take longer when the network is slow. <a href="https://solana.com/upgrades/alpenglow" rel="noopener" target="_blank">Source</a></td></tr>
+            </tbody>
+          </table></div>
+          <p>On Arbitrum and Base a transfer shows up in a block within seconds, so their details also say how soon, from the measured time between blocks.</p>
         </section>
 
         <section id="outages" aria-labelledby="outages-h">
@@ -152,7 +164,7 @@
 
         <section id="bands" aria-labelledby="bands-h">
           <h2 id="bands-h">Bands and tags</h2>
-          <p>Cost per transfer, time until final and outage minutes get a band: Good, Middle or Weak, always with the word as well as the colour. The lines are fixed and public, so you can disagree with them and still use the numbers. They are read from the same data file the page uses, which the daily build writes from the values it gives the bands by. On the main page, click or tap a band, or press Enter on it, to see its lines.</p>
+          <p>Cost per transfer (except the Tron full price), time until final and outage minutes get a band: Good, Middle or Weak, always with the word as well as the colour. The lines are fixed and public, so you can disagree with them and still use the numbers. They are read from the same data file the page uses, which the daily build writes from the values it gives the bands by. On the main page, click or tap a band, or press Enter on it, to see its lines.</p>
           <div data-bands class="band-wrap"><p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the band lines</p></div>
           <p>A figure exactly on a cost or time line is Middle. For outages, a figure exactly on the line is Weak. The high fee, the cost to a new wallet, your monthly cost, incidents, supply and CCTP fees have no band.</p>
           <p><strong>Tags.</strong> The best rail on a measure with bands has a tag: Lowest for the cost per transfer, Fastest for the time until final, Fewest for outage minutes. Rails with the same figure share the tag, and when all rails have the same figure there is no tag. The outage tag only compares rails with all 90 days read. The tags compare all listed rails, also when only one coin is shown.</p>

@@ -145,10 +145,18 @@ export const oldData = (r, dataDay) => (r.lastDay && dataDay && r.lastDay < data
 
 // A closed row is one line: the number, its band and tag. How many days a median used and the
 // share of the money sent are in the opened row.
+// A full price (Tron) has no band: most senders pay less (#30).
+const costChip = (r) => (r.cost.band ? `${bandChip(r.cost.band, r.cost.label, "cost")}${tag(r, "cost")}` : `<small class="fp"><b>Full price</b></small>`);
 function costCell(r) {
   const { cost } = r;
   if (cost.notMeasured) return notMeasured(cost.notMeasured);
-  return `<span class="ce"><b>${usd(cost.usd)}</b>${bandChip(cost.band, cost.label, "cost")}${tag(r, "cost")}</span>`;
+  return `<span class="ce"><b>${usd(cost.usd)}</b>${costChip(r)}</span>`;
+}
+// "92% of Tron transfers paid less with staked or rented energy"; unknown stays unknown
+export function paidLess(r) {
+  const f = r.fullPrice;
+  if (!f) return "";
+  return f.notMeasured ? "Senders with staked or rented energy pay less; the share that did was not measured" : `${pct(f.stakedShare)} of ${r.chain} transfers paid less with staked or rented energy`;
 }
 
 // The monthly cost bars share one ×10 scale (a log scale): from the power of 10 under the lowest
@@ -194,8 +202,8 @@ export function trendCell(r, w = 30) {
 // its data is here, so it shows on a phone as well.
 function monthlyCell(r, form, dataDay, scale) {
   const m = monthlyCost(r, form);
-  const fp = r.fullPrice && !r.cost.notMeasured ? `<small class="fp"><b>Full price</b></small>` : ""; // no figure, so no "Full price" next to it
-  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${bandChip(r.cost.band, r.cost.label, "cost")}${tag(r, "cost")}</span>`;
+  const fp = r.fullPrice && !r.cost.notMeasured ? `<small class="fp"><b>Full price</b> ${esc(paidLess(r))}</small>` : ""; // no figure, so no "Full price" next to it
+  const per = r.cost.notMeasured ? `<small class="ph">Cost per transfer: Not measured</small>` : `<span class="ph ce"><small>${usd(r.cost.usd)} per transfer</small>${r.cost.band ? costChip(r) : ""}</span>`;
   const main = !m
     ? `<span class="nm-cell"><b>No amount</b><small>Enter your payouts above.</small></span>`
     : m.notMeasured ? notMeasured(r.noReader ?? m.notMeasured) // why the whole rail is missing comes first
@@ -208,9 +216,12 @@ function monthlyCell(r, form, dataDay, scale) {
 export function railNotes(r) {
   if (!r.fullPrice) return [];
   const share = r.fullPrice.notMeasured ? `The share of transfers that used staked or rented energy was not measured: ${r.fullPrice.notMeasured}` : `${pct(r.fullPrice.stakedShare)} of transfers used staked or rented energy and paid less (median of ${r.fullPrice.days} day${r.fullPrice.days === 1 ? "" : "s"}).`;
+  // the row says the share under its monthly cost (#30); the panel only when the row cannot
+  // (no cost) or to give the reason it was not measured
+  const inRow = !r.cost.notMeasured && !r.fullPrice.notMeasured;
   return [
     "Full price: the cost when the sender has no staked or rented energy and pays all of it in TRX (the burn price).",
-    share,
+    ...(inRow ? [] : [share]),
     "The cost with staked or rented energy is not measured: it depends on what each sender paid for it.",
   ];
 }
@@ -275,21 +286,21 @@ const short = (u) => { try { const x = new URL(u); return (x.host + x.pathname).
 const pageLink = (u, name = host) => (href(u) ? `<a href="${href(u)}" rel="noopener" target="_blank">${esc(name(u))}</a>` : esc(name(u)));
 function incidentList(r, days) {
   const since = r.since ? `<p class="out-none">The feed lists incidents back to ${esc(longDay(r.since))} only; older incidents in the ${days} days may be missing.</p>` : "";
-  if (!r.list.length) return `<p class="out-none">No incident listed on ${pageLink(r.page)} in the last ${days} days (read for ${esc(longDay(r.day))}).</p>${since}`;
+  if (!r.list.length) return `<p class="one">No incident on ${pageLink(r.page)} in the last ${days} days.</p>${since}`;
   const rows = r.list.map((i) => `<tr><td>${esc(longDay(i.day))}</td><td>${href(i.link) ? `<a href="${href(i.link)}" rel="noopener" target="_blank">${esc(i.title)}</a>` : esc(i.title)}</td></tr>`).join("");
   return `<table class="out-list inc-list"><caption>${plural(r.list.length, "incident")} on ${esc(host(r.page))} in the last ${days} days, read for ${esc(longDay(r.day))}</caption><thead><tr><th scope="col">Date</th><th scope="col">Incident</th></tr></thead><tbody>${rows}</tbody></table>${since}`;
 }
 export function incidentsBlock(inc, days = 90) {
   const head = `<p class="strip-h">Incidents on the chain's own status page, last ${days} days</p>`;
   if (!inc || inc.notMeasured) return `<div class="inc">${head}${notMeasured(inc?.notMeasured ?? "Not in this data file.")}</div>`;
-  if (inc.noPage) return `<div class="inc">${head}<p class="inc-state no-page"><b>No status page found</b><small>This chain has no official status page run by its own team or foundation, so its incidents are not listed. That is not a clean record. Checked: ${inc.checked.map((u) => pageLink(u, short)).join(", ")}.</small></p></div>`;
+  if (inc.noPage) return `<p class="one"><b>No status page found:</b> this chain has no official status page, so its incidents are not listed. That is not a clean record. Checked: ${inc.checked.map((u) => pageLink(u, short)).join(", ")}.</p>`;
   if (inc.notYet) return `<div class="inc">${head}<p class="inc-state no-page"><b>Not read yet</b><small>${pageLink(inc.page)} has not been read yet. Its incidents show after the next daily update.</small></p></div>`;
   if (inc.notRead) {
     const when = inc.failedDay ? ` for ${esc(longDay(inc.failedDay))}` : "";
     const last = inc.last ? `<p class="strip-h inc-last">Last read for ${esc(longDay(inc.last.day))}:</p>${incidentList({ ...inc.last, page: inc.page }, days)}` : "";
     return `<div class="inc">${head}<p class="inc-state not-read"><b>Could not be read</b><small>${pageLink(inc.page)} could not be read${when}: ${esc(inc.notRead)}</small></p>${last}</div>`;
   }
-  return `<div class="inc">${head}${incidentList(inc, days)}</div>`;
+  return inc.list.length ? `<div class="inc">${head}${incidentList(inc, days)}</div>` : incidentList(inc, days);
 }
 
 // The table's measure columns: header, words for screen readers, and the value sorted on
@@ -343,35 +354,37 @@ function monthSplit(r, form) {
           <dt>Share of the money sent</dt><dd>${shareText(m.share)}</dd>`;
 }
 const supplyLine = (r) => `<dt>Supply${r.supply?.day ? ` on ${longDay(r.supply.day)}` : ""}</dt><dd>${supplyCell(r.supply, true)}</dd>`;
+// A rail's panel (#30): the monthly cost split, the rule for the time until final with its source,
+// the daily cost chart, then outages and incidents, one line each when there is nothing to show.
+// Figures the row already shows are not repeated. A phone hides some of the row's columns, so
+// their figures are in a block (.pho) that shows at phone width only.
+function outagesBlock(o, days) {
+  if (!o || o.notMeasured) return `<p class="one">Outages: ${notMeasured(o?.notMeasured ?? "Not in this data file.")}</p>`;
+  const w = o.days90;
+  if (!w.daysRead) return `<p class="one">Outages: ${notMeasured(`No day read yet in the last ${days} days.`)}</p>`;
+  if (!o.list.length) return `<p class="one">${w.daysRead === days ? `No outage in the last ${days} days.` : `No outage on the ${w.daysRead} of ${days} days read.`}</p>`;
+  return outageStrip(o) + outageList(o);
+}
 function detail(r, data, { open: openId, form, figuresOpen }) {
   const open = openId === r.id;
-  const day = r.latest?.day ?? r.lastDay;
-  const latestName = day ? `Median on ${longDay(day)}` : "Latest daily median";
-  const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
-  const days = data.outageDays ?? 90, bt = r.blockTime;
-  const speed = [
-    `<dt>Time until final, from chain rules</dt><dd>${!r.final || r.final.notMeasured ? notMeasured(r.final?.notMeasured ?? "Not in this data file.") : esc(r.final.text)}</dd>`,
-    `<dt>Time between blocks, measured</dt><dd>${!bt || bt.notMeasured ? notMeasured(bt?.notMeasured ?? "Not in this data file.") : `${secondsText(bt.seconds)} <small class="days">median of ${plural(bt.days, "day")}</small>`}</dd>`,
-    ...(!r.outages || r.outages.notMeasured ? [`<dt>Outages</dt><dd>${notMeasured(r.outages?.notMeasured ?? "Not in this data file.")}</dd>`] : [
-      `<dt>Minutes without new blocks, ${data.windowDays} days</dt><dd>${outageLine(r.outages.days30, data.windowDays)}</dd>`,
-      `<dt>Minutes without new blocks, ${days} days</dt><dd>${outageLine(r.outages.days90, days)}</dd>`,
-    ]),
-  ].join("\n          ");
+  const days = data.outageDays ?? 90;
   const finalNote = r.final && !r.final.notMeasured ? `<p class="final-note">${esc(r.final.rule)} <a href="${esc(r.final.source)}" rel="noopener" target="_blank">Source ↗</a></p>` : "";
+  const bt = r.blockTime;
   const showsUp = !r.showsUp ? "" : bt && !bt.notMeasured
     ? `<p class="final-note">A transfer shows up in a block in about ${esc(secondsText(bt.seconds))}, the measured time between blocks. It can still be reversed until it is final.</p>`
     : `<p class="final-note">How soon a transfer shows up: ${notMeasured(bt?.notMeasured ?? "Not in this data file.")}</p>`;
-  const outages = r.outages && !r.outages.notMeasured ? outageStrip(r.outages) + outageList(r.outages) : "";
-  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}"><dl>
-          ${monthSplit(r, form)}
-          <dt>Cost per transfer</dt><dd>${detailValue(r.cost)}</dd>
+  const countName = data.dataDay ? `Transfers measured on ${longDay(data.dataDay)}` : "Transfers measured";
+  const o = r.outages;
+  const pho = `<dl class="pho">
           <dt>High fee, 1 in 10 pays more</dt><dd>${detailValue(r.high)}</dd>
           <dt>Cost to a new wallet</dt><dd>${detailValue(r.newWallet ?? { notMeasured: "Not in this data file." })}</dd>
-          <dt>${esc(latestName)}</dt><dd>${detailValue(r.latest ?? { notMeasured: "Not in this data file." })}</dd>
+          ${o && !o.notMeasured && o.days90.daysRead ? `<dt>Outages, ${days} days</dt><dd>${outageLine(o.days90, days)}</dd>` : ""}
           <dt>${esc(countName)}</dt><dd>${transfersCell(r.transfers, data.dataDay)}</dd>
           ${supplyLine(r)}
-          ${speed}
-        </dl>${finalNote}${showsUp}${open ? costChart(r, { figuresOpen }) : ""}${outages}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}${notes(r)}</td></tr>`;
+        </dl>`;
+  return `<tr class="detail" id="detail-${esc(r.id)}"${open ? "" : " hidden"}><td colspan="${COLS}">${notes(r)}<dl>
+          ${monthSplit(r, form)}
+        </dl>${pho}${finalNote}${showsUp}${open ? costChart(r, { figuresOpen }) : ""}${outagesBlock(o, days)}${incidentsBlock(r.incidents, data.incidentDays ?? 90)}</td></tr>`;
 }
 
 // view = { sort: "monthly" | "cost" | "high" | "newWallet" | "final" | "outages" | "supply" | "transfers", dir: 1 | -1,
@@ -472,12 +485,14 @@ function lowestBlock(x) {
   const k = `<p class="sum-k">Lowest monthly cost</p>`;
   if (!x) return `<div class="res-top">${k}<p class="sum-big is-text">Not measured</p><small>No rail has a monthly cost for these payouts.</small></div>`;
   return `<div class="res-top">${k}<p class="sum-big">${money(x.cost.usd)}${x.cost.est ? EST : ""}<span class="per">a month</span></p>
-          <p class="res-r">${x.rails.map((r) => chainLogo(r.chain, "lg sm")).join("")}<span>on ${resultRails(x)}</span></p><small>${shareText(x.cost.share)} of the money sent</small></div>`;
+          <p class="res-r">${x.rails.map((r) => chainLogo(r.chain, "lg sm")).join("")}<span>on ${resultRails(x)}</span></p><small>${shareText(x.cost.share)} of the money sent</small>${paidLessNote(x)}</div>`;
 }
 // the highest: one line under it
+// on a full price, the share of senders that paid less (#30)
+const paidLessNote = (x) => x.rails.filter((r) => r.fullPrice).map((r) => `<small class="fp">${esc(paidLess(r))}.</small>`).join("");
 function highestLine(x) {
   if (!x) return `<p class="res-hi"><span class="res-k">Highest</span><span><b>Not measured</b> No rail has a monthly cost for these payouts.</span></p>`;
-  return `<p class="res-hi"><span class="res-k">Highest</span><span><b>${money(x.cost.usd)}</b>${x.cost.est ? ` ${EST}` : ""} a month on ${resultRails(x)} <small>${shareText(x.cost.share)} of the money sent</small></span></p>`;
+  return `<p class="res-hi"><span class="res-k">Highest</span><span><b>${money(x.cost.usd)}</b>${x.cost.est ? ` ${EST}` : ""} a month on ${resultRails(x)} <small>${shareText(x.cost.share)} of the money sent</small>${paidLessNote(x)}</span></p>`;
 }
 export function payoutPanel(data, form = EXAMPLE) {
   const res = payoutResult(data.rails, form);
@@ -503,20 +518,28 @@ export function panelStats(data) {
 
 // ── CCTP: moving USDC between chains (under the rails) ──
 // Each route has a fast and a standard line. Its square in the grid shows the median times with
-// their bands (on the time-until-final lines); the route's figures, opened under the grid, add the
-// 90th percentile, the median fee and the number of timed transfers. Under the minimum a line says
-// "Too few transfers to time".
+// their bands (on the time-until-final lines); the route's figures, opened under the grid, have one
+// total (the transfers read and the ones checked with Circle, #30), and each line its share of the
+// checked, 90th percentile and median fee. Under the minimum a line says "Too few transfers to time".
 export function feeText(share) {
   if (share === 0) return "No fee";
   const p = share * 100;
   return p < 0.001 ? "under 0.001%" : `${p.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%`;
 }
-function cctpFigures(l, c, days) {
-  const read = `in the last ${c.days} days (${plural(days, "day")} read)`;
-  if (l.tooFew) return `Too few transfers to time: ${plural(l.timed, "timed transfer")} ${read}; ${c.minTimed} needed`;
-  const p90 = l.p90.notMeasured ? `90th percentile: needs ${c.p90From} timed transfers, ${count(l.timed)} so far` : `90th percentile: ${esc(l.p90.text)}`;
-  const fee = l.fee.notMeasured ? `Median fee: Not measured. ${esc(l.fee.notMeasured)}` : `Median fee: ${esc(feeText(l.fee.share))}`;
-  return `${p90}<br>${fee}<br>${plural(l.timed, "timed transfer")} ${read}`;
+// "30 of the 50 checked (60%)"; with Circle's details not read, "30 timed transfers"
+const ofChecked = (n, checked) => (checked ? `${count(n)} of the ${count(checked)} checked${n ? ` (${pct(n / checked)})` : ""}` : plural(n, "timed transfer"));
+function cctpFigures(l, c, checked) {
+  if (l.tooFew) return `Too few transfers to time: ${ofChecked(l.timed, checked)}; ${c.minTimed} needed`;
+  const p90 = l.p90.notMeasured ? `90th percentile needs ${c.p90From} timed transfers` : `90th percentile ${esc(l.p90.text)}`;
+  const fee = l.fee.notMeasured ? `median fee not measured: ${esc(l.fee.notMeasured)}` : l.fee.share === 0 ? "no fee" : `median fee ${esc(feeText(l.fee.share))}`;
+  return [ofChecked(l.timed, checked), p90, fee].join(" · ");
+}
+// the route's one total: "120 transfers read in the last 7 days (1 day read), 50 checked with Circle."
+function routeTotal(r, c, checked) {
+  const days = `in the last ${c.days} days${r.days < c.days ? ` (${plural(r.days, "day")} read)` : ""}`;
+  const read = r.fastShare.notMeasured ? `Transfers read: Not measured. ${esc(r.fastShare.notMeasured)}` : `${plural(r.fastShare.sent, "transfer")} read ${days}`;
+  const circle = checked ? `, ${count(checked)} checked with Circle.` : `. Checked with Circle: Not measured. ${esc(r.delayed?.notMeasured ?? "Not in this data file.")}`;
+  return `<p class="rd-n">${read}${circle}</p>`;
 }
 // The fee once over the grid, when every timed line of that speed has one: "fee 0.010% to 0.014%"
 // or "no fee". Otherwise it says nothing about that speed's fee and each route's figures have their own.
@@ -527,14 +550,13 @@ export function feeRange(routes, key) {
   if (hi === 0) return "no fee";
   return `fee ${lo === hi ? feeText(lo) : `${feeText(lo)} to ${feeText(hi)}`}`;
 }
-const fastShareText = (fs) => (fs.notMeasured ? `Sent as fast: Not measured. ${esc(fs.notMeasured)}` : `Sent as fast: ${pct(fs.share)} of ${plural(fs.sent, "transfer")}`);
 // on the closed route only when it matters: 1% or more of the transfers were delayed
 const delayedShort = (d) => (d && !d.notMeasured && d.delayed && d.share >= 0.01 ? `<small class="dl">${pct(d.share)} delayed</small>` : "");
-// "Delayed: 6 of 50 transfers (12%): fee set too low for a fast transfer"; with more than one reason,
+// "6 of the 50 checked (12%): fee set too low for a fast transfer"; with more than one reason,
 // each with its count. A reason this page does not know is shown as Circle gives it.
 function delayedText(d) {
-  if (!d || d.notMeasured) return `Delayed: Not measured. ${esc(d?.notMeasured ?? "Not in this data file.")}`;
-  const of = `Delayed: ${count(d.delayed)} of ${plural(d.checked, "transfer")}`;
+  if (!d || d.notMeasured) return `Not measured. ${esc(d?.notMeasured ?? "Not in this data file.")}`;
+  const of = `${count(d.delayed)} of the ${count(d.checked)} checked`;
   if (!d.delayed) return of;
   const why = d.reasons.map((r) => `${r.asGiven ? `Circle's reason "${esc(r.text)}"` : esc(r.text)}${d.reasons.length > 1 ? ` (${count(r.count)})` : ""}`);
   return `${of} (${pct(d.share)}): ${why.join(", ")}`;
@@ -580,11 +602,11 @@ function routeDetail(r, c) {
   const h = `<p class="rd-h">${chainLogo(r.from, "lg sm")}<b>${esc(r.from)}</b> to ${chainLogo(r.to, "lg sm")}<b>${esc(r.to)}</b></p>`;
   if (r.notMeasured) return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}${notMeasured(r.notMeasured)}</div>`;
   const line = (l) => (l.tooFew ? "" : `<span class="ce"><b>${esc(l.median.text)}</b>${bandChip(l.median.band, l.median.label, "cctp")}</span>`);
-  return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}<dl>
-        <dt>Fast</dt><dd>${line(r.fast)}<small>${cctpFigures(r.fast, c, r.days)}</small></dd>
-        <dt>Standard</dt><dd>${line(r.standard)}<small>${cctpFigures(r.standard, c, r.days)}</small></dd>
-        <dt>Sent as fast</dt><dd>${fastShareText(r.fastShare).replace(/^Sent as fast: /, "")}</dd>
-        <dt>Delayed</dt><dd>${delayedText(r.delayed).replace(/^Delayed: /, "")}</dd>
+  const checked = r.delayed && !r.delayed.notMeasured ? r.delayed.checked : null;
+  return `<div class="rd" id="route-detail" role="region" aria-label="${esc(r.from)} to ${esc(r.to)}">${h}${routeTotal(r, c, checked)}<dl>
+        <dt>Fast</dt><dd>${line(r.fast)}<small>${cctpFigures(r.fast, c, checked)}</small></dd>
+        <dt>Standard</dt><dd>${line(r.standard)}<small>${cctpFigures(r.standard, c, checked)}</small></dd>
+        <dt>Delayed</dt><dd>${delayedText(r.delayed)}</dd>
       </dl></div>`;
 }
 // The routes as a grid: from-chain down the side, to-chain across the top; a chain to itself is an
@@ -604,7 +626,7 @@ export function cctpSection(data, open = null) {
   return `${capacityNote(c.capacity)}
     <p class="cctp-key">Each square is a route: the fast median time, then the standard one.${fees.length ? ` ${esc(fees.join("; "))}.` : ""}</p>
     <div class="grid-wrap"><table class="cctp-grid">
-      <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes over the last ${c.days} days. Rows are the chain it was sent from, columns the chain it went to. Each route gives the median time of fast and standard transfers with its band; a route opens its 90th percentiles, fees, timed transfers, share sent as fast and delays under the table.</caption>
+      <caption class="sr-only">USDC moved by CCTP on ${c.routes.length} routes over the last ${c.days} days. Rows are the chain it was sent from, columns the chain it went to. Each route gives the median time of fast and standard transfers with its band; a route opens its transfers read and checked with Circle, 90th percentiles, fees and delays under the table.</caption>
       <thead><tr><td class="corner"><span aria-hidden="true">to →<br>from ↓</span></td>${chains.map((x) => `<th scope="col">${ch(x)}</th>`).join("")}</tr></thead>
       <tbody>${rows}</tbody>
     </table></div>

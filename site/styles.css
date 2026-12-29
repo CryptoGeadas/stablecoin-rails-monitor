@@ -142,7 +142,7 @@ tr.open > th, tr.open > td { border-bottom-color: transparent; }
 /* the monthly cost bar: one ×10 scale for all rails; a gap marks each power of 10 */
 .cb { position: relative; display: block; height: 6px; max-width: 160px; margin-top: 9px; background: var(--hover); border-radius: 1px; }
 .cb > span { display: block; height: 100%; background: var(--violet); border-radius: 1px; opacity: 0.9; }
-.cb.est > span { background: repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 7px); opacity: 1; }
+.cb.est > span { background: var(--warn); opacity: 0.85; } /* an estimate: solid, in the colour of its est. tag (#30) */
 .cb i { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--bg); }
 tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
 /* the 30-day trend of the cost per transfer: the shape on the rail's own scale */
@@ -187,6 +187,12 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
 .rails .notes li + li { margin-top: 4px; }
 
 /* speed and outages, in a rail's detail */
+/* a rail's panel (#30): figures of the columns a phone hides, at phone width only; one-line states */
+.detail .pho { display: none; }
+.rails p.one { margin: 12px 0 0; max-width: 72ch; color: var(--muted); font-size: 13px; }
+.rails p.one a { color: var(--fg-2); }
+.rails p.one b { color: var(--fg-2); font-weight: 500; }
+.rails .notes + dl { margin-top: 12px; }
 .rails .final-note { margin: 12px 0 0; max-width: 72ch; color: var(--muted); font-size: 13px; }
 .rails .final-note a { color: var(--fg-2); }
 .rails .final-note + dl { margin-top: 12px; }
@@ -287,6 +293,7 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
   .rails .ph.ce small { margin: 0; }
   .rails td.mo .ce b { width: auto; }
   .strip { height: 18px; gap: 1px; }
+  .detail .pho { display: grid; margin-top: 8px; }
 }
 
 /* CCTP routes, under the rails: a grid, from-chain down the side and to-chain across the top.
@@ -320,6 +327,7 @@ button.sq:hover { background: color-mix(in srgb, var(--b) 15%, var(--panel)); }
 .rd { margin-top: 10px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--r-panel); }
 .rd[hidden] { display: none; }
 .rd-h { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 16px; color: var(--fg-2); }
+.rd-n { margin: 0 0 10px; color: var(--muted); font-size: 13px; } /* the route's one total (#30) */
 .rd-h b { font-weight: 600; color: var(--fg); }
 .rd dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 28px; margin: 0; font-size: 14px; }
 .rd dt { color: var(--muted); }

@@ -118,7 +118,7 @@ test("a Tron day gives the burn-price cost, the new-wallet cost and the staked o
 });
 
 test("the rail list has USDT on Tron as a burn-price rail with a new-wallet cost", () => {
-  assert.deepEqual(LIVE_RAILS.find((r) => r.id === "usdt-tron"), { id: "usdt-tron", chain: "Tron", coin: "USDT", measuresNewWallet: true, newWalletEst: true, burnPrice: true, outages: true });
+  assert.deepEqual(LIVE_RAILS.find((r) => r.id === "usdt-tron"), { id: "usdt-tron", chain: "Tron", coin: "USDT", measuresNewWallet: true, burnPrice: true, outages: true });
   assert.deepEqual(LIVE_RAILS.filter((r) => r.burnPrice).map((r) => r.id), ["usdt-tron"]);
 });
 
@@ -527,10 +527,10 @@ test("a CCTP source with no row on a recent day is a gap", async (t) => {
 });
 
 // ---- new wallets on every chain (issue #8) ----
-test("every rail measures its new-wallet cost; only Tron's is est. until its method is checked", () => {
+test("every rail measures its new-wallet cost, and none is est.: every method was checked against wallet balances (#30 for Tron)", () => {
   assert.ok(LIVE_RAILS.every((r) => r.measuresNewWallet), "EVM rails use the gas line from the new-wallet check, Solana and Tron their own");
-  assert.deepEqual(LIVE_RAILS.filter((r) => r.newWalletEst).map((r) => r.chain), ["Tron"]);
-  for (const chain of ["Ethereum", "BNB Chain", "Arbitrum", "Base", "Solana"]) assert.ok(LIVE_RAILS.some((r) => r.chain === chain && !r.newWalletEst), chain);
+  assert.deepEqual(LIVE_RAILS.filter((r) => r.newWalletEst).map((r) => r.chain), [], "Tron's rule was checked in #30");
+  for (const chain of ["Ethereum", "BNB Chain", "Arbitrum", "Base", "Solana", "Tron"]) assert.ok(LIVE_RAILS.some((r) => r.chain === chain && !r.newWalletEst), chain);
 });
 
 // ---- supply and the rail list (issue #12) ----

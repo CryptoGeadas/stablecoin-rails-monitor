@@ -103,7 +103,7 @@ test("the methodology names the source of every column of both tables", async ()
   const sources = m.match(/<section[^>]*id="sources"[\s\S]*?<\/section>/)[0];
   const heads = [...railsTable(data()).matchAll(/<th scope="col"[^>]*>(?:<button[^>]*>)?([^<]+)/g)].map((x) => x[1].trim());
   assert.equal(heads.length, 10);
-  for (const h of [...heads, "Median time", "90th percentile", "Median fee", "Sent as fast", "Delayed", "Fast capacity"]) assert.ok(sources.includes(`<th scope="row">${h}</th>`), `no source row for "${h}"`);
+  for (const h of [...heads, "Median time", "90th percentile", "Median fee", "Transfers read", "Checked with Circle", "Delayed", "Fast capacity"]) assert.ok(sources.includes(`<th scope="row">${h}</th>`), `no source row for "${h}"`);
   for (const s of ["SQD Portal", "DefiLlama", "Circle", "status page", "documentation"]) assert.ok(sources.includes(s), s);
 });
 
