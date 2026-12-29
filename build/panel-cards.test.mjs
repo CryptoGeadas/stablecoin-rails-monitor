@@ -152,7 +152,7 @@ test("the Tron row says Full price once, and the share that paid less in a short
   const r = row(railsTable(data(), { form: EXAMPLE }), "usdt-tron");
   assert.equal((r.match(/Full price/g) || []).length, 1);
   assert.match(r, new RegExp(`<small class="fp"><b>Full price</b> · <span title="${SAYS_LESS}" aria-hidden="true">92% paid less</span><span class="sr-only">: ${SAYS_LESS}</span></small>`));
-  assert.match(r, /<td class="hs"><span class="ce"><b>\$1\.90<\/b><\/span><\/td>/, "no second Full price next to the cost per transfer");
+  assert.match(r, /<td><span class="ce"><b>\$1\.90<\/b><\/span><small class="fp">/, "in the cost per transfer cell, which stays on a phone (#34)");
 });
 
 test("a panel is never drawn with the old long sections", () => {

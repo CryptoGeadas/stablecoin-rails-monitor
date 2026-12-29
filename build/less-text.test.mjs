@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { railsTable, payoutPanel, viewSay, cctpSection, cctpSources } from "../site/render.js";
+import { railsTable, rankList, supplyBar, metaLine, payoutPanel, viewSay, cctpSection, cctpSources } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
 const NOW = Date.parse("2026-12-10T03:30:00Z");
@@ -13,27 +13,28 @@ const history = (days) => Array.from({ length: days }, (_, i) => {
   const day = new Date(Date.parse("2026-12-09") - i * 864e5).toISOString().slice(0, 10);
   return [{ day, rail: "usdt-ethereum", median: 0.03, high: 0.09, transfers: 400 }, { day, rail: "usdc-ethereum", median: 0.02, high: 0.06, transfers: 300 }];
 }).flat();
+// the not-measured line sits under the ranking at the top (#34)
+const under = (d, v = {}) => rankList(d, { form: { amount: 200, count: 5000, newPct: 0 }, ...v });
 const withHyperliquid = (days = 30) => buildPageData({ rails: RAILS, history: history(days), supplyHistory: [supplyRow("2026-12-09")], now: NOW });
 
-test("a rail without a reader is not a row: one line under the table names it with its supply, and Why shows the reason", () => {
+test("a rail without a reader is not a row: one line under the ranking names it with its supply, and Why shows the reason", () => {
   const d = withHyperliquid();
   assert.ok(d.rails.some((r) => r.noReader), "the data still lists it");
   const html = railsTable(d);
   assert.doesNotMatch(html, /data-rail="usdc-hyperliquid"/);
   assert.equal((html.match(/<tr data-rail=/g) || []).length, 2);
-  assert.match(html, /Also over \$2B but not measured: <span class="lg sm" aria-hidden="true"><img src="assets\/logos\/chains\/hyperliquid\.webp" alt="" width="20" height="20"><\/span>Hyperliquid USDC \(\$5\.60B\)\. <button type="button" class="why" data-why aria-expanded="false" aria-controls="unm-why">Why<\/button>/);
-  assert.match(html, /<ul id="unm-why" hidden><li><b>Hyperliquid USDC:<\/b> Hyperliquid is a trading venue/);
-  assert.match(railsTable(d, { why: true }), /aria-expanded="true"[^]*<ul id="unm-why">/);
-  // the share of supply on the measured rails is over the supply bar above the table (#26)
-  assert.match(html, /<p class="sb-h">The 2 measured rails hold/);
+  assert.match(under(d), /Also over \$2B but not measured: <span class="lg sm" aria-hidden="true"><img src="assets\/logos\/chains\/hyperliquid\.webp" alt="" width="20" height="20"><\/span>Hyperliquid <span class="coin" title="USDC">[^]*?<span class="sr-only">USDC<\/span><\/span> \(\$5\.60B\)\. <button type="button" class="why" data-why aria-expanded="false" aria-controls="unm-why">Why<\/button>/);
+  assert.match(under(d), /<ul id="unm-why" hidden><li><b>Hyperliquid <span class="coin" title="USDC">[^]*?<span class="sr-only">USDC<\/span><\/span>:<\/b> Hyperliquid is a trading venue/);
+  assert.match(under(d, { why: true }), /aria-expanded="true"[^]*<ul id="unm-why">/);
+  assert.doesNotMatch(html, /not measured:/, "not under the table as well");
+  // the share of supply on the measured rails is over the supply bar (#26), its own section (#34)
+  assert.match(supplyBar(d), /<p class="sb-h">The 2 measured rails hold/);
 });
 
-test("the coin filter applies to the line under the table too", () => {
+test("the coin filter applies to the line under the ranking too", () => {
   const d = withHyperliquid();
-  // the line comes after the table; the supply bar over it keeps every rail and dims the other coin (#26)
-  const under = (v) => railsTable(d, v).split("</table>")[1];
-  assert.doesNotMatch(under({ coin: "USDT" }), /Hyperliquid/);
-  assert.match(under({ coin: "USDC" }), /Hyperliquid USDC/);
+  assert.doesNotMatch(under(d, { coin: "USDT" }), /Hyperliquid/);
+  assert.match(under(d, { coin: "USDC" }), /Hyperliquid/);
   assert.match(viewSay(d, { coin: "all" }), /Showing all 2 rails/);
 });
 
@@ -49,15 +50,16 @@ test("a closed row is one line, without a median's days; the opened row always s
   assert.doesNotMatch(full.match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0], /days</);
   const short = railsTable(withHyperliquid(25), { open: "usdt-ethereum" });
   assert.doesNotMatch(short.match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0], /of 30 days|median of/);
-  assert.match(short, /High fee, 1 in 10 pays more<\/dt><dd>\$0\.090<small class="days">median of 25 days<\/small>/);
-  // the opened row always says them, in its phone block (#30); its chart says the days measured
-  assert.match(railsTable(withHyperliquid(30), { open: "usdt-ethereum" }), /High fee, 1 in 10 pays more<\/dt><dd>\$0\.090<small class="days">median of 30 days<\/small>/);
+  assert.match(short, /1 in 10 pay more than<\/dt><dd>\$0\.090<small class="days">median of 25 days<\/small>/);
+  // the opened row always says them, in its cost per transfer card (#34); its chart says the days measured
+  assert.match(railsTable(withHyperliquid(30), { open: "usdt-ethereum" }), /1 in 10 pay more than<\/dt><dd>\$0\.090<small class="days">median of 30 days<\/small>/);
   assert.match(short, /25 of 90 days measured\./);
 });
 
 test("time until final and outages say their source and window once, in the column header", () => {
   const html = railsTable(withHyperliquid());
-  assert.match(html, /Time until final<span class="arr"[^>]*>↕<\/span><span class="th-note">from chain rules<\/span>/);
+  assert.match(html, /Final in<span class="arr"[^>]*>↕<\/span><span class="th-note">from chain rules<\/span>/);
+  assert.match(html, /Outages, 90 days<span class="arr"/);
   const row = html.match(/<tr data-rail="usdt-ethereum"[^]*?<\/tr>/)[0];
   assert.doesNotMatch(row, /from chain rules/);
 });
@@ -133,7 +135,8 @@ test("the notes on what each chain read are on the methodology page, not under t
 test("the text taken from above the tables is on the methodology page", async () => {
   const index = await readFile(new URL("../site/index.html", import.meta.url), "utf8");
   const meth = await readFile(new URL("../site/methodology.html", import.meta.url), "utf8");
-  assert.match(index, /Fees are 30-day medians in US dollars\./);
+  // the window and the unit are in the meta line under the top (#34)
+  assert.match(metaLine(withHyperliquid()), /fees are 30-day medians in US dollars/);
   assert.doesNotMatch(index, /data-hold|The time runs from the block/);
   for (const moved of [
     "The cost per transfer is for a plain transfer to a wallet that already holds the coin",
@@ -149,11 +152,11 @@ test("the text taken from above the tables is on the methodology page", async ()
 test("the not-measured line says over $2B only when every rail in it is over $2B now", () => {
   const d = withHyperliquid();
   const hl = d.rails.find((r) => r.noReader);
-  assert.match(railsTable(d), /Also over \$2B but not measured: /);
+  assert.match(under(d), /Also over \$2B but not measured: /);
   hl.supply = { ...hl.supply, usd: 1.89e9 };
-  const under = railsTable(d);
-  assert.match(under, /Also on the list but not measured: <span class="lg sm"[^]*?<\/span>Hyperliquid USDC \(\$1\.89B\)\./);
-  assert.doesNotMatch(under, /over \$2B/);
+  const line = under(d);
+  assert.match(line, /Also on the list but not measured: <span class="lg sm"[^]*?<\/span>Hyperliquid <span class="coin" title="USDC">[^]*?<span class="sr-only">USDC<\/span><\/span> \(\$1\.89B\)\./);
+  assert.doesNotMatch(line, /over \$2B/);
   hl.supply = { notMeasured: "not read" };
-  assert.match(railsTable(d), /Also on the list but not measured: [^]*?Hyperliquid USDC \(supply Not measured\)/, "a supply not read is not known to be over $2B");
+  assert.match(under(d), /Also on the list but not measured: [^]*?Hyperliquid <span class="coin" title="USDC">[^]*?<span class="sr-only">USDC<\/span><\/span> \(supply Not measured\)/, "a supply not read is not known to be over $2B");
 });

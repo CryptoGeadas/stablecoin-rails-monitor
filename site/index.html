@@ -27,58 +27,54 @@
   </header>
 
   <main id="main" class="tool-main">
-    <div class="tool-hero">
+    <!-- Answer first (#34): the payout fields on the left, every rail ranked by its monthly cost on
+         the right. Filled by app.js from data/latest.json. The form values stay in the open page:
+         no names, no action, never sent or saved. -->
+    <div class="tool-hero af">
       <div class="tool-hero-copy">
         <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">HOME</a><span aria-hidden="true">/</span><a href="/tools/">BUILD LOG</a><span aria-hidden="true">/</span><span aria-current="page">STABLECOIN RAILS MONITOR</span></nav>
         <div class="tool-kicker"><span>T / 05</span><span class="badge badge-muted">Preview</span></div>
         <h1>Stablecoin Rails Monitor</h1>
-        <p class="tool-question">“Which chain should we send stablecoin payouts on?”</p>
-        <p class="tool-sub sub">The largest USDT and USDC rails side by side, with fees <strong>measured from real transfers</strong> once a day.</p>
-        <div class="tool-links">
-          <a class="btn btn-sm" href="methodology.html">Methodology</a>
-          <a class="btn btn-sm" href="https://github.com/CryptoGeadas/stablecoin-rails-monitor" rel="noopener" target="_blank">Source ↗</a>
-        </div>
-      </div>
-      <!-- The payout panel. The answer (lowest and highest monthly cost) comes first, then the form.
-           Filled by app.js from data/latest.json; the dashes show until it loads. The form values
-           stay in the open page: no names, no action, never sent or saved. -->
-      <aside class="sum-panel pay" id="panel" aria-labelledby="pay-h">
-        <div class="sum-h"><span id="pay-h">Your payouts</span><span class="age" data-age>Loading</span></div>
-        <p id="pay-say" class="sr-only" aria-live="polite"></p>
-        <div class="res" data-result>
-          <p class="res-wait"><span class="spin" aria-hidden="true"></span>Loading the rails</p>
-        </div>
         <form class="pf" data-form autocomplete="off" novalidate aria-label="Your payouts">
           <label><span>Average payout</span><span class="in"><i aria-hidden="true">$</i><input id="f-amount" type="number" min="1" step="any" inputmode="decimal" value="200" aria-describedby="f-amount-u"></span><span id="f-amount-u" class="sr-only">US dollars</span></label>
           <label><span>Payouts per month</span><span class="in"><input id="f-count" type="number" min="1" step="1" inputmode="numeric" value="5000"></span></label>
-          <label class="rg"><span>Going to new wallets <output id="f-new-out" for="f-new">20%</output></span><input id="f-new" type="range" min="0" max="100" step="5" value="20" aria-valuetext="20%"></label>
+          <label class="rg"><span><span class="hint-k" title="A new wallet holds none of the coin yet, so paying it costs more.">Going to new wallets</span> <output id="f-new-out" for="f-new">20%</output></span><input id="f-new" type="range" min="0" max="100" step="5" value="20" aria-valuetext="20%" aria-describedby="f-new-hint"><span id="f-new-hint" class="pf-hint">A new wallet holds none of the coin yet, so paying it costs more.</span></label>
         </form>
-        <div class="sum-f">A new wallet holds none of the coin yet, so paying it costs more. What you enter stays in this page: it is not sent or saved.</div>
-        <div class="sum-grid" data-stats>
-          <div><b>—</b><span>rails measured</span></div>
-          <div><b>—</b><span>days in the median</span></div>
-          <div><b>—</b><span>transfers measured on the last day</span></div>
-          <div><b>—</b><span>read at 03:17 UTC</span></div>
+        <p class="pf-note">What you enter stays in this page: it is not sent or saved.</p>
+        <!-- what the data covers, the source note and the links, under the fields (#34) -->
+        <p class="meta" data-meta><span class="age" data-age>Loading</span> <span data-meta-text></span> · Every number comes from real transfers and blocks, or names its source. <span class="tool-links"><a href="methodology.html">Methodology</a> · <a href="./data/latest.json">Raw data</a> · <a href="https://github.com/CryptoGeadas/stablecoin-rails-monitor" rel="noopener" target="_blank">Source ↗</a></span></p>
+      </div>
+      <section class="sum-panel rank" id="panel" aria-labelledby="pay-h">
+        <div class="sum-h"><h2 id="pay-h">Your monthly cost, lowest first</h2>
+          <div class="seg" role="group" aria-label="Show rails for">
+            <button type="button" data-coin="all" aria-pressed="true">All</button>
+            <button type="button" data-coin="USDT" aria-pressed="false">USDT</button>
+            <button type="button" data-coin="USDC" aria-pressed="false">USDC</button>
+          </div>
         </div>
-        <div class="sum-logos" data-chains hidden></div>
-        <div class="sum-f">A rail is one coin on one chain. Every number comes from real transfers and blocks, or names its source.</div>
-      </aside>
+        <p id="pay-say" class="sr-only" aria-live="polite"></p>
+        <div class="rank-cols" aria-hidden="true"><span></span><span>Rail</span><span>×10 scale</span><span>A month</span><span>Final in</span></div>
+        <div class="res" data-result>
+          <p class="res-wait"><span class="spin" aria-hidden="true"></span>Loading the rails</p>
+        </div>
+      </section>
     </div>
 
-    <section class="sec" aria-labelledby="rails-h">
+    <section class="sec" aria-labelledby="cmp-h">
       <div class="bar-top">
-        <h2 id="rails-h">Rails</h2>
+        <h2 id="cmp-h">Compare the rails</h2>
         <div class="seg" role="group" aria-label="Show rails for">
           <button type="button" data-coin="all" aria-pressed="true">All</button>
           <button type="button" data-coin="USDT" aria-pressed="false">USDT</button>
           <button type="button" data-coin="USDC" aria-pressed="false">USDC</button>
         </div>
       </div>
-      <p class="lede">Fees are 30-day medians in US dollars. Sort by any column and open a rail for its details. <a href="methodology.html#rails">Which rails are listed</a>.</p>
+      <p class="lede">Sort by any column and open a rail for its details. <a href="methodology.html#rails">Which rails are listed</a>.</p>
       <p id="rails-say" class="sr-only" aria-live="polite"></p>
       <div id="rails" class="rails-wrap" aria-busy="true">
         <p class="state" role="status"><span class="spin" aria-hidden="true"></span>Loading the rails</p>
       </div>
+      <p class="cmp-key"><span class="bd weak">Weak</span> in amber: weak against the band lines. Click or tap it for the lines. <a href="methodology.html#bands">Bands</a></p>
     </section>
 
     <section class="sec" aria-labelledby="cctp-h">
@@ -89,7 +85,11 @@
       </div>
     </section>
 
-    <p class="method-note">How each number is measured, where it comes from and what is not measured: <a href="methodology.html">Methodology</a>. Click or tap a band to see its lines. <a href="./data/latest.json">Raw data</a>.</p>
+    <section class="sec" aria-labelledby="sup-h">
+      <h2 id="sup-h">Where USDT and USDC sit</h2>
+      <div id="supply" class="sup-wrap"></div>
+    </section>
+
 
     <nav class="tool-nav" aria-label="Other tools">
       <a href="/tools/">← All tools</a>

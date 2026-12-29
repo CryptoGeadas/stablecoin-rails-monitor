@@ -240,14 +240,18 @@ test("from the Portal to the page: both Solana rails show cost, band, high fee a
   ]);
   const { rows, failed } = await runDay({ day: DAY, readers: [reader], portal, priceOf: async () => SOL, log: { log() {}, error() {} } });
   assert.deepEqual(failed, []);
-  const html = railsTable(buildPageData({ rails: ALL, history: rows, now: Date.parse("2026-12-10T04:00:00Z") }));
+  const data = buildPageData({ rails: ALL, history: rows, now: Date.parse("2026-12-10T04:00:00Z") });
+  const html = railsTable(data);
   for (const [coin, cost, newCost] of [["USDC", "$0.0005", usdOf(5000 + RENT)], ["USDT", "$0.0006", usdOf(6000 + RENT)]]) {
-    const row = html.match(new RegExp(`<tr data-rail="${coin.toLowerCase()}-solana"[\\s\\S]*?</tr>`))[0];
-    const cells = row.split("<td").slice(2); // after the monthly cost: cost, 30-day trend, high fee, new-wallet cost
-    assert.match(cells[0], new RegExp(`<b>\\${cost}</b><button type="button" class="bd good" data-band="cost"[^>]*>Good</button>`), coin);
+    const id = `${coin.toLowerCase()}-solana`;
+    const row = html.match(new RegExp(`<tr data-rail="${id}"[\\s\\S]*?</tr>`))[0];
+    const cells = row.split("<td").slice(1); // cost, 30-day trend, new-wallet cost (#34)
+    assert.match(cells[0], new RegExp(`<b>\\${cost}</b>`), coin);
+    assert.equal(data.rails.find((r) => r.id === id).cost.band, "good", "band");
     assert.match(cells[1], /class="tl"/, "trend");
-    assert.match(cells[2], new RegExp(`<b>\\${cost}</b>`), "high fee");
-    assert.match(cells[3], new RegExp(`<b>\\${newCost}</b>`), "new-wallet cost");
+    assert.match(cells[2], new RegExp(`<b>\\${newCost}</b>`), "new-wallet cost");
+    // the high fee is in the opened row's cost per transfer card (#34)
+    assert.match(railsTable(data, { open: id }), new RegExp(`1 in 10 pay more than</dt><dd>\\${cost}`), "high fee");
   }
 });
 const usdOf = (lamports) => "$" + ((lamports / 1e9) * SOL).toFixed(3);

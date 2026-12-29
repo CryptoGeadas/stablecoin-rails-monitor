@@ -39,10 +39,10 @@ test("Tron's full price gets no band and no tag; the other rails keep theirs", (
 test("the Tron row says Full price and that most senders paid less, with no band button for its cost", () => {
   const html = row(railsTable(data(), { form: EXAMPLE }), "usdt-tron");
   assert.doesNotMatch(html, /data-band="cost"/, "no cost band in the row");
-  assert.match(html, /<td class="hs"><span class="ce"><b>\$1\.90<\/b><\/span><\/td>/, "Full price once, under the monthly cost (#31)");
-  assert.match(html, new RegExp(`<small class="fp"><b>Full price</b> · <span title="${SAYS_LESS}" aria-hidden="true">92% paid less</span>`), "under the monthly cost");
-  // other rails keep the band
-  assert.match(row(railsTable(data(), { form: EXAMPLE }), "usdc-base"), /data-band="cost"/);
+  assert.equal((html.match(/Full price/g) || []).length, 1, "Full price once (#31)");
+  assert.match(html, new RegExp(`<b>\\$1\\.90</b></span><small class="fp"><b>Full price</b> · <span title="${SAYS_LESS}" aria-hidden="true">92% paid less</span>`), "under the cost per transfer (#34)");
+  // other rails keep their band; only a weak one shows its word (#34)
+  assert.match(data().rails.find((r) => r.id === "usdc-base").cost.band, /^(good|middle|weak)$/);
 });
 
 test("the Highest line on Tron says that most senders paid less", () => {
@@ -59,7 +59,7 @@ test("a share that was not measured says so, never a made-up share", () => {
 });
 
 // ── 2. the top panel names its sources ──
-test("the top panel says that figures not from transfers and blocks name their source", async () => {
+test("the page says that figures not from transfers and blocks name their source", async () => {
   const page = await readFile(new URL("../site/index.html", import.meta.url), "utf8");
   assert.match(page, /Every number comes from real transfers and blocks, or names its source\./);
   assert.doesNotMatch(page, /real transfers and blocks\.<\/div>/);
@@ -79,17 +79,18 @@ const panel = (d, id) => { const h = railsTable(d, { open: id, form: EXAMPLE }),
 const wide = (html) => html.replace(/<dl class="pho">[^]*?<\/dl>/, "");
 
 const clean90 = () => ({ days90: { minutes: 0, count: 0, daysRead: 90, band: "good", label: "Good" }, days30: { minutes: 0, count: 0, daysRead: 30 }, strip: Array.from({ length: 90 }, (_, i) => ({ day: dayBack(i), state: "clear", minutes: 0 })), list: [] });
-test("a wide panel holds no figure the row already shows; the phone-only block has the hidden columns", () => {
+test("a wide panel holds no figure the row already shows; the phone-only block has the hidden columns (#34: the high fee and the count are in the cost per transfer card)", () => {
   const d = data();
   d.rails.find((r) => r.id === "usdc-base").outages = clean90();
   const p = panel(d, "usdc-base");
-  for (const gone of ["Cost per transfer", "High fee", "Cost to a new wallet", "Supply", "Transfers measured", "Time until final, from chain rules", "Time between blocks", "Median on", "Minutes without new blocks, 30 days", "Minutes without new blocks, 90 days"]) {
+  for (const gone of ["Cost per transfer", "High fee", "Cost to a new wallet", "To a new wallet", "Supply", "Time until final, from chain rules", "Time between blocks", "Median on", "Minutes without new blocks, 30 days", "Minutes without new blocks, 90 days"]) {
     assert.ok(!wide(p).includes(`<dt>${gone}`), `${gone} is not in the wide panel`);
   }
   assert.match(wide(p), /to wallets that hold USDC<\/dt>/, "the monthly cost split stays");
   // a phone hides those columns, so their figures are in the panel at phone width only
   const pho = p.match(/<dl class="pho">[^]*?<\/dl>/)[0];
-  for (const kept of ["High fee, 1 in 10 pays more", "Cost to a new wallet", "Supply", "Transfers measured"]) assert.ok(pho.includes(`<dt>${kept}`), `${kept} at phone width`);
+  for (const kept of ["To a new wallet", "Supply"]) assert.ok(pho.includes(`<dt>${kept}`), `${kept} at phone width`);
+  assert.match(wide(p), /<dt>1 in 10 pay more than<\/dt>[^]*?<dt>Transfers measured on/, "at every width");
   assert.match(wide(p), /<dt>Outages<\/dt><dd>none in 90 days<\/dd>/, "outages are in the reliability card at every width (#31)");
   assert.doesNotMatch(pho, /<dt>(Cost per transfer|Time until final)/, "a phone row shows these already");
 });

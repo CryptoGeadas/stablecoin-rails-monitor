@@ -5,13 +5,14 @@
 // stay in this page: they are never sent, put in the address or saved.
 // A band (in the rails or the routes) is a button: it shows the lines of its measure in one shared
 // box next to it, and never opens or closes the row it sits in.
-import { railsTable, cctpSection, chainStack, dataDate, panelStats, viewSay, payoutPanel, bandTip, esc, longDay, DEFAULT_VIEW } from "./render.js";
+import { railsTable, rankList, supplyBar, metaLine, cctpSection, dataDate, viewSay, payoutPanel, bandTip, esc, longDay, DEFAULT_VIEW } from "./render.js";
 import { EXAMPLE } from "./payout.js";
 import { dayAt, dayText } from "./chart.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const box = $("#rails");
 const cctpBox = $("#cctp");
+const supplyBox = $("#supply");
 const say = $("#rails-say");
 const result = $("[data-result]");
 const form = $("[data-form]");
@@ -66,9 +67,10 @@ function draw(focus) {
   closeTip(false);
   for (const b of document.querySelectorAll("[data-coin]")) b.setAttribute("aria-pressed", String(b.dataset.coin === view.coin));
   if (!current) return;
-  result.innerHTML = payoutPanel(current, view.form);
+  result.innerHTML = rankList(current, view);
   box.innerHTML = railsTable(current, view);
-  if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
+  if (supplyBox) supplyBox.innerHTML = supplyBar(current, view);
+  if (focus) (box.querySelector(focus) ?? document.querySelector(focus))?.focus({ preventScroll: true });
 }
 
 // an empty box reads as NaN (never 0), so it shows what to enter, not an amount
@@ -86,7 +88,10 @@ inputs.newPct.value = String(EXAMPLE.newPct);
 readForm();
 // a screen reader hears the answer once the form stops changing, not at every slider step
 let sayLater;
-const sayResult = () => { clearTimeout(sayLater); sayLater = setTimeout(() => { $("#pay-say").textContent = result.textContent.replace(/\s+/g, " ").trim(); }, 700); };
+// the lowest and highest monthly cost in words (payoutPanel), not the whole ranking; a space goes between tags,
+// so words never run together
+const spoken = document.createElement("div");
+const sayResult = () => { clearTimeout(sayLater); sayLater = setTimeout(() => { if (!current) return; spoken.innerHTML = payoutPanel(current, view.form).replace(/></g, "> <").replace(/<\/b>(?=\w)/g, "</b> "); $("#pay-say").textContent = spoken.textContent.replace(/\s+/g, " ").trim(); }, 700); };
 form.addEventListener("input", () => { readForm(); draw(); sayResult(); });
 // Enter in a box must not submit the form: that would reload the page
 form.addEventListener("submit", (e) => e.preventDefault());
@@ -99,9 +104,6 @@ box.addEventListener("click", (e) => {
     view.sort = b.dataset.sort;
     draw(`[data-sort="${b.dataset.sort}"]`);
     say.textContent = viewSay(current, view);
-  } else if (b && "why" in b.dataset) {
-    view.why = !view.why;
-    draw("[data-why]");
   } else if (b?.dataset.open) {
     view.open = view.open === b.dataset.open ? null : b.dataset.open;
     draw(`[data-open="${CSS.escape(b.dataset.open)}"]`);
@@ -111,6 +113,14 @@ box.addEventListener("click", (e) => {
     const sel = window.getSelection();
     if (row && !(sel?.toString() && row.contains(sel.anchorNode))) $(`[data-open="${CSS.escape(row.dataset.rail)}"]`, row)?.click();
   }
+});
+
+// the Why button under the ranking: the reason each rail without a reader is not measured
+result.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-why]")) return;
+  view.why = !view.why;
+  draw();
+  result.querySelector("[data-why]")?.focus({ preventScroll: true });
 });
 
 // the daily cost chart: the day under the pointer (or a finger) is written above the line; the
@@ -174,7 +184,7 @@ function showLoading() {
 }
 
 function showError() {
-  result.innerHTML = `<p class="res-problem"><b>Data could not be loaded.</b> Use Retry under Rails.</p>`;
+  result.innerHTML = `<p class="res-problem"><b>Data could not be loaded.</b> Use Retry under Compare the rails.</p>`;
   box.setAttribute("aria-busy", "false");
   box.innerHTML = `<div class="state state-error" role="alert"><p><b>Data could not be loaded.</b> Please try again in a moment.</p><button type="button" class="btn btn-sm" data-retry>Retry</button></div>`;
   $("[data-age]").textContent = "Not loaded";
@@ -191,9 +201,7 @@ function show(data) {
   age.innerHTML = `<span class="dot-live${when.late ? " warn" : ""}" aria-hidden="true"></span>${esc(when.text)}${when.late ? " · late" : ""}`;
   age.classList.toggle("stale", when.late);
   age.title = when.late ? "The last daily update did not finish on time." : "The UTC day the figures come from.";
-  $("[data-stats]").innerHTML = panelStats(data).map(([v, k]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
-  const chains = $("[data-chains]");
-  if (chains) { chains.innerHTML = chainStack(data); chains.hidden = !chains.innerHTML; }
+  $("[data-meta-text]").textContent = `· ${metaLine(data)}`;
 
   current = data;
   draw();

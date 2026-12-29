@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import {
-  CHAIN_LOGOS, COIN_LOGOS, chainLogo, coinLogo, chainStack, costScale, barShare, trendCell, supplyBar, railsTable, payoutPanel, cctpSection,
+  CHAIN_LOGOS, COIN_LOGOS, chainLogo, coinLogo, costScale, barShare, trendCell, supplyBar, railsTable, rankList, payoutPanel, cctpSection,
 } from "../site/render.js";
 import { buildPageData } from "./publish.mjs";
 
@@ -52,21 +52,16 @@ test("every logo the page uses is a small 48 px image on disk; any other chain g
   assert.match(chainLogo("<x>"), /lt" aria-hidden="true">&lt;</, "a name is escaped");
 });
 
-test("each rail row starts with its chain's logo or tile; the side card stacks the measured chains, most supply first", () => {
+test("each rail row starts with its chain's logo or tile", () => {
   const d = data();
   const html = railsTable(d);
   for (const r of RAILS) assert.match(html, new RegExp(`data-rail="${r.id}"[^]*?<span class="rn"><span class="lg[^"]*" aria-hidden="true">`));
-  const stack = chainStack(d);
-  assert.match(stack, /aria-label="Chains measured: Tron, Ethereum, Base"/);
-  assert.match(stack, /3 chains · <img class="ci" src="assets\/logos\/coins\/usdt\.webp" alt="" width="14" height="14">USDT and <img class="ci" src="assets\/logos\/coins\/usdc\.webp"[^>]*>USDC<\/span>$/);
-  assert.doesNotMatch(stack, /Hyperliquid/, "a rail without a reader is not a measured chain");
-  assert.equal(chainStack({ rails: [] }), "");
 });
 
-test("each row's coin label has the coin's logo; a coin without a logo file has none", () => {
+test("each row's coin is its logo, with the coin's name for screen readers and on hover (#34); a coin without a logo file has none", () => {
   const html = railsTable(data());
-  assert.match(html, /data-rail="usdt-tron"[^]*?<span class="coin"><img class="ci" src="assets\/logos\/coins\/usdt\.webp" alt="" width="14" height="14">USDT<\/span>/);
-  assert.match(html, /data-rail="usdc-base"[^]*?<span class="coin"><img class="ci" src="assets\/logos\/coins\/usdc\.webp" alt=""[^>]*>USDC<\/span>/);
+  assert.match(html, /data-rail="usdt-tron"[^]*?<span class="coin" title="USDT"><img class="ci" src="assets\/logos\/coins\/usdt\.webp" alt="" width="14" height="14"><span class="sr-only">USDT<\/span><\/span>/);
+  assert.match(html, /data-rail="usdc-base"[^]*?<span class="coin" title="USDC"><img class="ci" src="assets\/logos\/coins\/usdc\.webp" alt=""[^>]*><span class="sr-only">USDC<\/span><\/span>/);
   assert.equal(coinLogo("DAI"), "", "no file, no image: the page never asks for a missing file");
 });
 
@@ -78,7 +73,7 @@ test("a closed row has no share of the money sent and no day count; the opened r
   assert.doesNotMatch(row, /of the money sent|of 30 days|median of/);
   const detail = html.slice(html.indexOf('id="detail-usdt-ethereum"'));
   assert.match(detail.slice(0, detail.indexOf("</tr>")), /<p class="card-s">[^<]+ of the money sent<\/p>/);
-  assert.match(detail.slice(0, detail.indexOf("</tr>")), /median of 20 days/);
+  assert.match(detail.match(/aria-labelledby="c-usdt-ethereum-trend">[^]*?<\/dl>/)[0], /median of 20 days/, "the high fee in the cost per transfer card (#34)");
 });
 
 // ── the monthly cost bar ──
@@ -91,8 +86,8 @@ test("the cost bars share one ×10 scale from the power of 10 under the lowest t
   assert.equal(barShare(1, s), 0);
   assert.equal(barShare(100, s), 0.4);
   assert.equal(barShare(1e5, s), 1);
-  // each bar is as long as its place on that scale, and a line marks every inner power of 10
-  const html = railsTable(data(), { form: NO_NEW });
+  // each bar in the ranking (#34) is as long as its place on that scale, and a line marks every inner power of 10
+  const html = rankList(data(), { form: NO_NEW });
   const bar = (id) => html.slice(html.indexOf(`data-rail="${id}"`)).match(/<span class="cb( est)?" aria-hidden="true"><span style="width:([\d.]+)%"><\/span>((?:<i style="left:[\d.]+%"><\/i>)*)<\/span>/);
   const [eth, base] = [bar("usdt-ethereum"), bar("usdc-base")];
   assert.ok(eth && base);
@@ -108,18 +103,19 @@ test("a monthly cost that is Not measured has no bar; an estimate has the dashed
     { day: "2026-12-09", rail: "usdt-tron", median: 1.8, high: 1.8, transfers: 900, newWallet: 3.6, newTransfers: 200, stakedShare: 0.92 },
     { day: "2026-12-09", rail: "usdt-ethereum", median: 0.02, high: 0.09, transfers: 400 },
   ] });
-  const row = (html, id) => html.match(new RegExp(`<tr data-rail="${id}"[\\s\\S]*?</tr>`))[0];
-  const html = railsTable(d, { form: { amount: 200, count: 5000, newPct: 20 } });
+  // the bars are in the ranking (#34)
+  const row = (html, id) => html.match(new RegExp(`<li class="rk[^"]*" data-rail="${id}"[\\s\\S]*?</li>`))[0];
+  const html = rankList(d, { form: { amount: 200, count: 5000, newPct: 20 } });
   assert.match(row(html, "usdt-tron"), /<span class="cb est" aria-hidden="true">/, "the estimate is dashed");
   // Ethereum has no new-wallet cost, so at 20% new wallets its monthly cost is Not measured: no bar
-  assert.match(row(html, "usdt-ethereum").split("<td")[1], /Not measured/);
-  assert.doesNotMatch(row(html, "usdt-ethereum"), /class="cb/);
+  assert.match(row(html, "usdt-ethereum"), /Not measured/);
+  assert.doesNotMatch(row(html, "usdt-ethereum"), /class="cb[ "]/, "an empty slot keeps the columns lined up, with no bar");
   // at 0% new wallets both have a cost, and neither is an estimate
-  const zero = railsTable(d, { form: NO_NEW });
+  const zero = rankList(d, { form: NO_NEW });
   assert.match(row(zero, "usdt-ethereum"), /<span class="cb" aria-hidden="true">/);
   assert.match(row(zero, "usdt-tron"), /<span class="cb" aria-hidden="true">/);
   // no rail measured at all: no bar anywhere
-  assert.doesNotMatch(railsTable(buildPageData({ rails: RAILS, history: [], now: NOW })), /class="cb/);
+  assert.doesNotMatch(rankList(buildPageData({ rails: RAILS, history: [], now: NOW }), { form: NO_NEW }), /class="cb[ "]/);
 });
 
 // ── the 30-day trend ──
@@ -166,8 +162,8 @@ test("the supply bar's parts add up to all USDT and USDC; a rail without a reade
   // a part big enough for words has them; a small one has them only in its title
   assert.match(p.find((q) => q.title.startsWith("Tron USDT")).cls, /\blb\b/);
   assert.doesNotMatch(p.find((q) => q.title.startsWith("Base USDC")).cls, /\blb\b/);
-  // the bar sits over the table
-  assert.match(railsTable(d), /^<div class="sb">/);
+  // the bar is its own section now, not part of the table (#34)
+  assert.doesNotMatch(railsTable(d), /class="sb"/);
 });
 
 test("the coin filter dims the other coin in the supply bar", () => {

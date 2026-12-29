@@ -29,13 +29,14 @@ test("the page says how many days each 30-day figure used in the opened row; the
   const html = (n) => railsTable(page(days(n, (i) => row(i, 0.02, i < 4 ? {} : { newWallet: null }))), { open: "usdc-base" });
   const closed = html(6).match(/<tr data-rail[\s\S]*?<\/tr>/)[0];
   assert.doesNotMatch(closed, /of 30 days|median of/);
-  // the opened row's phone block says the days of the figures a phone hides (#30)
+  // the opened row says the days: the high fee in its cost per transfer card (#34), the new-wallet cost in the phone block (#30)
+  const card = (h) => h.match(/aria-labelledby="c-usdc-base-trend">[\s\S]*?<\/dl>/)[0];
   const opened = html(6).match(/<dl class="pho">[\s\S]*?<\/dl>/)[0];
-  assert.equal(opened.match(/median of 6 days/g).length, 1, "high fee");
+  assert.equal(card(html(6)).match(/median of 6 days/g).length, 1, "high fee");
   assert.equal(opened.match(/median of 4 days/g).length, 1, "new-wallet cost");
   const full = html(45);
   assert.doesNotMatch(full.match(/<tr data-rail[\s\S]*?<\/tr>/)[0], /of 30 days|median of/);
-  assert.match(full.match(/<dl class="pho">[\s\S]*?<\/dl>/)[0], /median of 30 days/);
+  assert.match(card(full), /median of 30 days/);
   assert.match(full.match(/<dl class="pho">[\s\S]*?<\/dl>/)[0], /median of 4 days/, "the new-wallet cost still says its 4 days");
 });
 
@@ -99,12 +100,14 @@ test("outage minutes show for 30 and 90 days; the band needs 90 complete days an
     assert.equal(o.days90.daysRead, 90);
     assert.deepEqual([o.days30.minutes, o.days30.daysRead, o.days30.band], [0, 30, undefined]);
     const html = railsTable(d, { open: "usdc-base" });
-    assert.ok(html.includes(`<b>${text}</b><button type="button" class="bd ${band}"`), `${sec} s shows as ${text}`);
+    // the row: none in 90 days at 0, the minutes otherwise; only a weak band shows its word (#34)
+    const cell = sec === 0 ? '<span class="none">none in 90 days</span>' : `<b>${text}</b>${band === "weak" ? `<button type="button" class="bd weak"` : "</span>"}`;
+    assert.ok(html.includes(cell), `${sec} s shows as ${text}`);
     assert.ok(html.includes(sec ? `<summary>${text}, 1 outage</summary>` : "<dt>Outages</dt><dd>none in 90 days</dd>"), "the reliability card (#31)");
     assert.doesNotMatch(html, /30 days<\/dt>/, "no 30-day outage line (#30)");
   }
   const short = page([row(0, 0.02)], rows(3600).filter((_, i) => i !== 70));
   assert.equal(short.rails[0].outages.days90.band, undefined);
-  assert.match(railsTable(short), /<b>60\.0 min<\/b><small class="days">89 of 90 days read/);
+  assert.match(railsTable(short), /<b>60\.0 min<\/b><\/span><small class="days">1 outage, on the 89 of 90 days read/);
   assert.ok(payoutPanel(short));
 });

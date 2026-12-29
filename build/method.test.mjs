@@ -43,13 +43,15 @@ test("the data file's band lines are the ones the bands are given by, at each ex
   assert.equal(outageBand(OUTAGE_LINES.weak), "weak");
 });
 
-test("a band in the tables is a button that names its measure; the shown word stays", () => {
+test("a band in the tables is a button that names its measure; only a weak one shows its word (#34)", () => {
   assert.equal(bandChip("good", "Good"), '<span class="bd good">Good</span>');
   assert.equal(bandChip("weak", "Weak", "cost"), '<button type="button" class="bd weak" data-band="cost" aria-expanded="false" aria-controls="band-tip" aria-label="Weak: show the band lines for cost per transfer">Weak</button>');
-  const html = railsTable(data());
-  assert.match(html, /data-band="cost"/);
-  assert.match(html, /data-band="final"/);
+  const weak = buildPageData({ rails: [...RAILS, { id: "usdc-arbitrum", chain: "Arbitrum", coin: "USDC" }], history: [{ day: "2026-12-09", rail: "usdt-ethereum", median: 1.5, high: 2, transfers: 400 }, { day: "2026-12-09", rail: "usdc-arbitrum", median: 0.001, high: 0.002, transfers: 400 }], now: NOW });
+  const html = railsTable(weak);
+  assert.match(html, /class="bd weak" data-band="cost"/, "a weak cost");
+  assert.match(html, /class="bd weak" data-band="final"/, "Arbitrum's time until final is weak");
   assert.doesNotMatch(html, /<span class="bd /, "every band in the table can be opened");
+  assert.doesNotMatch(html, />(Good|Middle)<\/button>/, "good and middle carry no word");
 });
 
 test("a CCTP time band opens the time-until-final lines", () => {
@@ -88,7 +90,7 @@ test("neither page types the band lines by hand: both fill them from the data fi
 
 test("the methodology is its own page, linked from the top of the main page", async () => {
   const index = await page("index.html");
-  const links = index.match(/<div class="tool-links">[\s\S]*?<\/div>/)[0];
+  const links = index.match(/<span class="tool-links">[\s\S]*?<\/span><\/p>/)[0]; // in the meta line under the top (#34)
   assert.match(links, /href="methodology\.html"[^>]*>Methodology</);
   assert.doesNotMatch(index, /class="tool-legend"/, "the method text moved to its own page");
   const m = await page("methodology.html");
@@ -101,9 +103,11 @@ test("the methodology is its own page, linked from the top of the main page", as
 test("the methodology names the source of every column of both tables", async () => {
   const m = await page("methodology.html");
   const sources = m.match(/<section[^>]*id="sources"[\s\S]*?<\/section>/)[0];
-  const heads = [...railsTable(data()).matchAll(/<th scope="col"[^>]*>(?:<button[^>]*>)?([^<]+)/g)].map((x) => x[1].trim());
-  assert.equal(heads.length, 10);
-  for (const h of [...heads, "Median time", "90th percentile", "Median fee", "Transfers read", "Checked with Circle", "Delayed", "Fast capacity"]) assert.ok(sources.includes(`<th scope="row">${h}</th>`), `no source row for "${h}"`);
+  // the short table headers (#34) name the methodology's longer row names
+  const LONG = { "Per transfer": "Cost per transfer", "To a new wallet": "Cost to a new wallet", "Final in": "Time until final", "Outages, 90 days": "Outages" };
+  const heads = [...railsTable(data()).matchAll(/<th scope="col"[^>]*>(?:<button[^>]*>)?([^<]+)/g)].map((x) => LONG[x[1].trim()] ?? x[1].trim());
+  assert.equal(heads.length, 7);
+  for (const h of [...heads, "Your monthly cost", "High fee", "Transfers measured", "Median time", "90th percentile", "Median fee", "Transfers read", "Checked with Circle", "Delayed", "Fast capacity"]) assert.ok(sources.includes(`<th scope="row">${h}</th>`), `no source row for "${h}"`);
   for (const s of ["SQD Portal", "DefiLlama", "Circle", "status page", "documentation"]) assert.ok(sources.includes(s), s);
 });
 
