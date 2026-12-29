@@ -185,7 +185,7 @@ tr.open .cb i, .rails tbody tr:hover .cb i { background: var(--panel); }
 /* a rail's panel (#31): three cards side by side, stacked on a phone */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-top: 6px; }
 .rail-card { min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--bg); }
-.card-h { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em; }
+.card-h { margin: 0 0 12px; color: var(--fg); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 .detail .card-dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; max-width: none; font-size: 13.5px; }
 .detail .card-dl dd { text-align: right; }
 .detail .card-dl.rel dd { text-align: left; color: var(--fg-2); font-weight: 400; }

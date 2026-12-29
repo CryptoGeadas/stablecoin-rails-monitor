@@ -116,3 +116,14 @@ test("the route cards stack at phone width like the rail cards, and the route pa
   assert.match(css, /\.rd \{ margin-top: 14px; \}/);
   assert.doesNotMatch(css, /\.rd dl \{/, "the old figures list is gone");
 });
+
+// Issue #33: card titles read as headings, one style for every card
+test("card titles are 15 px, medium weight, in the main text colour, with one rule for every card", async () => {
+  const css = await readFile(new URL("../site/styles.css", import.meta.url), "utf8");
+  const rules = css.match(/^\.card-h \{[^}]*\}/gm);
+  assert.equal(rules.length, 1);
+  assert.match(rules[0], /color: var\(--fg\);/);
+  assert.match(rules[0], /font-size: 15px;/);
+  assert.match(rules[0], /font-weight: 500;/);
+  assert.doesNotMatch(css.replace(rules[0], ""), /\.card-h\b/, "no other rule changes a card title");
+});
