@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-31T11:14:46.589Z",
+ "generatedAt": "2026-12-31T18:43:17.890Z",
  "dataDay": "2026-12-30",
  "windowDays": 30,
  "bands": {
@@ -7705,28 +7705,28 @@
    {
     "from": "Solana",
     "to": "Ethereum",
-    "days": 6,
-    "lastDay": "2026-12-29",
+    "days": 7,
+    "lastDay": "2026-12-30",
     "fastShare": {
-     "share": 0.5473251028806584,
-     "sent": 243
+     "share": 0.5633333333333334,
+     "sent": 300
     },
     "delayed": {
-     "share": 0.26337448559670784,
-     "delayed": 64,
-     "checked": 243,
+     "share": 0.25666666666666665,
+     "delayed": 77,
+     "checked": 300,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
-       "count": 64
+       "count": 77
       }
      ]
     },
     "fast": {
-     "timed": 69,
+     "timed": 92,
      "median": {
-      "seconds": 13,
-      "text": "13 s",
+      "seconds": 14,
+      "text": "14 s",
       "band": "good",
       "label": "Good"
      },
@@ -7735,11 +7735,11 @@
       "text": "24 s"
      },
      "fee": {
-      "share": 0.00009999753641024033
+      "share": 0.0000999976451749635
      }
     },
     "standard": {
-     "timed": 174,
+     "timed": 208,
      "median": {
       "seconds": 32,
       "text": "32 s",
@@ -7747,8 +7747,8 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 78,
-      "text": "78 s"
+      "seconds": 77,
+      "text": "77 s"
      },
      "fee": {
       "share": 0
@@ -7758,20 +7758,20 @@
    {
     "from": "Solana",
     "to": "Arbitrum",
-    "days": 6,
-    "lastDay": "2026-12-29",
+    "days": 7,
+    "lastDay": "2026-12-30",
     "fastShare": {
-     "share": 0.6176470588235294,
-     "sent": 34
+     "share": 0.5952380952380952,
+     "sent": 42
     },
     "delayed": {
      "share": 0,
      "delayed": 0,
-     "checked": 34,
+     "checked": 42,
      "reasons": []
     },
     "fast": {
-     "timed": 21,
+     "timed": 25,
      "median": {
       "seconds": 7,
       "text": "7 s",
@@ -7787,15 +7787,15 @@
      }
     },
     "standard": {
-     "timed": 13,
+     "timed": 17,
      "median": {
-      "seconds": 19,
-      "text": "19 s",
+      "seconds": 21,
+      "text": "21 s",
       "band": "good",
       "label": "Good"
      },
      "p90": {
-      "notMeasured": "Needs 20 timed transfers; 13 so far."
+      "notMeasured": "Needs 20 timed transfers; 17 so far."
      },
      "fee": {
       "share": 0
@@ -7805,16 +7805,16 @@
    {
     "from": "Solana",
     "to": "Base",
-    "days": 6,
-    "lastDay": "2026-12-29",
+    "days": 7,
+    "lastDay": "2026-12-30",
     "fastShare": {
-     "share": 0.44396551724137934,
-     "sent": 232
+     "share": 0.45660377358490567,
+     "sent": 265
     },
     "delayed": {
-     "share": 0.01293103448275862,
+     "share": 0.011320754716981131,
      "delayed": 3,
-     "checked": 232,
+     "checked": 265,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
@@ -7823,7 +7823,7 @@
      ]
     },
     "fast": {
-     "timed": 100,
+     "timed": 118,
      "median": {
       "seconds": 7,
       "text": "7 s",
@@ -7835,11 +7835,11 @@
       "text": "10 s"
      },
      "fee": {
-      "share": 0.00009999993032602344
+      "share": 0.00009999989244335568
      }
     },
     "standard": {
-     "timed": 132,
+     "timed": 147,
      "median": {
       "seconds": 18,
       "text": "18 s",
@@ -7847,8 +7847,8 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 32,
-      "text": "32 s"
+      "seconds": 31,
+      "text": "31 s"
      },
      "fee": {
       "share": 0
@@ -7907,15 +7907,15 @@
    },
    {
     "chain": "Solana",
-    "days": 6,
-    "lastDay": "2026-12-29",
+    "days": 7,
+    "lastDay": "2026-12-30",
     "read": "24 windows of 3 min a day",
     "burns": {
-     "routes": 509,
-     "other": 420
+     "routes": 607,
+     "other": 510
     },
-    "chosen": 509,
-    "timed": 509,
+    "chosen": 607,
+    "timed": 607,
     "notTimed": {
      "notArrived": 0,
      "notReadable": 0
