@@ -1,5 +1,5 @@
 {
- "generatedAt": "2027-01-01T11:23:54.142Z",
+ "generatedAt": "2027-01-01T18:51:43.550Z",
  "dataDay": "2026-12-31",
  "windowDays": 30,
  "bands": {
@@ -37,26 +37,26 @@
    "id": "usdt-ethereum",
    "chain": "Ethereum",
    "coin": "USDT",
-   "lastDay": "2026-12-30",
+   "lastDay": "2026-12-31",
    "cost": {
     "usd": 0.023310082510132495,
     "band": "middle",
     "label": "Middle",
-    "days": 29
+    "days": 30
    },
    "high": {
     "usd": 0.1325540895384263,
-    "days": 29
+    "days": 30
    },
    "newWallet": {
-    "usd": 0.06110143382187492,
-    "days": 24
+    "usd": 0.06389671330007006,
+    "days": 25
    },
    "latest": {
-    "day": "2026-12-30",
-    "usd": 0.05075254325008423
+    "day": "2026-12-31",
+    "usd": 0.03846446220592724
    },
-   "transfers": null,
+   "transfers": 27929,
    "daily": [
     {
      "day": "2026-10-03",
@@ -416,7 +416,7 @@
     },
     {
      "day": "2026-12-31",
-     "gap": "notRead"
+     "usd": 0.0384645
     }
    ],
    "supply": {
@@ -920,26 +920,26 @@
    "id": "usdc-ethereum",
    "chain": "Ethereum",
    "coin": "USDC",
-   "lastDay": "2026-12-30",
+   "lastDay": "2026-12-31",
    "cost": {
     "usd": 0.01801350260269064,
     "band": "middle",
     "label": "Middle",
-    "days": 29
+    "days": 30
    },
    "high": {
     "usd": 0.1329704360262104,
-    "days": 29
+    "days": 30
    },
    "newWallet": {
-    "usd": 0.03079207663546727,
-    "days": 24
+    "usd": 0.031069262079667703,
+    "days": 25
    },
    "latest": {
-    "day": "2026-12-30",
-    "usd": 0.027310094968683873
+    "day": "2026-12-31",
+    "usd": 0.025200029200657517
    },
-   "transfers": null,
+   "transfers": 12077,
    "daily": [
     {
      "day": "2026-10-03",
@@ -1299,7 +1299,7 @@
     },
     {
      "day": "2026-12-31",
-     "gap": "notRead"
+     "usd": 0.0252
     }
    ],
    "supply": {
@@ -5383,26 +5383,26 @@
    "id": "usdt-solana",
    "chain": "Solana",
    "coin": "USDT",
-   "lastDay": "2026-12-30",
+   "lastDay": "2026-12-31",
    "cost": {
     "usd": 0.00032557405736132654,
     "band": "good",
     "label": "Good",
-    "days": 29
+    "days": 30
    },
    "high": {
     "usd": 0.002994644997586071,
-    "days": 29
+    "days": 30
    },
    "newWallet": {
     "usd": 0.04593638190038197,
-    "days": 29
+    "days": 30
    },
    "latest": {
-    "day": "2026-12-30",
-    "usd": 0.00031067943308105134
+    "day": "2026-12-31",
+    "usd": 0.00032697898641278485
    },
-   "transfers": null,
+   "transfers": 1163,
    "daily": [
     {
      "day": "2026-10-03",
@@ -5762,7 +5762,7 @@
     },
     {
      "day": "2026-12-31",
-     "gap": "notRead"
+     "usd": 0.000326979
     }
    ],
    "supply": {
@@ -6267,26 +6267,26 @@
    "id": "usdc-solana",
    "chain": "Solana",
    "coin": "USDC",
-   "lastDay": "2026-12-30",
+   "lastDay": "2026-12-31",
    "cost": {
     "usd": 0.0005981860100724438,
     "band": "good",
     "label": "Good",
-    "days": 29
+    "days": 30
    },
    "high": {
     "usd": 0.004884600013596842,
-    "days": 29
+    "days": 30
    },
    "newWallet": {
     "usd": 0.04589842071674124,
-    "days": 29
+    "days": 30
    },
    "latest": {
-    "day": "2026-12-30",
-    "usd": 0.0006033213612123485
+    "day": "2026-12-31",
+    "usd": 0.0006131852321609342
    },
-   "transfers": null,
+   "transfers": 4802,
    "daily": [
     {
      "day": "2026-10-03",
@@ -6646,7 +6646,7 @@
     },
     {
      "day": "2026-12-31",
-     "gap": "notRead"
+     "usd": 0.000613185
     }
    ],
    "supply": {

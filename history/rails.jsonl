@@ -832,5 +832,9 @@
 {"day":"2026-12-30","rail":"usdt-tron","median":1.9356899813565684,"high":1.9356899813565684,"transfers":159267,"newWallet":3.821798179031825,"newTransfers":40602,"stakedShare":0.8618745278157193}
 {"day":"2026-12-31","rail":"usdc-arbitrum","median":0.001511067475311314,"high":0.0022222637482171813,"transfers":2118,"newWallet":0.002072955959892663,"newTransfers":1160,"stakedShare":null}
 {"day":"2026-12-31","rail":"usdc-base","median":0.00044496649202158074,"high":0.000857276675070342,"transfers":12981,"newWallet":0.0007158784551428733,"newTransfers":7943,"stakedShare":null}
+{"day":"2026-12-31","rail":"usdc-ethereum","median":0.025200029200657517,"high":0.14624705811183208,"transfers":7886,"newWallet":0.03896766283952238,"newTransfers":4191,"stakedShare":null}
+{"day":"2026-12-31","rail":"usdc-solana","median":0.0006131852321609342,"high":0.0071735498612968,"transfers":4378,"newWallet":0.046571360135850566,"newTransfers":424,"stakedShare":null}
 {"day":"2026-12-31","rail":"usdt-bnb","median":0.0008447838105304897,"high":0.002125173926430395,"transfers":114073,"newWallet":0.0024440956579767476,"newTransfers":44109,"stakedShare":null}
+{"day":"2026-12-31","rail":"usdt-ethereum","median":0.03846446220592724,"high":0.15151199645846083,"transfers":18820,"newWallet":0.07370910849987547,"newTransfers":9109,"stakedShare":null}
+{"day":"2026-12-31","rail":"usdt-solana","median":0.00032697898641278485,"high":0.004700575843300687,"transfers":1086,"newWallet":0.04693371637243402,"newTransfers":77,"stakedShare":null}
 {"day":"2026-12-31","rail":"usdt-tron","median":1.9393811730381993,"high":1.9393811730381993,"transfers":154724,"newWallet":3.8290860142653513,"newTransfers":37927,"stakedShare":0.890241940088554}
