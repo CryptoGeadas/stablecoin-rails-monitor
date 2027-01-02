@@ -1,6 +1,6 @@
 {
- "generatedAt": "2027-01-01T18:51:43.550Z",
- "dataDay": "2026-12-31",
+ "generatedAt": "2027-01-02T10:36:01.240Z",
+ "dataDay": "2027-01-01",
  "windowDays": 30,
  "bands": {
   "cost": {
@@ -26,18 +26,18 @@
   "exitDays": 30
  },
  "hold": {
-  "day": "2026-12-31",
+  "day": "2027-01-01",
   "rails": 8,
-  "usd": 220868917332,
-  "total": 238499574378,
-  "share": 0.9260767777385757
+  "usd": 220563700753,
+  "total": 238124871247,
+  "share": 0.9262522625123677
  },
  "rails": [
   {
    "id": "usdt-ethereum",
    "chain": "Ethereum",
    "coin": "USDT",
-   "lastDay": "2026-12-31",
+   "lastDay": "2027-01-01",
    "cost": {
     "usd": 0.023310082510132495,
     "band": "middle",
@@ -49,19 +49,15 @@
     "days": 30
    },
    "newWallet": {
-    "usd": 0.06389671330007006,
+    "usd": 0.06110143382187492,
     "days": 25
    },
    "latest": {
-    "day": "2026-12-31",
-    "usd": 0.03846446220592724
+    "day": "2027-01-01",
+    "usd": 0.022485348362462267
    },
-   "transfers": 27929,
+   "transfers": 20171,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 0.0307927
-    },
     {
      "day": "2026-10-04",
      "usd": 0.0445931
@@ -417,13 +413,17 @@
     {
      "day": "2026-12-31",
      "usd": 0.0384645
+    },
+    {
+     "day": "2027-01-01",
+     "usd": 0.0224853
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 65521985934,
+    "day": "2027-01-01",
+    "usd": 65419652464,
     "change": {
-     "share": 0.006760158894284788,
+     "share": 0.0037292953355497283,
      "days": 30
     }
    },
@@ -454,11 +454,6 @@
      "daysRead": 30
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -903,6 +898,11 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
@@ -920,7 +920,7 @@
    "id": "usdc-ethereum",
    "chain": "Ethereum",
    "coin": "USDC",
-   "lastDay": "2026-12-31",
+   "lastDay": "2027-01-01",
    "cost": {
     "usd": 0.01801350260269064,
     "band": "middle",
@@ -936,15 +936,11 @@
     "days": 25
    },
    "latest": {
-    "day": "2026-12-31",
-    "usd": 0.025200029200657517
+    "day": "2027-01-01",
+    "usd": 0.01702149497826582
    },
-   "transfers": 12077,
+   "transfers": 9439,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 0.0287825
-    },
     {
      "day": "2026-10-04",
      "usd": 0.0326072
@@ -1300,13 +1296,17 @@
     {
      "day": "2026-12-31",
      "usd": 0.0252
+    },
+    {
+     "day": "2027-01-01",
+     "usd": 0.0170215
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 44040930534,
+    "day": "2027-01-01",
+    "usd": 43706077332,
     "change": {
-     "share": 0.04570861231420168,
+     "share": 0.04024233917149456,
      "days": 30
     }
    },
@@ -1337,11 +1337,6 @@
      "daysRead": 30
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -1786,6 +1781,11 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
@@ -1803,7 +1803,7 @@
    "id": "usdt-bnb",
    "chain": "BNB Chain",
    "coin": "USDT",
-   "lastDay": "2026-12-31",
+   "lastDay": "2027-01-01",
    "cost": {
     "usd": 0.0007852962731138809,
     "band": "good",
@@ -1819,15 +1819,11 @@
     "days": 25
    },
    "latest": {
-    "day": "2026-12-31",
-    "usd": 0.0008447838105304897
+    "day": "2027-01-01",
+    "usd": 0.0008247577070408603
    },
-   "transfers": 158182,
+   "transfers": 127924,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 0.00170958
-    },
     {
      "day": "2026-10-04",
      "usd": 0.0019457
@@ -2183,13 +2179,17 @@
     {
      "day": "2026-12-31",
      "usd": 0.000844784
+    },
+    {
+     "day": "2027-01-01",
+     "usd": 0.000824758
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 9046327597,
+    "day": "2027-01-01",
+    "usd": 9046335031,
     "change": {
-     "share": -0.015106646599350433,
+     "share": -0.015105837243607933,
      "days": 30
     }
    },
@@ -2220,11 +2220,6 @@
      "daysRead": 30
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -2669,6 +2664,11 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
@@ -2686,7 +2686,7 @@
    "id": "usdc-arbitrum",
    "chain": "Arbitrum",
    "coin": "USDC",
-   "lastDay": "2026-12-31",
+   "lastDay": "2027-01-01",
    "cost": {
     "usd": 0.0014064986218314743,
     "band": "good",
@@ -2702,15 +2702,11 @@
     "days": 25
    },
    "latest": {
-    "day": "2026-12-31",
-    "usd": 0.001511067475311314
+    "day": "2027-01-01",
+    "usd": 0.0014762448560296452
    },
-   "transfers": 3278,
+   "transfers": 2386,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 0.00218255
-    },
     {
      "day": "2026-10-04",
      "usd": 0.00220767
@@ -3066,13 +3062,17 @@
     {
      "day": "2026-12-31",
      "usd": 0.00151107
+    },
+    {
+     "day": "2027-01-01",
+     "usd": 0.00147624
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 1882897165,
+    "day": "2027-01-01",
+    "usd": 1961875699,
     "change": {
-     "share": -0.23584881802464258,
+     "share": -0.20130456975096236,
      "days": 30
     }
    },
@@ -3104,11 +3104,6 @@
      "daysRead": 30
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -3553,13 +3548,18 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
    },
    "incidents": {
     "page": "https://status.arbitrum.io",
-    "day": "2026-12-31",
+    "day": "2027-01-01",
     "list": [
      {
       "day": "2026-11-30",
@@ -3594,26 +3594,22 @@
     "usd": 0.00039912214721955286,
     "band": "good",
     "label": "Good",
-    "days": 30
+    "days": 29
    },
    "high": {
     "usd": 0.0010056563483427036,
-    "days": 30
+    "days": 29
    },
    "newWallet": {
-    "usd": 0.0006730484327608188,
-    "days": 25
+    "usd": 0.0006712468808097537,
+    "days": 24
    },
    "latest": {
     "day": "2026-12-31",
     "usd": 0.00044496649202158074
    },
-   "transfers": 20924,
+   "transfers": null,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 0.000727654
-    },
     {
      "day": "2026-10-04",
      "usd": 0.000731324
@@ -3969,13 +3965,17 @@
     {
      "day": "2026-12-31",
      "usd": 0.000444966
+    },
+    {
+     "day": "2027-01-01",
+     "gap": "notRead"
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 4260615225,
+    "day": "2027-01-01",
+    "usd": 4295755470,
     "change": {
-     "share": 0.018284024738804347,
+     "share": 0.030326508240252383,
      "days": 30
     }
    },
@@ -4007,11 +4007,6 @@
      "daysRead": 30
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -4456,13 +4451,18 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
    },
    "incidents": {
     "page": "https://status.base.org",
-    "day": "2026-12-31",
+    "day": "2027-01-01",
     "list": [
      {
       "day": "2026-12-05",
@@ -4497,7 +4497,7 @@
    "id": "usdt-tron",
    "chain": "Tron",
    "coin": "USDT",
-   "lastDay": "2026-12-31",
+   "lastDay": "2027-01-01",
    "cost": {
     "usd": 1.9031483007695256,
     "fullPrice": true,
@@ -4512,15 +4512,11 @@
     "days": 30
    },
    "latest": {
-    "day": "2026-12-31",
-    "usd": 1.9393811730381993
+    "day": "2027-01-01",
+    "usd": 1.9441919288604683
    },
-   "transfers": 192651,
+   "transfers": 165238,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 2.2791
-    },
     {
      "day": "2026-10-04",
      "usd": 2.27657
@@ -4876,13 +4872,17 @@
     {
      "day": "2026-12-31",
      "usd": 1.93938
+    },
+    {
+     "day": "2027-01-01",
+     "usd": 1.94419
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 88339965196,
+    "day": "2027-01-01",
+    "usd": 88285637443,
     "change": {
-     "share": -0.03229740636760237,
+     "share": -0.033096598135534255,
      "days": 30
     }
    },
@@ -4917,11 +4917,6 @@
      "daysRead": 30
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -5366,6 +5361,11 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "clear",
+      "minutes": 0
      }
     ],
     "list": []
@@ -5383,9 +5383,9 @@
    "id": "usdt-solana",
    "chain": "Solana",
    "coin": "USDT",
-   "lastDay": "2026-12-31",
+   "lastDay": "2027-01-01",
    "cost": {
-    "usd": 0.00032557405736132654,
+    "usd": 0.0003179883639743598,
     "band": "good",
     "label": "Good",
     "days": 30
@@ -5399,15 +5399,11 @@
     "days": 30
    },
    "latest": {
-    "day": "2026-12-31",
-    "usd": 0.00032697898641278485
+    "day": "2027-01-01",
+    "usd": 0.000309215029167069
    },
-   "transfers": 1163,
+   "transfers": 1074,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 0.000602435
-    },
     {
      "day": "2026-10-04",
      "usd": 0.00061213
@@ -5763,13 +5759,17 @@
     {
      "day": "2026-12-31",
      "usd": 0.000326979
+    },
+    {
+     "day": "2027-01-01",
+     "usd": 0.000309215
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 1824921607,
+    "day": "2027-01-01",
+    "usd": 1844921595,
     "change": {
-     "share": -0.18341668947261824,
+     "share": -0.16323481945499932,
      "days": 30
     }
    },
@@ -5784,27 +5784,20 @@
    },
    "blockTime": {
     "seconds": 0.216,
-    "days": 30
+    "days": 29
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 90,
-     "band": "good",
-     "label": "Good"
+     "daysRead": 89
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 30
+     "daysRead": 29
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -6249,13 +6242,17 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "notRead"
      }
     ],
     "list": []
    },
    "incidents": {
     "page": "https://status.solana.com",
-    "day": "2026-12-31",
+    "day": "2027-01-01",
     "list": []
    },
    "best": [
@@ -6267,9 +6264,9 @@
    "id": "usdc-solana",
    "chain": "Solana",
    "coin": "USDC",
-   "lastDay": "2026-12-31",
+   "lastDay": "2027-01-01",
    "cost": {
-    "usd": 0.0005981860100724438,
+    "usd": 0.0005985393943070154,
     "band": "good",
     "label": "Good",
     "days": 30
@@ -6283,15 +6280,11 @@
     "days": 30
    },
    "latest": {
-    "day": "2026-12-31",
-    "usd": 0.0006131852321609342
+    "day": "2027-01-01",
+    "usd": 0.0006063039787589588
    },
-   "transfers": 4802,
+   "transfers": 3903,
    "daily": [
-    {
-     "day": "2026-10-03",
-     "usd": 0.000775411
-    },
     {
      "day": "2026-10-04",
      "usd": 0.000637948
@@ -6647,13 +6640,17 @@
     {
      "day": "2026-12-31",
      "usd": 0.000613185
+    },
+    {
+     "day": "2027-01-01",
+     "usd": 0.000606304
     }
    ],
    "supply": {
-    "day": "2026-12-31",
-    "usd": 5951274074,
+    "day": "2027-01-01",
+    "usd": 6003445719,
     "change": {
-     "share": -0.05404354291938866,
+     "share": -0.04690931990450931,
      "days": 30
     }
    },
@@ -6668,27 +6665,20 @@
    },
    "blockTime": {
     "seconds": 0.216,
-    "days": 30
+    "days": 29
    },
    "outages": {
     "days90": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 90,
-     "band": "good",
-     "label": "Good"
+     "daysRead": 89
     },
     "days30": {
      "minutes": 0,
      "count": 0,
-     "daysRead": 30
+     "daysRead": 29
     },
     "strip": [
-     {
-      "day": "2026-10-03",
-      "state": "clear",
-      "minutes": 0
-     },
      {
       "day": "2026-10-04",
       "state": "clear",
@@ -7133,13 +7123,17 @@
       "day": "2026-12-31",
       "state": "clear",
       "minutes": 0
+     },
+     {
+      "day": "2027-01-01",
+      "state": "notRead"
      }
     ],
     "list": []
    },
    "incidents": {
     "page": "https://status.solana.com",
-    "day": "2026-12-31",
+    "day": "2027-01-01",
     "list": []
    },
    "best": [
@@ -7166,10 +7160,10 @@
    "transfers": null,
    "noReader": "Hyperliquid is a trading venue, and this page cannot read transfers on it.",
    "supply": {
-    "day": "2026-12-31",
-    "usd": 5592324892,
+    "day": "2027-01-01",
+    "usd": 5542906833,
     "change": {
-     "share": -0.036592544400415164,
+     "share": -0.04507488548782015,
      "days": 30
     }
    },
@@ -7207,10 +7201,10 @@
    "transfers": null,
    "noReader": "This page has no reader for Arc yet.",
    "supply": {
-    "day": "2026-12-31",
-    "usd": 1899297798,
+    "day": "2027-01-01",
+    "usd": 1916137025,
     "change": {
-     "share": 0.11367391088159122,
+     "share": 0.12031820236577527,
      "days": 30
     }
    },
@@ -7233,21 +7227,21 @@
   "days": 7,
   "minTimed": 10,
   "p90From": 20,
-  "end": "2026-12-31",
+  "end": "2027-01-01",
   "routes": [
    {
     "from": "Ethereum",
     "to": "Arbitrum",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.46123727486296007,
-     "sent": 1277
+     "share": 0.42452161587526577,
+     "sent": 1411
     },
     "delayed": {
-     "share": 0.012658227848101266,
+     "share": 0.012,
      "delayed": 3,
-     "checked": 237,
+     "checked": 250,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
@@ -7256,7 +7250,7 @@
      ]
     },
     "fast": {
-     "timed": 104,
+     "timed": 105,
      "median": {
       "seconds": 23,
       "text": "23 s",
@@ -7264,24 +7258,24 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 42,
-      "text": "42 s"
+      "seconds": 44,
+      "text": "44 s"
      },
      "fee": {
-      "share": 0.00009999996480651085
+      "share": 0.00009999997657418745
      }
     },
     "standard": {
-     "timed": 131,
+     "timed": 144,
      "median": {
-      "seconds": 1017,
-      "text": "16 min 57 s",
+      "seconds": 1015,
+      "text": "16 min 55 s",
       "band": "weak",
       "label": "Weak"
      },
      "p90": {
-      "seconds": 1346,
-      "text": "22 min 26 s"
+      "seconds": 1360,
+      "text": "22 min 40 s"
      },
      "fee": {
       "share": 0
@@ -7292,15 +7286,15 @@
     "from": "Ethereum",
     "to": "Base",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.7513064863203197,
-     "sent": 3253
+     "share": 0.7495616598480421,
+     "sent": 3422
     },
     "delayed": {
-     "share": 0.0014749262536873156,
+     "share": 0.0014858841010401188,
      "delayed": 1,
-     "checked": 678,
+     "checked": 673,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
@@ -7309,10 +7303,10 @@
      ]
     },
     "fast": {
-     "timed": 513,
+     "timed": 508,
      "median": {
-      "seconds": 29,
-      "text": "29 s",
+      "seconds": 27,
+      "text": "27 s",
       "band": "good",
       "label": "Good"
      },
@@ -7321,14 +7315,14 @@
       "text": "3 min 4 s"
      },
      "fee": {
-      "share": 0.00009999294637449704
+      "share": 0.00009999279409485419
      }
     },
     "standard": {
      "timed": 165,
      "median": {
-      "seconds": 1059,
-      "text": "17 min 39 s",
+      "seconds": 1058,
+      "text": "17 min 38 s",
       "band": "weak",
       "label": "Weak"
      },
@@ -7345,43 +7339,43 @@
     "from": "Ethereum",
     "to": "Solana",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.7947306331104994,
-     "sent": 2543
+     "share": 0.7934575884366679,
+     "sent": 2629
     },
     "delayed": {
-     "share": 0.024691358024691357,
-     "delayed": 12,
-     "checked": 486,
+     "share": 0.022964509394572025,
+     "delayed": 11,
+     "checked": 479,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
-       "count": 12
+       "count": 11
       }
      ]
     },
     "fast": {
-     "timed": 369,
+     "timed": 365,
      "median": {
-      "seconds": 21,
-      "text": "21 s",
+      "seconds": 22,
+      "text": "22 s",
       "band": "good",
       "label": "Good"
      },
      "p90": {
-      "seconds": 27,
-      "text": "27 s"
+      "seconds": 28,
+      "text": "28 s"
      },
      "fee": {
       "share": 0.00009999972269734967
      }
     },
     "standard": {
-     "timed": 116,
+     "timed": 113,
      "median": {
-      "seconds": 986,
-      "text": "16 min 26 s",
+      "seconds": 995,
+      "text": "16 min 35 s",
       "band": "weak",
       "label": "Weak"
      },
@@ -7398,19 +7392,19 @@
     "from": "Arbitrum",
     "to": "Ethereum",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.7052603753634682,
-     "sent": 3783
+     "share": 0.7047905693503888,
+     "sent": 3987
     },
     "delayed": {
      "share": 0,
      "delayed": 0,
-     "checked": 676,
+     "checked": 675,
      "reasons": []
     },
     "fast": {
-     "timed": 470,
+     "timed": 468,
      "median": {
       "seconds": 32,
       "text": "32 s",
@@ -7422,20 +7416,20 @@
       "text": "76 s"
      },
      "fee": {
-      "share": 0.0001399987483083804
+      "share": 0.00013999923096552278
      }
     },
     "standard": {
-     "timed": 206,
+     "timed": 207,
      "median": {
-      "seconds": 1193,
-      "text": "19 min 53 s",
+      "seconds": 1198,
+      "text": "19 min 58 s",
       "band": "weak",
       "label": "Weak"
      },
      "p90": {
-      "seconds": 1350,
-      "text": "22 min 30 s"
+      "seconds": 1362,
+      "text": "22 min 42 s"
      },
      "fee": {
       "share": 0
@@ -7446,24 +7440,24 @@
     "from": "Arbitrum",
     "to": "Base",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.654435226547543,
-     "sent": 3134
+     "share": 0.6443148688046647,
+     "sent": 3087
     },
     "delayed": {
-     "share": 0.020560747663551402,
-     "delayed": 11,
-     "checked": 535,
+     "share": 0.025096525096525095,
+     "delayed": 13,
+     "checked": 518,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
-       "count": 11
+       "count": 13
       }
      ]
     },
     "fast": {
-     "timed": 344,
+     "timed": 321,
      "median": {
       "seconds": 9,
       "text": "9 s",
@@ -7471,24 +7465,24 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 28,
-      "text": "28 s"
+      "seconds": 31,
+      "text": "31 s"
      },
      "fee": {
-      "share": 0.0001399746595594331
+      "share": 0.00013998369222239916
      }
     },
     "standard": {
-     "timed": 190,
+     "timed": 196,
      "median": {
-      "seconds": 1202,
-      "text": "20 min 2 s",
+      "seconds": 1203,
+      "text": "20 min 3 s",
       "band": "weak",
       "label": "Weak"
      },
      "p90": {
-      "seconds": 1550,
-      "text": "25 min 50 s"
+      "seconds": 1749,
+      "text": "29 min 9 s"
      },
      "fee": {
       "share": 0
@@ -7499,15 +7493,15 @@
     "from": "Arbitrum",
     "to": "Solana",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.785140562248996,
-     "sent": 996
+     "share": 0.8014375561545373,
+     "sent": 1113
     },
     "delayed": {
-     "share": 0.021164021164021163,
+     "share": 0.01932367149758454,
      "delayed": 4,
-     "checked": 189,
+     "checked": 207,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
@@ -7516,7 +7510,7 @@
      ]
     },
     "fast": {
-     "timed": 154,
+     "timed": 169,
      "median": {
       "seconds": 5,
       "text": "5 s",
@@ -7524,18 +7518,18 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 18,
-      "text": "18 s"
+      "seconds": 17,
+      "text": "17 s"
      },
      "fee": {
       "share": 0.00014
      }
     },
     "standard": {
-     "timed": 35,
+     "timed": 38,
      "median": {
-      "seconds": 1119,
-      "text": "18 min 39 s",
+      "seconds": 1115,
+      "text": "18 min 35 s",
       "band": "weak",
       "label": "Weak"
      },
@@ -7552,19 +7546,19 @@
     "from": "Base",
     "to": "Ethereum",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.6065573770491803,
-     "sent": 488
+     "share": 0.5929549902152642,
+     "sent": 511
     },
     "delayed": {
      "share": 0,
      "delayed": 0,
-     "checked": 473,
+     "checked": 475,
      "reasons": []
     },
     "fast": {
-     "timed": 288,
+     "timed": 283,
      "median": {
       "seconds": 18,
       "text": "18 s",
@@ -7572,24 +7566,24 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 59,
-      "text": "59 s"
+      "seconds": 58,
+      "text": "58 s"
      },
      "fee": {
-      "share": 0.00012999796350560331
+      "share": 0.00012999796772791773
      }
     },
     "standard": {
-     "timed": 184,
+     "timed": 192,
      "median": {
-      "seconds": 1270,
-      "text": "21 min 10 s",
+      "seconds": 1297,
+      "text": "21 min 37 s",
       "band": "weak",
       "label": "Weak"
      },
      "p90": {
-      "seconds": 3605,
-      "text": "60 min 5 s"
+      "seconds": 3610,
+      "text": "60 min 10 s"
      },
      "fee": {
       "share": 0
@@ -7600,15 +7594,15 @@
     "from": "Base",
     "to": "Arbitrum",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.4891891891891892,
-     "sent": 370
+     "share": 0.5361050328227571,
+     "sent": 457
     },
     "delayed": {
-     "share": 0.002777777777777778,
+     "share": 0.002457002457002457,
      "delayed": 1,
-     "checked": 360,
+     "checked": 407,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
@@ -7617,23 +7611,23 @@
      ]
     },
     "fast": {
-     "timed": 175,
+     "timed": 210,
      "median": {
-      "seconds": 8,
-      "text": "8 s",
+      "seconds": 6,
+      "text": "6 s",
       "band": "good",
       "label": "Good"
      },
      "p90": {
-      "seconds": 14,
-      "text": "14 s"
+      "seconds": 13,
+      "text": "13 s"
      },
      "fee": {
-      "share": 0.0001299941474523427
+      "share": 0.00012999831841563927
      }
     },
     "standard": {
-     "timed": 185,
+     "timed": 197,
      "median": {
       "seconds": 1197,
       "text": "19 min 57 s",
@@ -7641,8 +7635,8 @@
       "label": "Weak"
      },
      "p90": {
-      "seconds": 2115,
-      "text": "35 min 15 s"
+      "seconds": 2174,
+      "text": "36 min 14 s"
      },
      "fee": {
       "share": 0
@@ -7653,15 +7647,15 @@
     "from": "Base",
     "to": "Solana",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "fastShare": {
-     "share": 0.8304093567251462,
-     "sent": 342
+     "share": 0.8360655737704918,
+     "sent": 366
     },
     "delayed": {
-     "share": 0.005988023952095809,
+     "share": 0.005934718100890208,
      "delayed": 2,
-     "checked": 334,
+     "checked": 337,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
@@ -7670,7 +7664,7 @@
      ]
     },
     "fast": {
-     "timed": 275,
+     "timed": 278,
      "median": {
       "seconds": 6,
       "text": "6 s",
@@ -7682,14 +7676,14 @@
       "text": "15 s"
      },
      "fee": {
-      "share": 0.00012999875150754414
+      "share": 0.00012999865006401486
      }
     },
     "standard": {
-     "timed": 59,
+     "timed": 58,
      "median": {
-      "seconds": 1105,
-      "text": "18 min 25 s",
+      "seconds": 1093,
+      "text": "18 min 13 s",
       "band": "weak",
       "label": "Weak"
      },
@@ -7705,28 +7699,28 @@
    {
     "from": "Solana",
     "to": "Ethereum",
-    "days": 6,
+    "days": 5,
     "lastDay": "2026-12-30",
     "fastShare": {
-     "share": 0.5769230769230769,
-     "sent": 260
+     "share": 0.5892857142857143,
+     "sent": 224
     },
     "delayed": {
-     "share": 0.26153846153846155,
-     "delayed": 68,
-     "checked": 260,
+     "share": 0.25,
+     "delayed": 56,
+     "checked": 224,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
-       "count": 68
+       "count": 56
       }
      ]
     },
     "fast": {
-     "timed": 82,
+     "timed": 76,
      "median": {
-      "seconds": 14,
-      "text": "14 s",
+      "seconds": 13,
+      "text": "13 s",
       "band": "good",
       "label": "Good"
      },
@@ -7735,11 +7729,11 @@
       "text": "27 s"
      },
      "fee": {
-      "share": 0.0000999976451749635
+      "share": 0.00009999778866861926
      }
     },
     "standard": {
-     "timed": 178,
+     "timed": 148,
      "median": {
       "seconds": 40,
       "text": "40 s",
@@ -7747,8 +7741,8 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 77,
-      "text": "77 s"
+      "seconds": 66,
+      "text": "66 s"
      },
      "fee": {
       "share": 0
@@ -7758,35 +7752,35 @@
    {
     "from": "Solana",
     "to": "Arbitrum",
-    "days": 6,
+    "days": 5,
     "lastDay": "2026-12-30",
     "fastShare": {
-     "share": 0.5806451612903226,
-     "sent": 31
+     "share": 0.5,
+     "sent": 24
     },
     "delayed": {
      "share": 0,
      "delayed": 0,
-     "checked": 31,
+     "checked": 24,
      "reasons": []
     },
     "fast": {
-     "timed": 18,
+     "timed": 12,
      "median": {
-      "seconds": 7,
-      "text": "7 s",
+      "seconds": 6,
+      "text": "6 s",
       "band": "good",
       "label": "Good"
      },
      "p90": {
-      "notMeasured": "Needs 20 timed transfers; 18 so far."
+      "notMeasured": "Needs 20 timed transfers; 12 so far."
      },
      "fee": {
-      "share": 0.00009999764940590358
+      "share": 0.000099992740120514
      }
     },
     "standard": {
-     "timed": 13,
+     "timed": 12,
      "median": {
       "seconds": 22,
       "text": "22 s",
@@ -7794,7 +7788,7 @@
       "label": "Good"
      },
      "p90": {
-      "notMeasured": "Needs 20 timed transfers; 13 so far."
+      "notMeasured": "Needs 20 timed transfers; 12 so far."
      },
      "fee": {
       "share": 0
@@ -7804,25 +7798,25 @@
    {
     "from": "Solana",
     "to": "Base",
-    "days": 6,
+    "days": 5,
     "lastDay": "2026-12-30",
     "fastShare": {
-     "share": 0.4647887323943662,
-     "sent": 213
+     "share": 0.4550561797752809,
+     "sent": 178
     },
     "delayed": {
-     "share": 0.009389671361502348,
-     "delayed": 2,
-     "checked": 213,
+     "share": 0.0056179775280898875,
+     "delayed": 1,
+     "checked": 178,
      "reasons": [
       {
        "text": "fee set too low for a fast transfer",
-       "count": 2
+       "count": 1
       }
      ]
     },
     "fast": {
-     "timed": 97,
+     "timed": 80,
      "median": {
       "seconds": 7,
       "text": "7 s",
@@ -7834,11 +7828,11 @@
       "text": "10 s"
      },
      "fee": {
-      "share": 0.00009999989244335568
+      "share": 0.00009999992781944752
      }
     },
     "standard": {
-     "timed": 116,
+     "timed": 98,
      "median": {
       "seconds": 18,
       "text": "18 s",
@@ -7846,8 +7840,8 @@
       "label": "Good"
      },
      "p90": {
-      "seconds": 31,
-      "text": "31 s"
+      "seconds": 23,
+      "text": "23 s"
      },
      "fee": {
       "share": 0
@@ -7859,27 +7853,27 @@
    {
     "chain": "Ethereum",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "read": "the whole day",
     "burns": {
-     "routes": 7073,
-     "other": 6941
+     "routes": 7462,
+     "other": 7048
     },
-    "chosen": 1401,
-    "timed": 1398,
+    "chosen": 1402,
+    "timed": 1400,
     "notTimed": {
-     "notArrived": 3,
+     "notArrived": 2,
      "notReadable": 0
     }
    },
    {
     "chain": "Arbitrum",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "read": "the whole day",
     "burns": {
-     "routes": 7913,
-     "other": 29647
+     "routes": 8187,
+     "other": 29285
     },
     "chosen": 1400,
     "timed": 1399,
@@ -7891,30 +7885,30 @@
    {
     "chain": "Base",
     "days": 7,
-    "lastDay": "2026-12-31",
+    "lastDay": "2027-01-01",
     "read": "24 windows of 10 min a day",
     "burns": {
-     "routes": 1200,
-     "other": 2655
+     "routes": 1334,
+     "other": 2556
     },
-    "chosen": 1167,
-    "timed": 1166,
+    "chosen": 1219,
+    "timed": 1218,
     "notTimed": {
-     "notArrived": 1,
-     "notReadable": 0
+     "notArrived": 0,
+     "notReadable": 1
     }
    },
    {
     "chain": "Solana",
-    "days": 6,
+    "days": 5,
     "lastDay": "2026-12-30",
     "read": "24 windows of 3 min a day",
     "burns": {
-     "routes": 504,
-     "other": 421
+     "routes": 426,
+     "other": 344
     },
-    "chosen": 504,
-    "timed": 504,
+    "chosen": 426,
+    "timed": 426,
     "notTimed": {
      "notArrived": 0,
      "notReadable": 0
@@ -7922,9 +7916,9 @@
    }
   ],
   "capacity": {
-   "day": "2027-01-01",
-   "usdc": 54902215.88464,
-   "at": "2027-01-01T11:23:55.444Z"
+   "day": "2027-01-02",
+   "usdc": 54062088.299966,
+   "at": "2027-01-02T10:36:02.145Z"
   }
  }
 }
